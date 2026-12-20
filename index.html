@@ -278,7 +278,8 @@ loading: false, error: "",
 fillPersonId: null, /* leader 幫別人填假 */
 swapDate: "", swapToId: null,
 busy: false,
-pollTimer: null
+pollTimer: null,
+restoring: false, restoreErr: "", profileErr: "", savedAuth: null
 };
 
 function pad2(n){ return (n<10?"0":"")+n;}
@@ -296,8 +297,25 @@ function myId(){ return state.profile? state.profile.personId: null;}
 function approved(){ return state.profile && (state.profile.role==="leader"||state.profile.role==="colleague") && myId();}
 
 /* ===== Firebase Auth（REST） ===== */
+/* 所有連線都設逾時：網路卡住時顯示錯誤與重試，不會無限停在「載入中」 */
+var NET_TIMEOUT = 12000;
+function fetchWithTimeout(url, opts){
+opts = opts || {};
+var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+if(ctrl) opts.signal = ctrl.signal;
+var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, NET_TIMEOUT) : null;
+return fetch(url, opts).then(function(r){
+if(timer) clearTimeout(timer);
+return r;
+}, function(e){
+if(timer) clearTimeout(timer);
+if(e && e.name === "AbortError")
+throw new Error("連線逾時（超過 " + (NET_TIMEOUT/1000) + " 秒沒有回應），請確認網路後再試。");
+throw new Error("連不上雲端，請確認網路後再試。");
+});
+}
 function authApi(path, body){
-return fetch("https://identitytoolkit.googleapis.com/v1/"+path+"?key="+encodeURIComponent(state.apiKey),{
+return fetchWithTimeout("https://identitytoolkit.googleapis.com/v1/"+path+"?key="+encodeURIComponent(state.apiKey),{
 method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
 }).then(function(r){
 return r.json().then(function(data){
@@ -347,20 +365,21 @@ uid:state.auth.uid,email:state.auth.email,refreshToken:state.auth.refreshToken})
 else localStorage.removeItem("sihu-auth");
 }catch(e){}
 }
-function refreshToken(){
-if(!state.auth||!state.auth.refreshToken) return Promise.reject(new Error("未登入"));
-return fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(state.apiKey),{
+function refreshToken(authObj){
+var target = authObj || state.auth;
+if(!target||!target.refreshToken) return Promise.reject(new Error("未登入"));
+return fetchWithTimeout("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(state.apiKey),{
 method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
-body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(state.auth.refreshToken)
+body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(target.refreshToken)
 }).then(function(r){
 if(!r.ok) throw new Error("登入已過期，請重新登入。");
 return r.json();
 }).then(function(data){
-state.auth.idToken=data.id_token;
-state.auth.refreshToken=data.refresh_token;
-state.auth.uid=data.user_id;
-saveAuth();
-return state.auth.idToken;
+target.idToken=data.id_token;
+target.refreshToken=data.refresh_token;
+target.uid=data.user_id;
+if(state.auth===target) saveAuth();
+return target.idToken;
 });
 }
 function signIn(email,password){
@@ -378,6 +397,7 @@ saveAuth();
 });
 }
 function signOut(){
+restoreSeq++; state.restoring=false; state.restoreErr=""; state.profileErr=""; state.savedAuth=null;
 state.auth=null; state.profile=null; state.swaps=null; state.users=null; state.months={};
 saveAuth(); stopPoll(); render();
 }
@@ -388,7 +408,7 @@ opts=opts||{};
 opts.headers=Object.assign({},opts.headers||{},
 state.auth&&state.auth.idToken?{Authorization:"Bearer "+state.auth.idToken}:{});
 var url=FB+"/"+path+".json";
-return fetch(url,opts).then(function(r){
+return fetchWithTimeout(url,opts).then(function(r){
 if(r.status===401 &&!retried && state.auth){
 return refreshToken().then(function(){ return fbFetch(path,opts,true);});
 }
@@ -512,14 +532,28 @@ return fbGet("users").then(function(d){ state.users=d||{}; return state.users;})
 }
 function refreshAll(force){
 if(!state.auth) return Promise.resolve();
-state.loading=true; state.error=""; render();
+state.loading=true; state.error=""; state.profileErr=""; render();
 var c=state.cursor;
 return loadProfile().then(function(){
 if(!approved()){ state.loading=false; render(); return;}
-return Promise.all([loadStaff(),loadMonth(c.y,c.m,force),loadSwaps(),loadUsers()])
-.then(function(){ state.loading=false; render();});
+/* 先顯示主畫面，名單/班表/申請在背景載入，不等全部資料到齊 */
+render();
+var firstErr=null;
+var jobs=[loadStaff(),loadMonth(c.y,c.m,force),loadSwaps(),loadUsers()];
+return Promise.all(jobs.map(function(j){
+return j.then(function(){ render(); },function(err){
+if(!firstErr) firstErr=err; render();
+});
+})).then(function(){
+state.loading=false;
+if(firstErr) state.error=firstErr.message||"部分資料載入失敗，請確認網路後重新載入。";
+render();
+});
 }).catch(function(err){
-state.loading=false; state.error=err.message||"連不上雲端，請確認網路。"; render();
+state.loading=false;
+if(!state.profile) state.profileErr=err.message||"連不上雲端，請確認網路。";
+else state.error=err.message||"連不上雲端，請確認網路。";
+render();
 });
 }
 /* 提醒輪詢：每 60 秒檢查調假申請 */
@@ -565,7 +599,17 @@ var app=document.getElementById("app");
 if(!state.apiKey){ app.innerHTML=viewSetup(); bindSetup(); return;}
 if(!state.auth){ app.innerHTML=viewAuth(); bindAuth(); return;}
 if(!state.profile){
+if(state.profileErr){
+app.innerHTML='<h1 class="app-title">四湖分隊班表</h1>'+
+'<div class="banner banner-err">'+esc(state.profileErr)+'</div>'+
+'<section class="card"><div class="empty">資料載入失敗，請確認網路後重試。</div>'+
+'<button type="button" class="big-btn blue" id="profileRetry">重新載入</button>'+
+'<button type="button" class="link-btn" id="profileLogout">登出，重新登入</button></section>';
+document.getElementById("profileRetry").addEventListener("click",function(){ refreshAll(true);});
+document.getElementById("profileLogout").addEventListener("click",signOut);
+}else{
 app.innerHTML='<h1 class="app-title">四湖分隊班表</h1><div class="card loading">載入中…</div>';
+}
 return;
 }
 if(!approved()){ app.innerHTML=viewPending(); bindPending(); return;}
@@ -600,6 +644,9 @@ function viewAuth(){
 var mode=state.authMode;
 var html='<h1 class="app-title">四湖分隊班表</h1>'+
 '<p class="sub-title">登入後才能看班表、填假與申請調假</p>';
+if(state.restoring) html+='<div class="banner banner-info">正在自動登入上次的帳號…也可以直接在下面手動登入。</div>';
+if(state.restoreErr) html+='<div class="banner banner-err">'+esc(state.restoreErr)+
+'<button type="button" class="ghost-btn" id="restoreRetry">重試自動登入</button></div>';
 if(state.authErr) html+='<div class="banner banner-err">'+esc(state.authErr)+'</div>';
 if(state.authMsg) html+='<div class="banner banner-ok">'+esc(state.authMsg)+'</div>';
 html+='<section class="card">'+
@@ -637,6 +684,8 @@ state.authMode=b.getAttribute("data-auth-mode");
 state.authErr=""; state.authMsg=""; render();
 });
 });
+var retry=document.getElementById("restoreRetry");
+if(retry) retry.addEventListener("click",function(){ restoreSession();});
 var submit=document.getElementById("authSubmit");
 if(submit) submit.addEventListener("click",submitAuth);
 var pw=document.getElementById("authPassword");
@@ -653,6 +702,9 @@ if(state.authMode!=="forgot"&&!/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/.test(
 state.authErr="帳號格式不正確，請打編號（如 01）、電話號碼或 Email。"; render(); return;
 }
 state.busy=true; state.authErr=""; state.authMsg="";
+restoreSeq++; state.restoring=false; state.restoreErr="";
+var submitBtn=document.getElementById("authSubmit");
+if(submitBtn){ submitBtn.disabled=true; submitBtn.textContent="處理中…";}
 var done=function(msg){
 state.busy=false;
 if(msg){ state.authMsg=msg; render(); return;}
@@ -1277,21 +1329,35 @@ document.getElementById("sheetCancel").hidden=true;
 function closeSheet(){ document.getElementById("overlay").innerHTML="";}
 
 /* ===== 啟動 ===== */
+var restoreSeq=0;
 function restoreSession(){
-var saved=null;
+var saved=state.savedAuth;
+if(!saved){
 try{ saved=JSON.parse(localStorage.getItem("sihu-auth")||"null");}catch(e){}
-if(saved&&saved.refreshToken){
-state.auth={uid:saved.uid,email:saved.email,idToken:"",refreshToken:saved.refreshToken};
-render();
-refreshToken().then(function(){
+}
+if(!saved||!saved.refreshToken){ render(); return;}
+state.savedAuth=saved;
+state.restoring=true; state.restoreErr="";
+render(); /* 先顯示登入表單，自動登入在背景進行，不卡畫面 */
+var seq=++restoreSeq;
+var authObj={uid:saved.uid,email:saved.email,idToken:"",refreshToken:saved.refreshToken};
+refreshToken(authObj).then(function(){
+if(seq!==restoreSeq||state.auth) return; /* 已手動登入或登出，忽略 */
+state.auth=authObj; state.restoring=false; saveAuth();
 startPoll();
 return refreshAll(true);
-}).catch(function(){
-state.auth=null; saveAuth(); render();
-});
+}).catch(function(err){
+if(seq!==restoreSeq||state.auth) return;
+state.restoring=false;
+if(err&&/登入已過期/.test(err.message)){
+state.savedAuth=null;
+try{ localStorage.removeItem("sihu-auth");}catch(e){}
+state.authErr="登入已過期，請重新登入。";
 }else{
-render();
+state.restoreErr=(err&&err.message)||"自動登入失敗，請確認網路後重試，或直接手動登入。";
 }
+render();
+});
 }
 (function init(){
 var t=todayParts();
