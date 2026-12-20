@@ -179,11 +179,59 @@ color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
 .acct.row select{flex:1 1 150px;min-height:50px;font-size:16px}
 .acct.row button{min-height:50px}
 
-.team-day{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.team-day.td-head{font-weight:700;margin-bottom:4px}
-.team-day.td-line{font-size:15px;color:var(--sub)}
-.team-day.td-line b{color:var(--ink)}
+/* 全隊班表：一眼看懂誰上班、誰放假 */
+.team-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.team-toolbar .seg{display:flex;flex:1 1 220px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px}
+.team-toolbar .seg button{flex:1;min-height:46px;border:0;border-radius:9px;background:transparent;color:var(--sub);font-size:16px;font-weight:700;cursor:pointer}
+.team-toolbar .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.team-toolbar .today-jump{min-height:46px}
+.today-hero{background:var(--work);border:1px solid var(--accent);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.today-hero .th-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-bottom:8px}
+.today-hero .th-date{font-size:21px;font-weight:800;color:var(--work-ink)}
+.today-hero .th-count{font-size:15px;font-weight:700;color:var(--work-ink);opacity:.85}
+.pill-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 11px;font-size:15px;font-weight:700;line-height:1.5;white-space:nowrap}
+.pill .pill-role{font-size:12px;font-weight:800;opacity:.75}
+.pill-boss{background:var(--boss);color:var(--boss-ink)}
+.pill-shift{background:var(--shift);color:var(--shift-ink)}
+.pill-work{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.today-hero .pill-work{border-color:transparent}
+.pill-leave{background:var(--leave);color:var(--leave-ink)}
+.pill-support{background:var(--support);color:var(--support-ink)}
+.pill.me{outline:2px solid var(--brand);outline-offset:1px}
+.team-day{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--card)}
 .team-day.today{outline:3px solid var(--accent);outline-offset:-1px}
+.team-day.focus{outline:3px solid var(--warn);outline-offset:-1px}
+.td-date{flex:0 0 52px;text-align:center;padding-top:2px}
+.td-date .td-num{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.td-date .td-wd{display:block;font-size:13px;color:var(--sub);font-weight:700}
+.team-day.we .td-num,.team-day.we .td-wd{color:var(--bad)}
+.td-date .td-today{display:inline-block;margin-top:4px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px}
+.td-body{flex:1;min-width:0}
+.td-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:7px}
+.td-on{font-size:14px;font-weight:800;color:var(--work-ink);background:var(--work);border-radius:999px;padding:2px 10px}
+.td-off{font-size:14px;font-weight:700;color:var(--sub)}
+.td-note{font-size:14px;font-weight:700;color:var(--support-ink);background:var(--support);border-radius:8px;padding:2px 9px}
+.td-rest{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;color:var(--sub);line-height:1.6}
+.td-rest b{color:var(--rest-ink);background:var(--rest);border-radius:6px;padding:0 7px;margin-right:6px;font-size:13px}
+.td-leave{margin-top:7px}
+.team-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.tcal-day{min-height:78px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:5px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;color:var(--ink);cursor:pointer}
+.tcal-day.blank{border:0;background:transparent;min-height:0;cursor:default}
+.tcal-day.today{outline:3px solid var(--accent);outline-offset:-1px}
+.tcal-day .tc-d{font-size:16px;font-weight:800;line-height:1.2}
+.tcal-day.we .tc-d{color:var(--bad)}
+.tcal-day .tc-on{font-size:13px;font-weight:800;color:var(--work-ink);background:var(--work);border-radius:999px;padding:0 8px;line-height:1.5}
+.tcal-day .tc-boss{font-size:12px;font-weight:700;color:var(--boss-ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcal-day .tc-leave{font-size:12px;font-weight:700;color:var(--leave-ink)}
+@media (max-width:480px){
+.team-day{gap:9px;padding:11px 10px}
+.td-date{flex-basis:44px}
+.td-date .td-num{font-size:23px}
+.pill{font-size:14px;padding:2px 9px}
+.tcal-day{min-height:70px}
+.tcal-day .tc-on{font-size:12px;padding:0 6px}
+}
 
 .banner{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;font-size:16px}
 .banner-err{background:var(--full);color:var(--full-ink)}
@@ -278,6 +326,8 @@ loading: false, error: "",
 fillPersonId: null, /* leader 幫別人填假 */
 swapDate: "", swapToId: null,
 busy: false,
+teamView: "list", /* list 每日清單 / cal 月曆總覽 */
+teamFocusDay: null, teamScrollDay: null,
 pollTimer: null,
 restoring: false, restoreErr: "", profileErr: "", savedAuth: null
 };
@@ -897,41 +947,147 @@ return '<div class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+'">'+
 }
 
 /* --- 全隊班表 + 發布（分隊長） --- */
+/* 把一天的人依狀態分組：主管／1~4號班／上班／輪休／假別／支援 */
+function teamDayGroups(entry,d){
+var g={boss:[],shifts:[],work:[],rest:[],leave:[],support:[]};
+state.staff.forEach(function(personObj){
+var v=entry.cells[d+":"+personObj.id]||"",k=cellKind(v);
+if(k==="boss") g.boss.push({p:personObj,role:"主管"});
+else if(k==="shift") g.shifts.push({p:personObj,role:v+"號",n:Number(v)});
+else if(k==="work") g.work.push({p:personObj});
+else if(k==="rest") g.rest.push(personObj);
+else if(k==="support") g.support.push({p:personObj,label:cellLabel(v)});
+else g.leave.push({p:personObj,label:cellLabel(v)});
+});
+g.shifts.sort(function(a,b){ return a.n-b.n;});
+g.onDuty=g.boss.length+g.shifts.length+g.work.length;
+g.offDuty=g.rest.length+g.leave.length+g.support.length;
+return g;
+}
+function pillHtml(item,cls){
+var me=item.p.id===myId();
+return '<span class="pill '+cls+(me?" me":"")+'">'+
+(item.role?'<span class="pill-role">'+esc(item.role)+'</span>':"")+
+esc(item.p.name)+
+(item.label?' · '+esc(item.label):"")+'</span>';
+}
+function onDutyPills(g){
+return g.boss.map(function(x){ return pillHtml(x,"pill-boss");}).join("")+
+g.shifts.map(function(x){ return pillHtml(x,"pill-shift");}).join("")+
+g.work.map(function(x){ return pillHtml(x,"pill-work");}).join("");
+}
+function offHtml(g){
+var html="";
+if(g.leave.length||g.support.length){
+html+='<div class="pill-row td-leave">'+
+g.leave.map(function(x){ return pillHtml(x,"pill-leave");}).join("")+
+g.support.map(function(x){ return pillHtml(x,"pill-support");}).join("")+'</div>';
+}
+if(g.rest.length){
+html+='<div class="td-rest"><b>輪休</b>'+
+g.rest.map(function(personObj){
+return personObj.id===myId()?"<strong>"+esc(personObj.name)+"</strong>":esc(personObj.name);
+}).join("、")+'</div>';
+}
+return html;
+}
 function viewTeam(entry){
 if(!entry) return '<div class="card loading">載入中…</div>';
 if(!entry.published) return unpublishedHtml("");
 var c=state.cursor,dim=daysInMonth(c.y,c.m),t=todayParts();
-var html='<section class="card"><h2>全隊班表</h2>'+
-'<p class="hint">每天誰上班、誰放假一覽。班別（主管／1~4號班）由班表APP排定後同步。</p>';
-for(var d=1;d<=dim;d++){
-var wd=weekday(c.y,c.m,d);
-var boss=[],shifts=[],work=[],off=[];
-state.staff.forEach(function(p){
-var v=entry.cells[d+":"+p.id]||"",k=cellKind(v);
-if(k==="boss") boss.push(p.name);
-else if(k==="shift") shifts.push(v+"號 "+p.name);
-else if(k==="work") work.push(p.name);
-else off.push(p.name+"（"+cellLabel(v)+"）");
-});
-var isToday=c.y===t.y&&c.m===t.m&&d===t.d;
-html+='<div class="team-day'+(isToday?" today":"")+'">'+
-'<div class="td-head">'+c.m+'月'+d+'日（週'+WD[wd]+'）'+(isToday?" · 今天":"")+
-(entry.notes[d]?' · '+esc(entry.notes[d]):"")+'</div>'+
-(boss.length?'<div class="td-line">主管 <b>'+esc(boss.join("、"))+'</b></div>':"")+
-(shifts.length?'<div class="td-line">班別 <b>'+esc(shifts.join("、"))+'</b></div>':"")+
-'<div class="td-line">上班 <b>'+esc(work.join("、")||"—")+'</b></div>'+
-'<div class="td-line">放假 '+esc(off.join("、")||"—")+'</div></div>';
+var isThisMonth=(c.y===t.y&&c.m===t.m);
+var html='<section class="card"><h2>全隊班表</h2>';
+/* 今天誰上班，先講清楚 */
+if(isThisMonth){
+var tg=teamDayGroups(entry,t.d);
+html+='<div class="today-hero"><div class="th-head">'+
+'<span class="th-date">今天 '+c.m+'/'+t.d+'（週'+WD[weekday(c.y,c.m,t.d)]+'）</span>'+
+'<span class="th-count">上班 '+tg.onDuty+' 人 · 放假 '+tg.offDuty+' 人</span>'+
+(entry.notes[t.d]?'<span class="td-note">'+esc(entry.notes[t.d])+'</span>':"")+
+'</div><div class="pill-row">'+(onDutyPills(tg)||"—")+'</div>'+offHtml(tg)+'</div>';
 }
-html+='<button type="button" class="ghost-btn" id="republishBtn">重新以制度帶入覆寫本月（慎用）</button></section>';
+html+='<div class="team-toolbar"><div class="seg" role="group" aria-label="全隊班表檢視方式">'+
+'<button type="button" data-team-view="list" aria-pressed="'+(state.teamView==="list")+'">每日清單</button>'+
+'<button type="button" data-team-view="cal" aria-pressed="'+(state.teamView==="cal")+'">月曆總覽</button></div>'+
+(isThisMonth&&state.teamView==="list"
+? '<button type="button" class="ghost-btn today-jump" id="jumpToday">跳到今天</button>' : "")+
+'</div>';
+if(state.teamView==="cal"){
+html+='<p class="hint">每格是當天上班人數與主管，點任一天看那天全隊名單。</p>'+
+'<div class="cal-head">'+WD.map(function(w,i){
+return '<div class="'+(i===0||i===6?"we":"")+'">週'+w+'</div>';
+}).join("")+'</div><div class="team-cal">';
+for(var i=0;i<weekday(c.y,c.m,1);i++) html+='<div class="tcal-day blank"></div>';
+for(var d=1;d<=dim;d++){
+var wd=weekday(c.y,c.m,d),g=teamDayGroups(entry,d);
+var isToday=isThisMonth&&d===t.d;
+html+='<button type="button" class="tcal-day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+
+'" data-team-day="'+d+'" aria-label="'+c.m+'月'+d+'日，上班 '+g.onDuty+' 人">'+
+'<span class="tc-d">'+d+'</span>'+
+'<span class="tc-on">上班 '+g.onDuty+'</span>'+
+(g.boss.length?'<span class="tc-boss">主管 '+esc(g.boss[0].p.name)+'</span>':"")+
+(g.leave.length?'<span class="tc-leave">假 '+g.leave.length+' 人</span>':"")+
+'</button>';
+}
+html+='</div>';
+}else{
+for(var d2=1;d2<=dim;d2++){
+var wd2=weekday(c.y,c.m,d2),g2=teamDayGroups(entry,d2);
+var isToday2=isThisMonth&&d2===t.d;
+html+='<div class="team-day'+(isToday2?" today":"")+
+(state.teamFocusDay===d2&&!isToday2?" focus":"")+(wd2===0||wd2===6?" we":"")+
+'" id="team-day-'+d2+'">'+
+'<div class="td-date"><span class="td-num">'+d2+'</span>'+
+'<span class="td-wd">週'+WD[wd2]+'</span>'+
+(isToday2?'<span class="td-today">今天</span>':"")+'</div>'+
+'<div class="td-body"><div class="td-top">'+
+'<span class="td-on">上班 '+g2.onDuty+' 人</span>'+
+'<span class="td-off">放假 '+g2.offDuty+' 人</span>'+
+(entry.notes[d2]?'<span class="td-note">'+esc(entry.notes[d2])+'</span>':"")+
+'</div><div class="pill-row">'+(onDutyPills(g2)||"—")+'</div>'+
+offHtml(g2)+'</div></div>';
+}
+}
+html+='<div class="legend">'+
+'<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
+'<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
+'<span class="tag tag-leave">假別</span><span class="tag tag-support">支援外單位</span>'+
+'<span>紅框是自己</span></div>'+
+'<div style="height:12px"></div>'+
+'<button type="button" class="ghost-btn" id="republishBtn">重新以制度帶入覆寫本月（慎用）</button></section>';
 return html;
 }
 function bindTeam(){
 var pub=document.getElementById("publishBtn");
 if(pub) pub.addEventListener("click",function(){ publishMonth(false);});
+document.querySelectorAll("[data-team-view]").forEach(function(b){
+b.addEventListener("click",function(){
+state.teamView=b.getAttribute("data-team-view");
+state.teamFocusDay=null; render();
+});
+});
+document.querySelectorAll("[data-team-day]").forEach(function(b){
+b.addEventListener("click",function(){
+var d=Number(b.getAttribute("data-team-day"));
+state.teamView="list"; state.teamFocusDay=d; state.teamScrollDay=d; render();
+});
+});
+var jump=document.getElementById("jumpToday");
+if(jump) jump.addEventListener("click",function(){
+state.teamScrollDay=todayParts().d; scrollToTeamDay();
+});
 var re=document.getElementById("republishBtn");
 if(re) re.addEventListener("click",function(){
 openConfirm("重新發布","會把本月預定表覆寫成制度帶入的輪休，已填的假會消失。確定嗎？",
 "確定覆寫",function(){ publishMonth(true);});
+});
+if(state.teamScrollDay) scrollToTeamDay();
+}
+function scrollToTeamDay(){
+var d=state.teamScrollDay; state.teamScrollDay=null;
+var el=document.getElementById("team-day-"+d);
+if(el) requestAnimationFrame(function(){
+el.scrollIntoView({block:"center",behavior:"smooth"});
 });
 }
 /* 制度帶入：2勤2休、受訓平日公假A假日V、116/1起9號與1號對訂（與班表APP相同） */
