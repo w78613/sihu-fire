@@ -111,6 +111,7 @@ button.day{cursor:pointer}
 .tag-rest{background:var(--rest);color:var(--rest-ink)}
 .tag-leave{background:var(--leave);color:var(--leave-ink)}
 .tag-support{background:var(--support);color:var(--support-ink)}
+.tag-yinan{background:var(--yinan);color:var(--yinan-ink)}
 .tag-full{background:var(--full);color:var(--full-ink)}
 .day.mine-leave{border-color:var(--leave-ink);border-width:2px}
 @media (max-width:480px){
@@ -200,8 +201,27 @@ color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
 .today-hero .pill-work{border-color:transparent}
 .pill-leave{background:var(--leave);color:var(--leave-ink)}
 .pill-support{background:var(--support);color:var(--support-ink)}
-.pill-yinan{background:var(--yinan);color:var(--yinan-ink)}
+.pill-yinan{background:var(--yinan);color:var(--yinan-ink);border:1px dashed var(--yinan-ink)}
 .pill.me{outline:2px solid var(--brand);outline-offset:1px}
+button.pill{border:0;font:inherit;cursor:pointer}
+button.pill.pill-work{border:1px solid var(--line)}
+button.pill.pill-yinan{border:1px dashed var(--yinan-ink)}
+.person-picker{margin-bottom:12px}
+.person-picker h2{margin-bottom:4px}
+.person-picker .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.person-picker .seg button{flex:1;min-height:52px;border:0;border-radius:9px;background:transparent;color:var(--sub);font-size:17px;font-weight:800;cursor:pointer}
+.person-picker .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.person-chips{display:flex;flex-wrap:wrap;gap:8px}
+.person-chips button{min-height:52px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:16px;font-weight:700;padding:8px 14px;cursor:pointer}
+.person-chips button small{font-size:13px;color:var(--sub);font-weight:800;margin-right:5px}
+.person-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.person-chips button[aria-pressed="true"] small{color:#fff;opacity:.85}
+.person-chips button.yinan-chip{background:var(--yinan);color:var(--yinan-ink);border:1px dashed var(--yinan-ink)}
+.person-chips button.yinan-chip small{color:var(--yinan-ink)}
+.person-chips button.yinan-chip[aria-pressed="true"]{background:var(--yinan-ink);color:#fff;border-style:solid}
+.person-chips button.yinan-chip[aria-pressed="true"] small{color:#fff}
+.picker-label{font-size:14px;font-weight:800;color:var(--sub);margin:12px 0 7px}
+.picker-label.yinan-label{color:var(--yinan-ink)}
 .team-day{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--card)}
 .team-day.today{outline:3px solid var(--accent);outline-offset:-1px}
 .team-day.focus{outline:3px solid var(--warn);outline-offset:-1px}
@@ -214,6 +234,10 @@ color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
 .td-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:7px}
 .td-on{font-size:14px;font-weight:800;color:var(--work-ink);background:var(--work);border-radius:999px;padding:2px 10px}
 .td-off{font-size:14px;font-weight:700;color:var(--sub)}
+.td-yinan{font-size:14px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border:1px dashed var(--yinan-ink);border-radius:999px;padding:1px 10px}
+.yinan-row{margin-top:7px}
+.yinan-row-label{font-size:13px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border-radius:6px;padding:1px 8px}
+.td-rest .td-yinan-rest b{color:var(--yinan-ink);background:var(--yinan)}
 .td-note{font-size:14px;font-weight:700;color:var(--support-ink);background:var(--support);border-radius:8px;padding:2px 9px}
 .td-rest{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;color:var(--sub);line-height:1.6}
 .td-rest b{color:var(--rest-ink);background:var(--rest);border-radius:6px;padding:0 7px;margin-right:6px;font-size:13px}
@@ -230,6 +254,7 @@ color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
 .tcal-day .tc-on{font-size:13px;font-weight:800;color:var(--work-ink);background:var(--work);border-radius:999px;padding:0 8px;line-height:1.5}
 .tcal-day .tc-boss{font-size:12px;font-weight:700;color:var(--boss-ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tcal-day .tc-leave{font-size:12px;font-weight:700;color:var(--leave-ink)}
+.tcal-day .tc-yinan{font-size:12px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border-radius:999px;padding:0 7px;line-height:1.5}
 @media (max-width:480px){
 .team-day{gap:9px;padding:11px 10px}
 .td-date{flex-basis:44px}
@@ -332,7 +357,8 @@ authMode: "login", /* login / register / forgot */
 authMsg: "", authErr: "",
 tab: "mine",
 staff: FALLBACK_STAFF.map(function(n,i){ return {id:i+1,name:n,training:i===11,anchor:FALLBACK_ANCHORS[i]};}),
-cursor: null,
+scheduleCursor: null, /* 班表月份：預設當月份，不被填假頁帶去下個月 */
+leaveCursor: null, /* 填假月份：開啟填假頁時設為下個月 */
 months: {},
 swaps: null,
 users: null, /* leader 用 */
@@ -341,7 +367,8 @@ fillPersonId: null, /* leader 幫別人填假 */
 swapDate: "", swapToId: null,
 busy: false,
 teamView: "list", /* list 每日清單 / cal 月曆總覽 */
-scheduleView: "team", /* 替代役班表：team 全隊 / mine 自己 */
+scheduleView: "team", /* 班表：team 全隊 / person 個人整月 */
+viewPersonId: null, /* 個人班表目前選的人（番號，含替代役81-84） */
 teamFocusDay: null, teamScrollDay: null,
 pollTimer: null,
 restoring: false, restoreErr: "", profileErr: "", savedAuth: null
@@ -366,6 +393,8 @@ function isLeader(){ return state.profile && state.profile.role==="leader" && !i
 function isYinan(){ return !!(state.profile && (state.profile.role==="yinan"||isYinanId(myId())) && !isLeader());}
 function approved(){ return state.profile &&
 (state.profile.role==="leader"||state.profile.role==="colleague"||state.profile.role==="yinan") && myId();}
+/* 目前頁面用的月份：填假頁看下個月，班表（與其他頁）維持自己的月份 */
+function curCursor(){ return state.tab==="leave"?state.leaveCursor:state.scheduleCursor;}
 
 /* ===== Firebase Auth（REST） ===== */
 /* 所有連線都設逾時：網路卡住時顯示錯誤與重試，不會無限停在「載入中」 */
@@ -524,7 +553,7 @@ return String(v).replace(/\d+$/,"");
 function tagHtml(v){
 var k=cellKind(v);
 var cls={work:"tag-work",boss:"tag-boss",shift:"tag-shift",rest:"tag-rest",
-leave:"tag-leave",support:"tag-support",yinan:"tag-shift",other:"tag-work"}[k];
+leave:"tag-leave",support:"tag-support",yinan:"tag-yinan",other:"tag-work"}[k];
 return '<span class="tag '+cls+'">'+esc(cellLabel(v))+'</span>';
 }
 function isOff(v){ var k=cellKind(v); return k==="rest"||k==="leave"||k==="support";}
@@ -646,7 +675,7 @@ return fbGet("users").then(function(d){ state.users=d||{}; return state.users;})
 function refreshAll(force){
 if(!state.auth) return Promise.resolve();
 state.loading=true; state.error=""; state.profileErr=""; render();
-var c=state.cursor;
+var c=curCursor();
 return loadProfile().then(function(){
 if(!approved()){ state.loading=false; render(); return;}
 if(isYinan()) state.tab="mine";
@@ -869,13 +898,13 @@ if(isLeader()) return [
 {id:"accounts",label:"帳號管理",badge:pendingAccounts()}
 ];
 return [
-{id:"mine",label:"我的班表"},
+{id:"mine",label:"班表"},
 {id:"leave",label:"填假"},
 {id:"swap",label:"調假申請",badge:unseenResults().length}
 ];
 }
 function viewMain(){
-var c=state.cursor;
+var c=curCursor();
 var roleLabel=isLeader()?"分隊長權限":(isYinan()?"替代役 · 只能看班表":"同仁");
 var html='<div class="topbar">'+
 '<button type="button" class="me-btn" id="meBtn"><small>'+esc(roleLabel)+' · 點我登出</small>'+
@@ -914,10 +943,9 @@ html+='<main id="view">'+viewTab()+'</main>';
 return html;
 }
 function viewTab(){
-var c=state.cursor, entry=state.months[monthKey(c.y,c.m)];
+var c=curCursor(), entry=state.months[monthKey(c.y,c.m)];
 if(state.loading&&!entry&&state.tab!=="accounts") return '<div class="card loading">載入中…</div>';
-if(isYinan()) return viewYinanSchedule(entry);
-if(state.tab==="mine") return isLeader()?viewTeam(entry):viewMine(entry);
+if(state.tab==="mine") return viewSchedule(entry);
 if(state.tab==="leave") return viewLeave(entry);
 if(state.tab==="swap") return viewSwap();
 if(state.tab==="accounts") return viewAccounts();
@@ -950,15 +978,24 @@ goToTab(b.getAttribute("data-tab"));
 });
 document.querySelectorAll("[data-sched-view]").forEach(function(b){
 b.addEventListener("click",function(){
-state.scheduleView=b.getAttribute("data-sched-view"); render();
+state.scheduleView=b.getAttribute("data-sched-view");
+if(state.scheduleView==="person"&&!state.viewPersonId) state.viewPersonId=myId();
+render(); window.scrollTo(0,0);
+});
+});
+document.querySelectorAll("[data-view-person]").forEach(function(b){
+b.addEventListener("click",function(){
+state.viewPersonId=Number(b.getAttribute("data-view-person"));
+state.scheduleView="person"; render(); window.scrollTo(0,0);
 });
 });
 if(!isYinan()&&state.tab==="leave") bindLeave();
 if(!isYinan()&&state.tab==="swap") bindSwap();
 if(state.tab==="accounts") bindAccounts();
-if(state.tab==="mine"&&(isLeader()||isYinan())) bindTeam();
+if(state.tab==="mine") bindTeam();
 }
-/* 填假頁開啟時必須是下個月：12月開啟就是隔年1月，依今天日期計算 */
+/* 填假頁開啟時必須是下個月：12月開啟就是隔年1月，依今天日期計算。
+   班表頁不受影響，一樣維持當月份（或自己切換到的月份），不會跳到下個月。 */
 function nextMonthParts(){
 var t=todayParts();
 return t.m===12?{y:t.y+1,m:1}:{y:t.y,m:t.m+1};
@@ -967,23 +1004,27 @@ function goToTab(tab){
 if(isYinan()) tab="mine";
 state.tab=tab;
 if(tab==="leave"){
-state.cursor=nextMonthParts();
+state.leaveCursor=nextMonthParts();
 window.scrollTo(0,0);
-if(state.months[monthKey(state.cursor.y,state.cursor.m)]) render();
+if(state.months[monthKey(state.leaveCursor.y,state.leaveCursor.m)]) render();
 else refreshAll(false);
 return;
 }
-render(); window.scrollTo(0,0);
+window.scrollTo(0,0);
+var c=curCursor();
+if(c&&!state.months[monthKey(c.y,c.m)]&&(tab==="mine")) refreshAll(false);
+else render();
 }
 function moveMonth(delta){
-var c=state.cursor,m=c.m+delta,y=c.y;
+var c=curCursor(),m=c.m+delta,y=c.y;
 if(m<1){ m=12; y--;} if(m>12){ m=1; y++;}
-state.cursor={y:y,m:m};
+if(state.tab==="leave") state.leaveCursor={y:y,m:m};
+else state.scheduleCursor={y:y,m:m};
 if(state.months[monthKey(y,m)]) render();
 else refreshAll(false);
 }
 function unpublishedHtml(what){
-var c=state.cursor;
+var c=curCursor();
 return '<section class="card"><div class="empty">'+(c.y-1911)+'年'+c.m+'月班表尚未發布<br>'+
 '<span style="font-size:15px">'+(isLeader()
 ? "按下方「發布班表」以制度帶入建立這個月，同仁就能填假。"
@@ -991,11 +1032,11 @@ return '<section class="card"><div class="empty">'+(c.y-1911)+'年'+c.m+'月班�
 (isLeader()?publishBtnHtml():"")+'</section>';
 }
 function publishBtnHtml(){
-var c=state.cursor;
+var c=curCursor();
 return '<button type="button" class="big-btn" id="publishBtn">發布 '+(c.y-1911)+'年'+c.m+'月班表（制度帶入）</button>';
 }
 function calendarHtml(cellFn){
-var c=state.cursor,t=todayParts();
+var c=curCursor(),t=todayParts();
 var firstWd=weekday(c.y,c.m,1),dim=daysInMonth(c.y,c.m);
 var html='<div class="cal-head">'+WD.map(function(w,i){
 return '<div class="'+(i===0||i===6?"we":"")+'">週'+w+'</div>';
@@ -1012,64 +1053,68 @@ return '<div class="legend">'+
 '<span class="tag tag-support">支援外單位</span></div>';
 }
 
-/* --- 我的班表（同仁） --- */
-function viewMine(entry){
-if(!entry) return '<div class="card loading">載入中…</div>';
-if(!entry.published) return unpublishedHtml("你的班表");
-var c=state.cursor,dim=daysInMonth(c.y,c.m),work=0,off=0,leave=0;
+/* --- 班表：全隊 / 個人整月（點人員看他整個月的班表） --- */
+function schedulePickerHtml(){
+var mode=state.scheduleView==="person"?"person":"team";
+var pid=state.viewPersonId||myId();
+var html='<section class="card person-picker"><h2>班表</h2>'+
+'<div class="seg" role="group" aria-label="班表檢視方式">'+
+'<button type="button" data-sched-view="team" aria-pressed="'+(mode==="team")+'">全隊班表</button>'+
+'<button type="button" data-sched-view="person" aria-pressed="'+(mode==="person")+'">個人班表</button></div>';
+if(mode==="person"){
+html+='<p class="hint">選一位同仁，看他整個月的班表（月份用上方 ‹ › 切換，班表維持當月份）。</p>'+
+'<div class="picker-label">正式人員</div><div class="person-chips">'+
+state.staff.slice().sort(function(a,b){ return a.id-b.id;}).map(function(p){
+return '<button type="button" data-view-person="'+p.id+'" aria-pressed="'+(pid===p.id)+'">'+
+'<small>'+p.id+'號</small>'+esc(p.name)+'</button>';
+}).join("")+'</div>'+
+'<div class="picker-label yinan-label">替代役</div><div class="person-chips">'+
+YINAN_STAFF.map(function(p){
+return '<button type="button" class="yinan-chip" data-view-person="'+p.id+'" aria-pressed="'+(pid===p.id)+'">'+
+'<small>'+p.id+'號</small>'+esc(p.name)+'</button>';
+}).join("")+'</div>';
+}else{
+html+='<p class="hint">點下面任一同仁姓名，也能直接看他的個人整月班表。</p>';
+}
+return html+'</section>';
+}
+function viewSchedule(entry){
+var picker=schedulePickerHtml();
+if(!entry) return picker+'<div class="card loading">載入中…</div>';
+if(state.scheduleView==="person") return picker+viewPersonMonth(entry,state.viewPersonId||myId());
+return picker+viewTeam(entry);
+}
+function viewPersonMonth(entry,pid){
+if(!entry.published) return unpublishedHtml("個人班表");
+var c=curCursor(),dim=daysInMonth(c.y,c.m),work=0,off=0,leave=0,yinan=isYinanId(pid);
+function cellOf(d){ return yinan?((entry.yinanCells||{})[d+":"+pid]||""):(entry.cells[d+":"+pid]||""); }
 for(var d=1;d<=dim;d++){
-var v=entry.cells[d+":"+myId()]||"";
-if(isOff(v)){ off++; if(cellKind(v)==="leave") leave++;} else work++;
+var v=cellOf(d);
+if(yinan){ if(cellKind(v)==="yinan") work++; else if(v) off++; }
+else if(isOff(v)){ off++; if(cellKind(v)==="leave") leave++; } else work++;
 }
 return '<div class="summary">'+
 '<div class="stat"><b>'+work+'</b><span>上班天數</span></div>'+
 '<div class="stat"><b>'+off+'</b><span>放假天數</span></div>'+
-'<div class="stat"><b>'+leave+'</b><span>已填假</span></div></div>'+
-'<section class="card"><h2>'+esc(person(myId()).name)+' 的班表</h2>'+
+(yinan?"":'<div class="stat"><b>'+leave+'</b><span>已填假</span></div>')+'</div>'+
+'<section class="card"><h2>'+esc(person(pid).name)+'（'+pid+'號'+(yinan?" · 替代役":"")+'）'+
+(c.y-1911)+'年'+c.m+'月班表</h2>'+
 calendarHtml(function(d,wd,isToday){
-var v=entry.cells[d+":"+myId()]||"";
-return '<div class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+'">'+
-'<span class="d">'+d+'</span>'+tagHtml(v)+
-(isToday?'<span class="quota">今天</span>':"")+'</div>';
-})+legendHtml()+'</section>';
-}
-
-/* --- 替代役81-84：只能看班表（全隊／自己），無填假與調假 --- */
-function viewYinanSchedule(entry){
-var seg='<div class="team-toolbar"><div class="seg" role="group" aria-label="班表檢視方式">'+
-'<button type="button" data-sched-view="team" aria-pressed="'+(state.scheduleView==="team")+'">全隊班表</button>'+
-'<button type="button" data-sched-view="mine" aria-pressed="'+(state.scheduleView==="mine")+'">我的班表</button>'+
-'</div></div>';
-if(!entry) return seg+'<div class="card loading">載入中…</div>';
-return seg+(state.scheduleView==="mine"?viewMineYinan(entry):viewTeam(entry));
-}
-function viewMineYinan(entry){
-var c=state.cursor,dim=daysInMonth(c.y,c.m),work=0,off=0;
-for(var d=1;d<=dim;d++){
-var v=(entry.yinanCells||{})[d+":"+myId()]||"";
-if(cellKind(v)==="yinan") work++;
-else if(v) off++;
-}
-return '<div class="summary">'+
-'<div class="stat"><b>'+work+'</b><span>上班天數</span></div>'+
-'<div class="stat"><b>'+off+'</b><span>放假天數</span></div></div>'+
-'<section class="card"><h2>'+esc(person(myId()).name)+'（'+myId()+'號）的班表</h2>'+
-'<p class="hint">替代役只能看班表，不能填假或申請調假；班表有問題請找分隊長。</p>'+
-calendarHtml(function(d,wd,isToday){
-var v=(entry.yinanCells||{})[d+":"+myId()]||"";
+var v=cellOf(d);
 return '<div class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+'">'+
 '<span class="d">'+d+'</span>'+
-(v?tagHtml(v):'<span class="tag tag-rest">—</span>')+
+(v||!yinan?tagHtml(v):'<span class="tag tag-rest">—</span>')+
 (isToday?'<span class="quota">今天</span>':"")+'</div>';
-})+
-'<div class="legend"><span class="tag tag-shift">上班（代號9~13）</span>'+
-'<span class="tag tag-rest">輪休</span><span class="tag tag-leave">假別</span></div></section>';
+})+(yinan
+? '<div class="legend"><span class="tag tag-yinan">替代役上班（代號9~13）</span>'+
+'<span class="tag tag-rest">輪休</span><span class="tag tag-leave">假別</span></div>'
+: legendHtml())+'</section>';
 }
 
 /* --- 全隊班表 + 發布（分隊長） --- */
 /* 把一天的人依狀態分組：主管／1~4號班／上班／輪休／假別／支援 */
 function teamDayGroups(entry,d){
-var g={boss:[],shifts:[],work:[],rest:[],leave:[],support:[],yinanOn:[]};
+var g={boss:[],shifts:[],work:[],rest:[],leave:[],support:[],yinanOn:[],yinanOff:[]};
 state.staff.forEach(function(personObj){
 var v=entry.cells[d+":"+personObj.id]||"",k=cellKind(v);
 if(k==="boss") g.boss.push({p:personObj,role:"主管"});
@@ -1080,34 +1125,38 @@ else if(k==="support") g.support.push({p:personObj,label:cellLabel(v)});
 else g.leave.push({p:personObj,label:cellLabel(v)});
 });
 g.shifts.sort(function(a,b){ return a.n-b.n;});
-/* 替代役看全隊班表時，把81-84也列進來（分隊長畫面維持正式人員人數） */
-if(isYinan()){
+/* 上班的替代役81-84一律列進班表，紫色標籤與正式人員區分；
+   上班／放假人數只算正式人員，替代役另外計數，避免混淆可填假名額 */
 YINAN_STAFF.forEach(function(p){
 var v=(entry.yinanCells||{})[d+":"+p.id]||"",k=cellKind(v);
-if(k==="yinan") g.yinanOn.push({p:p,role:"役"+v});
-else if(k==="leave") g.leave.push({p:p,label:cellLabel(v)});
-else if(v) g.rest.push(p);
+if(k==="yinan") g.yinanOn.push({p:p,role:p.id+"號",label:"代號"+v});
+else if(v) g.yinanOff.push({p:p,label:cellLabel(v)}); /* 空白＝尚未到隊，不列 */
 });
-}
-g.onDuty=g.boss.length+g.shifts.length+g.work.length+g.yinanOn.length;
+g.onDuty=g.boss.length+g.shifts.length+g.work.length;
 g.offDuty=g.rest.length+g.leave.length+g.support.length;
 return g;
 }
 function pillHtml(item,cls){
 var me=item.p.id===myId();
-return '<span class="pill '+cls+(me?" me":"")+'">'+
+return '<button type="button" class="pill '+cls+(me?" me":"")+'" data-view-person="'+item.p.id+'" '+
+'aria-label="看 '+esc(item.p.name)+' 的個人整月班表">'+
 (item.role?'<span class="pill-role">'+esc(item.role)+'</span>':"")+
 esc(item.p.name)+
-(item.label?' · '+esc(item.label):"")+'</span>';
+(item.label?' · '+esc(item.label):"")+'</button>';
 }
 function onDutyPills(g){
 return g.boss.map(function(x){ return pillHtml(x,"pill-boss");}).join("")+
 g.shifts.map(function(x){ return pillHtml(x,"pill-shift");}).join("")+
-g.work.map(function(x){ return pillHtml(x,"pill-work");}).join("")+
-(g.yinanOn||[]).map(function(x){ return pillHtml(x,"pill-yinan");}).join("");
+g.work.map(function(x){ return pillHtml(x,"pill-work");}).join("");
+}
+/* 替代役上班獨立一列，紫色虛線標籤，一眼跟正式人員分開 */
+function yinanOnHtml(g){
+if(!g.yinanOn.length) return "";
+return '<div class="pill-row yinan-row"><span class="yinan-row-label">替代役上班</span>'+
+g.yinanOn.map(function(x){ return pillHtml(x,"pill-yinan");}).join("")+'</div>';
 }
 function offHtml(g){
-if(!g.rest.length&&!g.leave.length&&!g.support.length) return "";
+if(!g.rest.length&&!g.leave.length&&!g.support.length&&!g.yinanOff.length) return "";
 var html='<div class="td-rest">';
 if(g.rest.length){
 html+='<span class="td-rest-names"><b>輪休</b>'+
@@ -1121,12 +1170,20 @@ html+='<span class="td-leave-inline'+(g.rest.length?" with-sep":"")+'">'+
 g.leave.map(function(x){ return pillHtml(x,"pill-leave pill-mini");}).join("")+
 g.support.map(function(x){ return pillHtml(x,"pill-support pill-mini");}).join("")+'</span>';
 }
+/* 替代役輪休另外標示，不混進正式人員輪休名單 */
+if(g.yinanOff.length){
+html+='<span class="td-yinan-rest"><b>替代役輪休</b>'+
+g.yinanOff.map(function(x){
+var name=x.p.id===myId()?"<strong>"+esc(x.p.name)+"</strong>":esc(x.p.name);
+return x.p.id+"號 "+name+(x.label!=="輪休"?"（"+esc(x.label)+"）":"");
+}).join("、")+'</span>';
+}
 return html+'</div>';
 }
 function viewTeam(entry){
 if(!entry) return '<div class="card loading">載入中…</div>';
 if(!entry.published) return unpublishedHtml("");
-var c=state.cursor,dim=daysInMonth(c.y,c.m),t=todayParts();
+var c=curCursor(),dim=daysInMonth(c.y,c.m),t=todayParts();
 var isThisMonth=(c.y===t.y&&c.m===t.m);
 var html='<section class="card"><h2>全隊班表</h2>';
 /* 今天誰上班，先講清楚 */
@@ -1134,9 +1191,9 @@ if(isThisMonth){
 var tg=teamDayGroups(entry,t.d);
 html+='<div class="today-hero"><div class="th-head">'+
 '<span class="th-date">今天 '+c.m+'/'+t.d+'（週'+WD[weekday(c.y,c.m,t.d)]+'）</span>'+
-'<span class="th-count">上班 '+tg.onDuty+' 人 · 放假 '+tg.offDuty+' 人</span>'+
+'<span class="th-count">上班 '+tg.onDuty+' 人'+(tg.yinanOn.length?' · 替代役 '+tg.yinanOn.length+' 人':"")+' · 放假 '+tg.offDuty+' 人</span>'+
 (entry.notes[t.d]?'<span class="td-note">'+esc(entry.notes[t.d])+'</span>':"")+
-'</div><div class="pill-row">'+(onDutyPills(tg)||"—")+'</div>'+offHtml(tg)+'</div>';
+'</div><div class="pill-row">'+(onDutyPills(tg)||"—")+'</div>'+yinanOnHtml(tg)+offHtml(tg)+'</div>';
 }
 html+='<div class="team-toolbar"><div class="seg" role="group" aria-label="全隊班表檢視方式">'+
 '<button type="button" data-team-view="list" aria-pressed="'+(state.teamView==="list")+'">每日清單</button>'+
@@ -1154,9 +1211,10 @@ for(var d=1;d<=dim;d++){
 var wd=weekday(c.y,c.m,d),g=teamDayGroups(entry,d);
 var isToday=isThisMonth&&d===t.d;
 html+='<button type="button" class="tcal-day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+
-'" data-team-day="'+d+'" aria-label="'+c.m+'月'+d+'日，上班 '+g.onDuty+' 人">'+
+'" data-team-day="'+d+'" aria-label="'+c.m+'月'+d+'日，上班 '+g.onDuty+' 人'+(g.yinanOn.length?'，替代役上班 '+g.yinanOn.length+' 人':"")+'">'+
 '<span class="tc-d">'+d+'</span>'+
 '<span class="tc-on">上班 '+g.onDuty+'</span>'+
+(g.yinanOn.length?'<span class="tc-yinan">替代役 '+g.yinanOn.length+'</span>':"")+
 (g.boss.length?'<span class="tc-boss">主管 '+esc(g.boss[0].p.name)+'</span>':"")+
 (g.leave.length?'<span class="tc-leave">假 '+g.leave.length+' 人</span>':"")+
 '</button>';
@@ -1174,9 +1232,10 @@ html+='<div class="team-day'+(isToday2?" today":"")+
 (isToday2?'<span class="td-today">今天</span>':"")+'</div>'+
 '<div class="td-body"><div class="td-top">'+
 '<span class="td-on">上班 '+g2.onDuty+' 人</span>'+
+(g2.yinanOn.length?'<span class="td-yinan">替代役 '+g2.yinanOn.length+' 人</span>':"")+
 '<span class="td-off">放假 '+g2.offDuty+' 人</span>'+
 (entry.notes[d2]?'<span class="td-note">'+esc(entry.notes[d2])+'</span>':"")+
-'</div><div class="pill-row">'+(onDutyPills(g2)||"—")+'</div>'+
+'</div><div class="pill-row">'+(onDutyPills(g2)||"—")+'</div>'+yinanOnHtml(g2)+
 offHtml(g2)+'</div></div>';
 }
 }
@@ -1184,7 +1243,7 @@ html+='<div class="legend">'+
 '<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
 '<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
 '<span class="tag tag-leave">假別</span><span class="tag tag-support">支援外單位</span>'+
-(isYinan()?'<span class="tag tag-shift">替代役上班</span>':"")+
+'<span class="tag tag-yinan">替代役上班</span>'+
 '<span>紅框是自己</span></div>'+
 (isLeader()
 ? '<div style="height:12px"></div>'+
@@ -1254,7 +1313,7 @@ return cells;
 function publishMonth(overwrite){
 if(state.busy) return;
 state.busy=true;
-var c=state.cursor,key=monthKey(c.y,c.m),dim=daysInMonth(c.y,c.m);
+var c=curCursor(),key=monthKey(c.y,c.m),dim=daysInMonth(c.y,c.m);
 var cells=systemRotationCells(c.y,c.m);
 var content=[null];
 for(var day=1;day<=dim;day++){
@@ -1318,7 +1377,7 @@ b.addEventListener("click",function(){ openLeaveSheet(Number(b.getAttribute("dat
 });
 }
 function openLeaveSheet(day){
-var c=state.cursor,entry=state.months[monthKey(c.y,c.m)],pid=fillTargetId();
+var c=curCursor(),entry=state.months[monthKey(c.y,c.m)],pid=fillTargetId();
 var v=entry.cells[day+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,day);
 var wd=WD[weekday(c.y,c.m,day)],body="";
 if(k==="rest"){
@@ -1347,7 +1406,7 @@ b.addEventListener("click",function(){ submitLeave(day,b.getAttribute("data-fill
 function submitLeave(day,type){
 if(state.busy||isYinan()) return;
 state.busy=true;
-var c=state.cursor,key=monthKey(c.y,c.m),pid=fillTargetId();
+var c=curCursor(),key=monthKey(c.y,c.m),pid=fillTargetId();
 loadMonth(c.y,c.m,true).then(function(entry){
 var v=entry.cells[day+":"+pid]||"",k=cellKind(v);
 if(type&&k!=="leave"&&!isLeader()&&dayQuota(entry,day).fillable<=0){
@@ -1540,7 +1599,21 @@ toast(err.message||"處理失敗，請再試一次");
 /* --- 帳號管理（分隊長） --- */
 function viewAccounts(){
 if(state.users==null) return '<div class="card loading">載入中…</div>';
-var uids=Object.keys(state.users);
+/* 人員管理依照數字排列：先依指定的人員編號（1~15、81~84），
+   尚未指定的依帳號編號排，沒有數字的排最後 */
+function acctSortKey(uid){
+var u=state.users[uid]||{};
+if(u.personId) return Number(u.personId);
+var acct=displayAccount(u.email);
+if(/^\d{1,2}$/.test(acct)) return Number(acct);
+return 9999;
+}
+var uids=Object.keys(state.users).sort(function(a,b){
+var d=acctSortKey(a)-acctSortKey(b);
+if(d) return d;
+return String(displayAccount((state.users[a]||{}).email))
+.localeCompare(String(displayAccount((state.users[b]||{}).email)),"zh-Hant",{numeric:true});
+});
 var roleLabel={leader:"分隊長",colleague:"同仁",pending:"待指定",yinan:"替代役（只能看班表）"};
 var html='<section class="card"><h2>帳號管理</h2>'+
 '<p class="hint">同仁註冊後會出現在這裡，指定他是哪位人員、給同仁或分隊長權限，按儲存就生效。替代役指定 81~84 號，登入後只能看班表（全隊／自己），不能填假或申請調假。</p>';
@@ -1550,12 +1623,12 @@ var u=state.users[uid]||{};
 var isMe=uid===state.auth.uid;
 return '<div class="acct"><div class="r1"><b>'+esc(displayAccount(u.email)||uid)+(isMe?"（你）":"")+'</b>'+
 '<span class="badge '+(u.role==="pending"?"badge-wait":"badge-role")+'">'+
-(roleLabel[u.role]||esc(u.role))+(u.personId?" · "+esc(person(u.personId).name):"")+'</span></div>'+
+(roleLabel[u.role]||esc(u.role))+(u.personId?" · "+u.personId+"號 "+esc(person(u.personId).name):"")+'</span></div>'+
 '<div class="row">'+
 '<select data-acct-person="'+esc(uid)+'" aria-label="指定人員">'+
  '<option value="">— 指定人員 —</option>'+
 '<optgroup label="正式人員">'+
-state.staff.map(function(p){
+state.staff.slice().sort(function(a,b){ return a.id-b.id;}).map(function(p){
 return '<option value="'+p.id+'"'+(u.personId===p.id?" selected":"")+'>'+
 p.id+'號 '+esc(p.name)+'</option>';
 }).join("")+'</optgroup>'+
@@ -1664,7 +1737,8 @@ render();
 }
 (function init(){
 var t=todayParts();
-state.cursor={y:t.y,m:t.m};
+state.scheduleCursor={y:t.y,m:t.m}; /* 班表預設當月份 */
+state.leaveCursor=nextMonthParts(); /* 填假預設下個月 */
 if(!state.apiKey){
 try{ state.apiKey=localStorage.getItem("sihu-api-key")||"";}catch(e){}
 }
