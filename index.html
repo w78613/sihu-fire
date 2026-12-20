@@ -212,9 +212,12 @@ color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
 .td-on{font-size:14px;font-weight:800;color:var(--work-ink);background:var(--work);border-radius:999px;padding:2px 10px}
 .td-off{font-size:14px;font-weight:700;color:var(--sub)}
 .td-note{font-size:14px;font-weight:700;color:var(--support-ink);background:var(--support);border-radius:8px;padding:2px 9px}
-.td-rest{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;color:var(--sub);line-height:1.6}
+.td-rest{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;color:var(--sub);line-height:1.6}
 .td-rest b{color:var(--rest-ink);background:var(--rest);border-radius:6px;padding:0 7px;margin-right:6px;font-size:13px}
-.td-leave{margin-top:7px}
+.td-rest strong{color:var(--ink)}
+.td-leave-inline{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+.td-leave-inline.with-sep{border-left:2px solid var(--leave-ink);padding-left:9px;margin-left:1px}
+.pill.pill-mini{font-size:13px;padding:0 8px;line-height:1.65}
 .team-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .tcal-day{min-height:78px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:5px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;color:var(--ink);cursor:pointer}
 .tcal-day.blank{border:0;background:transparent;min-height:0;cursor:default}
@@ -306,7 +309,7 @@ colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
 ------------------------------------------------------------ */
 
 var LEAVE_TYPES = ["休假","換休","事假","公假A","公假B","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","外宿","停休A","停休B","請休","月補","身心調適假"];
-var FILL_TYPES = ["休假","換休","月補","身心調適假","喪假"];
+var FILL_TYPES = ["休假","換休","月補","身心調適假"];
 var FALLBACK_STAFF = ["王柏森","吳科興","王振川","蔡銘汶","呂武陵","曾志仁","賴長璟","蔡駿騰","王秉瑋","吳豐樹","許家瑋","陳健雄","梁益瑞","林武賢","蔡瑋庭"];
 var FALLBACK_ANCHORS = ["2026-01-30","2026-01-31","2026-02-02","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-02-02","2026-02-02","2026-02-02","2026-01-31","2026-02-02","2026-02-02","2026-02-02"];
 
@@ -866,7 +869,7 @@ document.getElementById("nextMonth").addEventListener("click",function(){ moveMo
 var rb=document.getElementById("retryBtn");
 if(rb) rb.addEventListener("click",function(){ refreshAll(true);});
 document.querySelectorAll("[data-goto]").forEach(function(b){
-b.addEventListener("click",function(){ state.tab=b.getAttribute("data-goto"); render(); window.scrollTo(0,0);});
+b.addEventListener("click",function(){ goToTab(b.getAttribute("data-goto"));});
 });
 document.querySelectorAll("[data-seen]").forEach(function(b){
 b.addEventListener("click",function(){
@@ -879,13 +882,29 @@ render();
 });
 document.querySelectorAll(".tabs button").forEach(function(b){
 b.addEventListener("click",function(){
-state.tab=b.getAttribute("data-tab"); render(); window.scrollTo(0,0);
+goToTab(b.getAttribute("data-tab"));
 });
 });
 if(state.tab==="leave") bindLeave();
 if(state.tab==="swap") bindSwap();
 if(state.tab==="accounts") bindAccounts();
 if(state.tab==="mine"&&isLeader()) bindTeam();
+}
+/* 填假頁開啟時必須是下個月：12月開啟就是隔年1月，依今天日期計算 */
+function nextMonthParts(){
+var t=todayParts();
+return t.m===12?{y:t.y+1,m:1}:{y:t.y,m:t.m+1};
+}
+function goToTab(tab){
+state.tab=tab;
+if(tab==="leave"){
+state.cursor=nextMonthParts();
+window.scrollTo(0,0);
+if(state.months[monthKey(state.cursor.y,state.cursor.m)]) render();
+else refreshAll(false);
+return;
+}
+render(); window.scrollTo(0,0);
 }
 function moveMonth(delta){
 var c=state.cursor,m=c.m+delta,y=c.y;
@@ -920,7 +939,7 @@ function legendHtml(){
 return '<div class="legend">'+
 '<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
 '<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
-'<span class="tag tag-leave">休假／換休／月補／身心調適假／喪假</span>'+
+'<span class="tag tag-leave">休假／換休／月補／身心調適假</span>'+
 '<span class="tag tag-support">支援外單位</span></div>';
 }
 
@@ -977,19 +996,21 @@ g.shifts.map(function(x){ return pillHtml(x,"pill-shift");}).join("")+
 g.work.map(function(x){ return pillHtml(x,"pill-work");}).join("");
 }
 function offHtml(g){
-var html="";
-if(g.leave.length||g.support.length){
-html+='<div class="pill-row td-leave">'+
-g.leave.map(function(x){ return pillHtml(x,"pill-leave");}).join("")+
-g.support.map(function(x){ return pillHtml(x,"pill-support");}).join("")+'</div>';
-}
+if(!g.rest.length&&!g.leave.length&&!g.support.length) return "";
+var html='<div class="td-rest">';
 if(g.rest.length){
-html+='<div class="td-rest"><b>輪休</b>'+
+html+='<span class="td-rest-names"><b>輪休</b>'+
 g.rest.map(function(personObj){
 return personObj.id===myId()?"<strong>"+esc(personObj.name)+"</strong>":esc(personObj.name);
-}).join("、")+'</div>';
+}).join("、")+'</span>';
 }
-return html;
+/* 換休／公假等假別縮小成小標籤，接在輪休那一行後面，中間用直線分隔 */
+if(g.leave.length||g.support.length){
+html+='<span class="td-leave-inline'+(g.rest.length?" with-sep":"")+'">'+
+g.leave.map(function(x){ return pillHtml(x,"pill-leave pill-mini");}).join("")+
+g.support.map(function(x){ return pillHtml(x,"pill-support pill-mini");}).join("")+'</span>';
+}
+return html+'</div>';
 }
 function viewTeam(entry){
 if(!entry) return '<div class="card loading">載入中…</div>';
@@ -1148,13 +1169,13 @@ return h;
 var pid=fillTargetId();
 var html='<section class="card"><h2>填假</h2>';
 if(isLeader()){
-html+='<p class="hint">分隊長可以幫任何同仁填假，先選人再點日期。</p><div class="chips">'+
+html+='<p class="hint">填假預設開啟下個月。分隊長可以幫任何同仁填假，先選人再點日期。</p><div class="chips">'+
 state.staff.map(function(p){
 return '<button type="button" data-fill-person="'+p.id+'" aria-pressed="'+(pid===p.id)+'">'+
 esc(p.name)+'</button>';
 }).join("")+'</div><div style="height:12px"></div>';
 }else{
-html+='<p class="hint">點日期選假別（休假／換休／月補／身心調適假／喪假）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
+html+='<p class="hint">填假預設開啟下個月。點日期選假別（休假／換休／月補／身心調適假）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
 }
 html+=calendarHtml(function(d,wd,isToday){
 var v=entry.cells[d+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,d);
@@ -1200,8 +1221,8 @@ return '<button type="button" class="primary" data-fill="'+type+'"'+
 (full||cellLabel(v)===type?" disabled":"")+'>'+type+'</button>';
 }).join("")+
 (k==="leave"
-? '<button type="button" class="danger" data-fill="">清除（改回上班）</button>'
-: '<button type="button" disabled>—</button>')+
+? '<button type="button" class="danger" data-fill="" style="grid-column:1/-1">清除（改回上班）</button>'
+: '')+
 '</div>';
 }
 openSheet(c.m+"月"+day+"日（週"+wd+"）填假",body);
