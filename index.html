@@ -2439,7 +2439,10 @@ if(!isYinan()&&state.tab==="leave") bindLeave();
 if(!isYinan()&&state.tab==="swap") bindSwap();
 if(state.tab==="accounts") bindAccounts();
 if(state.tab==="mine") bindTeam();
-if(state.tab==="schedule"&&isLeader()) bindChiefScheduleTab(entry);
+if(state.tab==="schedule"&&isLeader()){
+var sc=curCursor();
+bindChiefScheduleTab(state.months[monthKey(sc.y,sc.m)]);
+}
 }
 /* 填假頁開啟時必須是下個月：12月開啟就是隔年1月，依今天日期計算。
    班表頁不受影響，一樣維持當月份（或自己切換到的月份），不會跳到下個月。 */
