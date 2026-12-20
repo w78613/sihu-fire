@@ -111,7 +111,7 @@ button.day{cursor:pointer}
 .tag-rest{background:var(--rest);color:var(--rest-ink)}
 .tag-leave{background:var(--leave);color:var(--leave-ink)}
 .tag-support{background:var(--support);color:var(--support-ink)}
-.tag-yinan{background:var(--yinan);color:var(--yinan-ink)}
+.tag-yinan{background:var(--yinan);color:var(--yinan-ink);font-size:12px}
 .tag-full{background:var(--full);color:var(--full-ink)}
 .day.mine-leave{border-color:var(--leave-ink);border-width:2px}
 @media (max-width:480px){
@@ -201,7 +201,7 @@ color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
 .today-hero .pill-work{border-color:transparent}
 .pill-leave{background:var(--leave);color:var(--leave-ink)}
 .pill-support{background:var(--support);color:var(--support-ink)}
-.pill-yinan{background:var(--yinan);color:var(--yinan-ink);border:1px dashed var(--yinan-ink)}
+.pill-yinan{background:var(--yinan);color:var(--yinan-ink);border:1px dashed var(--yinan-ink);font-size:13px;padding:1px 9px}
 .pill.me{outline:2px solid var(--brand);outline-offset:1px}
 button.pill{border:0;font:inherit;cursor:pointer}
 button.pill.pill-work{border:1px solid var(--line)}
@@ -216,12 +216,12 @@ button.pill.pill-yinan{border:1px dashed var(--yinan-ink)}
 .person-chips button small{font-size:13px;color:var(--sub);font-weight:800;margin-right:5px}
 .person-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .person-chips button[aria-pressed="true"] small{color:#fff;opacity:.85}
-.person-chips button.yinan-chip{background:var(--yinan);color:var(--yinan-ink);border:1px dashed var(--yinan-ink)}
+.person-chips button.yinan-chip{background:var(--yinan);color:var(--yinan-ink);border:1px dashed var(--yinan-ink);min-height:42px;font-size:14px;padding:5px 12px}
 .person-chips button.yinan-chip small{color:var(--yinan-ink)}
 .person-chips button.yinan-chip[aria-pressed="true"]{background:var(--yinan-ink);color:#fff;border-style:solid}
 .person-chips button.yinan-chip[aria-pressed="true"] small{color:#fff}
 .picker-label{font-size:14px;font-weight:800;color:var(--sub);margin:12px 0 7px}
-.picker-label.yinan-label{color:var(--yinan-ink)}
+.picker-label.yinan-label{color:var(--yinan-ink);font-size:12px}
 .team-day{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--card)}
 .team-day.today{outline:3px solid var(--accent);outline-offset:-1px}
 .team-day.focus{outline:3px solid var(--warn);outline-offset:-1px}
@@ -234,9 +234,9 @@ button.pill.pill-yinan{border:1px dashed var(--yinan-ink)}
 .td-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:7px}
 .td-on{font-size:14px;font-weight:800;color:var(--work-ink);background:var(--work);border-radius:999px;padding:2px 10px}
 .td-off{font-size:14px;font-weight:700;color:var(--sub)}
-.td-yinan{font-size:14px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border:1px dashed var(--yinan-ink);border-radius:999px;padding:1px 10px}
+.td-yinan{font-size:12px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border:1px dashed var(--yinan-ink);border-radius:999px;padding:1px 10px}
 .yinan-row{margin-top:7px}
-.yinan-row-label{font-size:13px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border-radius:6px;padding:1px 8px}
+.yinan-row-label{font-size:12px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border-radius:6px;padding:1px 8px}
 .td-rest .td-yinan-rest b{color:var(--yinan-ink);background:var(--yinan)}
 .td-note{font-size:14px;font-weight:700;color:var(--support-ink);background:var(--support);border-radius:8px;padding:2px 9px}
 .td-rest{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;color:var(--sub);line-height:1.6}
@@ -245,23 +245,11 @@ button.pill.pill-yinan{border:1px dashed var(--yinan-ink)}
 .td-leave-inline{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
 .td-leave-inline.with-sep{border-left:2px solid var(--leave-ink);padding-left:9px;margin-left:1px}
 .pill.pill-mini{font-size:13px;padding:0 8px;line-height:1.65}
-.team-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.tcal-day{min-height:78px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:5px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;color:var(--ink);cursor:pointer}
-.tcal-day.blank{border:0;background:transparent;min-height:0;cursor:default}
-.tcal-day.today{outline:3px solid var(--accent);outline-offset:-1px}
-.tcal-day .tc-d{font-size:16px;font-weight:800;line-height:1.2}
-.tcal-day.we .tc-d{color:var(--bad)}
-.tcal-day .tc-on{font-size:13px;font-weight:800;color:var(--work-ink);background:var(--work);border-radius:999px;padding:0 8px;line-height:1.5}
-.tcal-day .tc-boss{font-size:12px;font-weight:700;color:var(--boss-ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tcal-day .tc-leave{font-size:12px;font-weight:700;color:var(--leave-ink)}
-.tcal-day .tc-yinan{font-size:12px;font-weight:800;color:var(--yinan-ink);background:var(--yinan);border-radius:999px;padding:0 7px;line-height:1.5}
 @media (max-width:480px){
 .team-day{gap:9px;padding:11px 10px}
 .td-date{flex-basis:44px}
 .td-date .td-num{font-size:23px}
 .pill{font-size:14px;padding:2px 9px}
-.tcal-day{min-height:70px}
-.tcal-day .tc-on{font-size:12px;padding:0 6px}
 }
 
 .banner{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;font-size:16px}
@@ -366,7 +354,6 @@ loading: false, error: "",
 fillPersonId: null, /* leader 幫別人填假 */
 swapDate: "", swapToId: null,
 busy: false,
-teamView: "list", /* list 每日清單 / cal 月曆總覽 */
 scheduleView: "team", /* 班表：team 全隊 / person 個人整月 */
 viewPersonId: null, /* 個人班表目前選的人（番號，含替代役81-84） */
 teamFocusDay: null, teamScrollDay: null,
@@ -499,6 +486,7 @@ saveAuth();
 function signOut(){
 restoreSeq++; state.restoring=false; state.restoreErr=""; state.profileErr=""; state.savedAuth=null;
 state.auth=null; state.profile=null; state.swaps=null; state.users=null; state.months={};
+state.tab="mine"; state.scheduleView="team"; state.viewPersonId=null; state.teamFocusDay=null; state.teamScrollDay=null;
 saveAuth(); stopPoll(); render();
 }
 
@@ -510,7 +498,7 @@ function fbFetch(path,opts,retried){
 opts=Object.assign({},opts||{});
 var url=FB+"/"+path+".json"+
 (state.auth&&state.auth.idToken?"?auth="+encodeURIComponent(state.auth.idToken):"");
-return fetchWithTimeout(url,opts).then(function(r){
+var work=fetchWithTimeout(url,opts).then(function(r){
 if((r.status===401||r.status===403) &&!retried && state.auth && state.auth.refreshToken){
 return refreshToken().then(function(){ return fbFetch(path,opts,true);});
 }
@@ -523,6 +511,11 @@ throw new Error(r.status===401||r.status===403
 }
 return r.json();
 });
+return Promise.race([work,new Promise(function(resolve,reject){
+setTimeout(function(){
+reject(new Error("連線逾時（超過 "+(NET_TIMEOUT/1000)+" 秒沒有回應），請確認網路後再試。"));
+},NET_TIMEOUT+3000);
+})]);
 }
 function fbGet(path){ return fbFetch(path,{cache:"no-store"});}
 function fbPut(path,val){ return fbFetch(path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(val)});}
@@ -639,15 +632,16 @@ function loadMonth(y,m,force){
 var key=monthKey(y,m);
 if(state.months[key]&&!force) return Promise.resolve(state.months[key]);
 return Promise.all([
-fbGet("duty_system/"+key),
+fbGet("duty_system/"+key+"/content"),
+fbGet("duty_system/"+key+"/settings/dayDeducts").catch(function(){ return null;}),
 fbGet("webapp/yinan/"+key).catch(function(){ return null;})
 ]).then(function(results){
-var data=results[0];
-var entry={published:!!(data&&data.content),cells:{},notes:{},deducts:{},
-yinanCells:computeYinanCells(y,m,results[1])};
-if(data&&data.content){
-var days=Array.isArray(data.content)?data.content:
-Object.keys(data.content).reduce(function(a,k){a[Number(k)]=data.content[k];return a;},[]);
+var content=results[0];
+var entry={published:!!content,cells:{},notes:{},deducts:{},
+yinanCells:computeYinanCells(y,m,results[2])};
+if(content){
+var days=Array.isArray(content)?content:
+Object.keys(content).reduce(function(a,k){a[Number(k)]=content[k];return a;},[]);
 days.forEach(function(row,day){
 if(!row||!day) return;
 for(var i=0;i<15;i++){
@@ -657,7 +651,7 @@ if(v) entry.cells[day+":"+(i+1)]=String(v).trim();
 if(row.note) entry.notes[day]=String(row.note);
 });
 }
-var dd=data&&data.settings&&data.settings.dayDeducts;
+var dd=results[1];
 if(dd) Object.keys(dd).forEach(function(k){
 var v=Number(dd[k]); if(!isNaN(v)) entry.deducts[k]=v;
 });
@@ -675,10 +669,12 @@ return fbGet("users").then(function(d){ state.users=d||{}; return state.users;})
 function refreshAll(force){
 if(!state.auth) return Promise.resolve();
 state.loading=true; state.error=""; state.profileErr=""; render();
-var c=curCursor();
 return loadProfile().then(function(){
 if(!approved()){ state.loading=false; render(); return;}
 if(isYinan()) state.tab="mine";
+/* 月份要在分頁確定後才決定：前一帳號停在填假頁登出時，
+   替代役登入若先抓填假的下個月，當月班表永遠不會載入、卡在「載入中」 */
+var c=curCursor();
 /* 先顯示主畫面，名單/班表/申請在背景載入，不等全部資料到齊 */
 render();
 var firstErr=null;
@@ -1080,7 +1076,18 @@ return html+'</section>';
 }
 function viewSchedule(entry){
 var picker=schedulePickerHtml();
-if(!entry) return picker+'<div class="card loading">載入中…</div>';
+if(!entry){
+if(!state.loading&&!state.error){
+setTimeout(function(){
+var c=curCursor();
+if(state.auth&&approved()&&!state.months[monthKey(c.y,c.m)]&&!state.loading) refreshAll(false);
+},0);
+}
+if(state.error&&!state.loading)
+return picker+'<section class="card"><div class="empty">班表載入失敗，請確認網路後重試。</div>'+
+'<button type="button" class="big-btn blue" id="scheduleRetry">重新載入班表</button></section>';
+return picker+'<div class="card loading">載入中…</div>';
+}
 if(state.scheduleView==="person") return picker+viewPersonMonth(entry,state.viewPersonId||myId());
 return picker+viewTeam(entry);
 }
@@ -1195,32 +1202,10 @@ html+='<div class="today-hero"><div class="th-head">'+
 (entry.notes[t.d]?'<span class="td-note">'+esc(entry.notes[t.d])+'</span>':"")+
 '</div><div class="pill-row">'+(onDutyPills(tg)||"—")+'</div>'+yinanOnHtml(tg)+offHtml(tg)+'</div>';
 }
-html+='<div class="team-toolbar"><div class="seg" role="group" aria-label="全隊班表檢視方式">'+
-'<button type="button" data-team-view="list" aria-pressed="'+(state.teamView==="list")+'">每日清單</button>'+
-'<button type="button" data-team-view="cal" aria-pressed="'+(state.teamView==="cal")+'">月曆總覽</button></div>'+
-(isThisMonth&&state.teamView==="list"
-? '<button type="button" class="ghost-btn today-jump" id="jumpToday">跳到今天</button>' : "")+
-'</div>';
-if(state.teamView==="cal"){
-html+='<p class="hint">每格是當天上班人數與主管，點任一天看那天全隊名單。</p>'+
-'<div class="cal-head">'+WD.map(function(w,i){
-return '<div class="'+(i===0||i===6?"we":"")+'">週'+w+'</div>';
-}).join("")+'</div><div class="team-cal">';
-for(var i=0;i<weekday(c.y,c.m,1);i++) html+='<div class="tcal-day blank"></div>';
-for(var d=1;d<=dim;d++){
-var wd=weekday(c.y,c.m,d),g=teamDayGroups(entry,d);
-var isToday=isThisMonth&&d===t.d;
-html+='<button type="button" class="tcal-day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+
-'" data-team-day="'+d+'" aria-label="'+c.m+'月'+d+'日，上班 '+g.onDuty+' 人'+(g.yinanOn.length?'，替代役上班 '+g.yinanOn.length+' 人':"")+'">'+
-'<span class="tc-d">'+d+'</span>'+
-'<span class="tc-on">上班 '+g.onDuty+'</span>'+
-(g.yinanOn.length?'<span class="tc-yinan">替代役 '+g.yinanOn.length+'</span>':"")+
-(g.boss.length?'<span class="tc-boss">主管 '+esc(g.boss[0].p.name)+'</span>':"")+
-(g.leave.length?'<span class="tc-leave">假 '+g.leave.length+' 人</span>':"")+
-'</button>';
+if(isThisMonth){
+html+='<div class="team-toolbar">'+
+'<button type="button" class="ghost-btn today-jump" id="jumpToday">跳到今天</button></div>';
 }
-html+='</div>';
-}else{
 for(var d2=1;d2<=dim;d2++){
 var wd2=weekday(c.y,c.m,d2),g2=teamDayGroups(entry,d2);
 var isToday2=isThisMonth&&d2===t.d;
@@ -1238,7 +1223,6 @@ html+='<div class="team-day'+(isToday2?" today":"")+
 '</div><div class="pill-row">'+(onDutyPills(g2)||"—")+'</div>'+yinanOnHtml(g2)+
 offHtml(g2)+'</div></div>';
 }
-}
 html+='<div class="legend">'+
 '<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
 '<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
@@ -1252,20 +1236,10 @@ html+='<div class="legend">'+
 return html;
 }
 function bindTeam(){
+var sr=document.getElementById("scheduleRetry");
+if(sr) sr.addEventListener("click",function(){ refreshAll(true);});
 var pub=document.getElementById("publishBtn");
 if(pub) pub.addEventListener("click",function(){ publishMonth(false);});
-document.querySelectorAll("[data-team-view]").forEach(function(b){
-b.addEventListener("click",function(){
-state.teamView=b.getAttribute("data-team-view");
-state.teamFocusDay=null; render();
-});
-});
-document.querySelectorAll("[data-team-day]").forEach(function(b){
-b.addEventListener("click",function(){
-var d=Number(b.getAttribute("data-team-day"));
-state.teamView="list"; state.teamFocusDay=d; state.teamScrollDay=d; render();
-});
-});
 var jump=document.getElementById("jumpToday");
 if(jump) jump.addEventListener("click",function(){
 state.teamScrollDay=todayParts().d; scrollToTeamDay();
