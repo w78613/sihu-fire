@@ -1,306 +1,1306 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <title>四湖分隊雲端預定表 - 安全加強版</title>
-    
-    <script src="https://www.gstatic.com/firebasejs/9.16.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.16.0/firebase-database-compat.js"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>四湖分隊班表</title>
+<style>
+:root{
+--bg:#eef1f6; --card:#ffffff; --ink:#17202e; --sub:#5b6a7f; --line:#d9e0ea;
+--brand:#b91c1c; --accent:#1d4ed8;
+--work:#dbeafe; --work-ink:#1e40af;
+--boss:#fee2e2; --boss-ink:#991b1b;
+--shift:#e0e7ff; --shift-ink:#3730a3;
+--rest:#dcfce7; --rest-ink:#166534;
+--leave:#fae8ff; --leave-ink:#86198f;
+--support:#fef3c7; --support-ink:#92400e;
+--full:#fee2e2; --full-ink:#b91c1c;
+--ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+--radius:16px;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#0d1320; --card:#182233; --ink:#e8eef7; --sub:#9fb0c6; --line:#2a3a52;
+--brand:#dc2626; --accent:#60a5fa;
+--work:#1e3a5f; --work-ink:#bfdbfe;
+--boss:#5b1d1d; --boss-ink:#fecaca;
+--shift:#2c2a5e; --shift-ink:#c7d2fe;
+--rest:#14532d; --rest-ink:#bbf7d0;
+--leave:#4a1d52; --leave-ink:#f5d0fe;
+--support:#573d0d; --support-ink:#fde68a;
+--full:#5b1d1d; --full-ink:#fca5a5;
+}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+background:var(--bg); color:var(--ink);
+font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+font-size:17px; line-height:1.45;
+padding-bottom:calc(88px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+}
+.wrap{max-width:900px;margin:0 auto;padding:14px 14px 8px}
+h1.app-title{font-size:24px;margin:6px 0 2px;text-align:center}
+.sub-title{text-align:center;color:var(--sub);margin:0 0 16px;font-size:15px}
 
-    <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyDKwKV9ymvPaXP8cG76vnjISrl1dtfXBrs",
-            authDomain: "sihu-fire-duty.firebaseapp.com",
-            databaseURL: "https://sihu-fire-duty-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "sihu-fire-duty",
-            storageBucket: "sihu-fire-duty.firebasedatorage.app",
-            messagingSenderId: "196116965207",
-            appId: "1:196116965207:web:9ca18084c3b69f0c550012",
-            measurementId: "G-51TZMYZ840"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
-    </script>
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.me-btn{
+flex:1 1 210px;min-height:56px;border:0;border-radius:var(--radius);
+background:var(--brand);color:#fff;font-size:19px;font-weight:700;
+padding:8px 16px;text-align:left;cursor:pointer;
+}
+.me-btn small{display:block;font-size:13px;font-weight:400;opacity:.88}
+.month-nav{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px}
+.month-nav button{width:48px;height:48px;border:0;border-radius:12px;background:transparent;color:var(--ink);font-size:24px;cursor:pointer}
+.month-nav button:active{background:var(--bg)}
+.month-label{font-size:19px;font-weight:700;min-width:118px;text-align:center}
+.month-label small{display:block;font-size:12px;color:var(--sub);font-weight:400}
 
-    <style>
-        :root { --header-dark: #2c3e50; --stat-blue: #3498db; --stat-orange: #e67e22; }
-        body { font-family: "Microsoft JhengHei", sans-serif; margin: 0; background: #f8f9fa; touch-action: manipulation; }
-        .top-bar { display: flex; gap: 8px; padding: 10px; background: white; position: sticky; top: 0; z-index: 1000; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); flex-wrap: wrap; }
-        .table-container { overflow: auto; max-height: 85vh; padding: 10px; }
-        table { border-collapse: separate; border-spacing: 0; background: white; border: 2px solid #333; }
-        th, td { border: 1px solid #ccc; text-align: center; font-size: 13px; height: 38px; min-width: 80px; box-sizing: border-box; }
-        thead th { position: sticky; top: 0; z-index: 100; background: var(--header-dark); color: white; }
-        .col-date-fixed { position: sticky; left: 0; z-index: 91; background: white; border-right: 1px solid #333; width: 45px; }
-        .col-week-fixed { position: sticky; left: 45px; z-index: 91; background: white; border-right: 2px solid #333 !important; width: 45px; }
-        .editable-content { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; outline: none; min-height: 38px; cursor: text; }
-        
-        .status-a1 { background-color: #fff176 !important; font-weight: bold; }
-        .status-vacation { background-color: #ffe0b2 !important; color: #e65100; font-weight: bold; }
-        .status-exchange { background-color: #e3f2fd !important; color: #0d47a1; font-weight: bold; }
-        .status-compensation { background-color: #f3e5f5 !important; color: #4a148c; font-weight: bold; }
-        
-        .btn { padding: 8px 12px; border-radius: 5px; border: none; font-weight: bold; cursor: pointer; color: white; font-size: 13px; }
-        .stat-header { background-color: #455a64 !important; color: white !important; }
-        .stat-col { background-color: #ecf0f1; font-weight: bold; color: #2c3e50; }
-        .stat-deduct { background-color: #dfe6e9; }
-        .stat-real { background-color: #d1d8e0; color: #d35400; font-weight: 900; }
-        .stat-a { background-color: var(--stat-blue) !important; color: white !important; font-weight: bold; }
-        .stat-b { background-color: var(--stat-orange) !important; color: white !important; font-weight: bold; }
-        
-        .order-title { background-color: #34495e !important; color: white !important; font-weight: bold; }
-        .order-cell { background-color: #f1f4f7 !important; font-weight: bold; }
-        .sum-a { background-color: #2980b9 !important; color: white !important; font-size: 15px; font-weight: bold; }
-        .sum-b { background-color: #d35400 !important; color: white !important; font-size: 15px; font-weight: bold; }
-        
-        .warning-text { color: red; font-size: 11px; font-weight: bold; }
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1999; }
-        #staffModal { display: none; position: fixed; top: 5%; left: 50%; transform: translateX(-50%); width: 95%; max-width: 850px; background: white; border: 2px solid #333; padding: 20px; z-index: 2000; border-radius: 10px; max-height: 85vh; overflow-y: auto; }
-        .staff-input-group { border: 1px solid #ddd; padding: 8px; border-radius: 5px; display: flex; flex-direction: column; gap: 4px; background: #fff; }
-        .danger-zone { margin-top: 20px; padding-top: 15px; border-top: 2px dashed #ddd; }
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{
+flex:1;min-height:54px;border:1px solid var(--line);border-radius:var(--radius);
+background:var(--card);color:var(--sub);font-size:17px;font-weight:700;cursor:pointer;padding:8px 2px;position:relative;
+}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab-badge{
+position:absolute;top:-7px;right:-4px;background:var(--bad);color:#fff;
+font-size:13px;font-weight:700;border-radius:999px;min-width:24px;height:24px;
+display:inline-flex;align-items:center;justify-content:center;padding:0 6px;
+}
+@media (max-width:680px){
+.tabs{
+position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;gap:2px;
+background:var(--card);border-top:1px solid var(--line);
+padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+}
+.tabs button{border:0;border-radius:12px;background:transparent;min-height:56px;font-size:15px}
+.tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+.tab-badge{top:2px;right:4px}
+}
 
-        #quickMenu { position: fixed; bottom: 0; left: 0; width: 100%; background: #2c3e50; display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; box-sizing: border-box; z-index: 2001; }
-        .quick-btn { padding: 15px 5px; border-radius: 6px; border: none; font-weight: bold; color: white; font-size: 15px; cursor: pointer; text-align: center; }
-    </style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:20px}
+.hint{color:var(--sub);font-size:15px;margin:0 0 10px}
+.summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.summary.stat{flex:1 1 100px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px;text-align:center}
+.summary.stat b{display:block;font-size:26px;line-height:1.2}
+.summary.stat span{font-size:14px;color:var(--sub)}
+
+.cal-head,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-head div{text-align:center;font-size:14px;color:var(--sub);padding:2px 0;font-weight:700}
+.cal-head.we{color:var(--bad)}
+.day{
+min-height:76px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+padding:5px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;
+font:inherit;color:var(--ink);
+}
+button.day{cursor:pointer}
+.day.d{font-size:17px;font-weight:700;line-height:1.15}
+.day.tag{font-size:13px;font-weight:700;border-radius:8px;padding:1px 5px;line-height:1.3;word-break:break-all}
+.day.quota{font-size:12px;color:var(--sub);line-height:1.25}
+.day.blank{border:0;background:transparent;min-height:0}
+.day.today{outline:3px solid var(--accent);outline-offset:-1px}
+.day.we.d{color:var(--bad)}
+.tag-work{background:var(--work);color:var(--work-ink)}
+.tag-boss{background:var(--boss);color:var(--boss-ink)}
+.tag-shift{background:var(--shift);color:var(--shift-ink)}
+.tag-rest{background:var(--rest);color:var(--rest-ink)}
+.tag-leave{background:var(--leave);color:var(--leave-ink)}
+.tag-support{background:var(--support);color:var(--support-ink)}
+.tag-full{background:var(--full);color:var(--full-ink)}
+.day.mine-leave{border-color:var(--leave-ink);border-width:2px}
+@media (max-width:480px){
+.day{min-height:66px;padding:4px 2px}
+.day.d{font-size:16px}
+.day.tag{font-size:12px;padding:1px 3px}
+.day.quota{font-size:11px}
+}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:14px;color:var(--sub)}
+.legend.tag{font-size:13px;font-weight:700;border-radius:8px;padding:1px 7px}
+
+label.f{display:block;font-weight:700;margin:14px 0 6px}
+input[type="date"],input[type="email"],input[type="password"],input[type="text"],select,textarea{
+width:100%;min-height:54px;font-size:18px;padding:10px 12px;border:1px solid var(--line);
+border-radius:12px;background:var(--card);color:var(--ink);font-family:inherit;
+}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{
+min-height:48px;border:1px solid var(--line);border-radius:999px;background:var(--card);
+color:var(--ink);font-size:17px;font-weight:700;padding:8px 16px;cursor:pointer;
+}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.preview{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin-top:14px}
+.preview.who{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.preview.who b{display:block;font-size:18px}
+.preview.who.now{margin:6px 0}
+.preview.who.after{color:var(--sub);font-size:15px}
+.preview.arrow{display:flex;align-items:center;font-size:26px;color:var(--sub)}
+.big-btn{
+width:100%;min-height:60px;border:0;border-radius:var(--radius);margin-top:16px;
+background:var(--brand);color:#fff;font-size:20px;font-weight:700;cursor:pointer;padding:12px;
+}
+.big-btn.blue{background:var(--accent)}
+.big-btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost-btn{
+min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+color:var(--ink);font-size:16px;font-weight:700;padding:8px 18px;cursor:pointer;
+}
+.link-btn{
+min-height:44px;border:0;background:transparent;color:var(--accent);
+font-size:16px;font-weight:700;cursor:pointer;padding:8px 6px;
+}
+.auth-switch{display:flex;gap:8px;margin-bottom:14px}
+.auth-switch button{
+flex:1;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
+}
+.auth-switch button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+
+.req{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:var(--card)}
+.req.r1{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.req.r2{color:var(--sub);font-size:15px;margin-top:2px}
+.req.acts{display:flex;gap:8px;margin-top:10px}
+.req.acts button{flex:1;min-height:52px;border:0;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;color:#fff}
+.btn-approve{background:var(--ok)}
+.btn-reject{background:var(--bad)}
+.badge{font-size:14px;font-weight:700;border-radius:999px;padding:3px 12px;color:#fff;white-space:nowrap}
+.badge-pending{background:var(--warn)}
+.badge-approved{background:var(--ok)}
+.badge-rejected{background:var(--bad)}
+.badge-role{background:var(--accent)}
+.badge-wait{background:var(--warn)}
+
+.acct{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.acct.r1{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.acct.mail{color:var(--sub);font-size:15px;word-break:break-all}
+.acct.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acct.row select{flex:1 1 150px;min-height:50px;font-size:16px}
+.acct.row button{min-height:50px}
+
+.team-day{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.team-day.td-head{font-weight:700;margin-bottom:4px}
+.team-day.td-line{font-size:15px;color:var(--sub)}
+.team-day.td-line b{color:var(--ink)}
+.team-day.today{outline:3px solid var(--accent);outline-offset:-1px}
+
+.banner{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;font-size:16px}
+.banner-err{background:var(--full);color:var(--full-ink)}
+.banner-info{background:var(--support);color:var(--support-ink)}
+.banner-alert{background:var(--boss);color:var(--boss-ink);font-weight:700}
+.banner-ok{background:var(--rest);color:var(--rest-ink)}
+.banner button{margin-left:10px;vertical-align:middle}
+.empty{text-align:center;color:var(--sub);padding:28px 12px;font-size:17px}
+.loading{text-align:center;color:var(--sub);padding:28px 12px}
+
+.overlay{position:fixed;inset:0;background:rgba(10,15,25,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{
+background:var(--card);color:var(--ink);width:100%;max-width:560px;
+border-radius:20px 20px 0 0;padding:20px 18px calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+}
+@media (min-width:641px){.overlay{align-items:center}.sheet{border-radius:20px}}
+.sheet h3{margin:0 0 4px;font-size:21px}
+.sheet p{margin:0 0 14px;color:var(--sub)}
+.sheet.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet.opts button{
+min-height:60px;border:1px solid var(--line);border-radius:14px;background:var(--card);
+color:var(--ink);font-size:19px;font-weight:700;cursor:pointer;padding:10px;
+}
+.sheet.opts button.primary{background:var(--leave);color:var(--leave-ink);border-color:var(--leave-ink)}
+.sheet.opts button.danger{color:var(--bad)}
+.sheet.opts button:disabled{opacity:.4;cursor:not-allowed}
+.sheet.cancel{width:100%;margin-top:10px;min-height:52px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font-size:17px;font-weight:700;cursor:pointer}
+.toast{
+position:fixed;left:50%;transform:translateX(-50%);z-index:80;
+bottom:calc(100px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+background:var(--ink);color:var(--bg);border-radius:999px;padding:12px 22px;
+font-size:16px;font-weight:700;max-width:92vw;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.3);
+}
+.foot{color:var(--sub);font-size:13px;text-align:center;padding:6px 0 14px}
+code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px;word-break:break-all}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
-
-<div class="top-bar">
-    <input type="month" id="monthPicker" onchange="initTable()">
-    <button class="btn" style="background: #636e72;" onclick="toggleStaffModal()">👥 名單設定</button>
-    <button class="btn" style="background: #e67e22;" onclick="applyDutyCycle()">🔄 制度帶入</button>
-    <button class="btn" style="background: #27ae60;" onclick="toggleStatsVisibility()">📊 計算欄位</button>
-    <button class="btn" style="background: #0984e3;" onclick="exportToExcel()">📥 匯出 Excel</button>
+<div class="wrap">
+<div id="app"></div>
+<p class="foot">雲林縣消防局第三大隊四湖分隊</p>
 </div>
-
-<div class="table-container">
-    <table id="dutyTable"></table>
-</div>
-
-<div id="quickMenu">
-    <button class="quick-btn" style="background: #e67e22;" onclick="setQuickVal('休假')">休假</button>
-    <button class="quick-btn" style="background: #3498db;" onclick="setQuickVal('換休')">換休</button>
-    <button class="quick-btn" style="background: #9b59b6;" onclick="setQuickVal('月補')">月補</button>
-    <button class="quick-btn" style="background: #7f8c8d;" onclick="setQuickVal('')">清空</button>
-</div>
-
-<div class="modal-overlay" id="modalOverlay" onclick="closeAllModals()"></div>
-<div id="staffModal">
-    <h3>👥 名單與起始日設定</h3>
-    <div id="staffInputs" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:10px;"></div>
-    
-    <div style="display: flex; gap: 10px; margin-top: 20px;">
-        <button class="btn" style="background: #0984e3; flex: 2;" onclick="saveStaffData()">✅ 儲存設定</button>
-        <button class="btn" style="background: #636e72; flex: 1;" onclick="closeAllModals()">關閉</button>
-    </div>
-
-    <div class="danger-zone">
-        <p style="color: #d63031; font-size: 12px; margin-bottom: 5px;">⚠️ 危險區域：保留備註與順序，清空本月勤務內容。</p>
-        <button class="btn" style="background: #d63031; width: 100%;" onclick="clearMonthContent()">🗑️ 一鍵清空本月勤務內容</button>
-    </div>
-</div>
+<div id="overlay"></div>
+<div id="toast"></div>
 
 <script>
-let staffData = []; 
-let isStatsVisible = false;
-let currentActiveCell = null;
-let lastCellValue = "";
+"use strict";
+/* ============================================================
+四湖分隊班表（單一網頁APP，登入分權限）
+------------------------------------------------------------
+Firebase 專案 sihu-fire-duty 的 Web API 金鑰已預先填好，
+開啟頁面即可直接登入，不需再貼上。
+============================================================ */
+var FIREBASE_API_KEY = "AIzaSyDKwKV9ymvPaXP8cG76vnjISrl1dtfXBrs";
+var FB = "https://sihu-fire-duty-default-rtdb.asia-southeast1.firebasedatabase.app";
+/* ------------------------------------------------------------
+Firebase 路徑結構：
+users/{uid} 帳號權限表 {email, personId, role, createdAt}；登入帳號打編號/電話，內部轉 {帳號}@sihu.tw（分隊長在 Firebase 建帳號請用 01@sihu.tw 這種格式）
+role: pending（待指定）/ colleague（同仁）/ leader（分隊長）
+首位註冊者自動成為 leader，之後由分隊長在「帳號管理」指定
+duty_system/global/staffData 人員名單 [{name,startDate,isTraining}×15]（番號1-15）
+duty_system/YYYY_MM/content/[日]/s0..s14 每月預定表（分隊長發布；sN=番號N+1當天勤休）
+duty_system/YYYY_MM/content/[日]/note 當天備註
+duty_system/YYYY_MM/settings/dayDeducts 每日預扣 {日:人數}
+colleague/swapRequests/{id} 調假申請 {date,monthKey,day,fromId,fromName,fromCell,
+toId,toName,toCell,fromUid,status:pending/approved/rejected,
+createdAt,decidedBy,decidedAt,seenByFrom}
+分隊長核准時對換 duty_system 兩人格子並更新 status
+colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
+格子值：""=上班 主管/1/2/3/4=班別 V1..=輪休 休假/換休/月補…=假別 16=支援外單位
+------------------------------------------------------------ */
 
-function toggleStatsVisibility() { isStatsVisible = !isStatsVisible; initTable(); }
-function closeAllModals() { document.getElementById('staffModal').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none'; document.getElementById('quickMenu').style.display = 'none'; }
+var LEAVE_TYPES = ["休假","換休","事假","公假A","公假B","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","外宿","停休A","停休B","請休","月補"];
+var FILL_TYPES = ["休假","換休","月補"];
+var FALLBACK_STAFF = ["王柏森","吳科興","王振川","蔡銘汶","呂武陵","曾志仁","賴長璟","蔡駿騰","王秉瑋","吳豐樹","許家瑋","陳健雄","梁益瑞","林武賢","蔡瑋庭"];
+var FALLBACK_ANCHORS = ["2026-01-30","2026-01-31","2026-02-02","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-02-02","2026-02-02","2026-02-02","2026-01-31","2026-02-02","2026-02-02","2026-02-02"];
 
-function handleCellFocus(el) {
-    currentActiveCell = el;
-    lastCellValue = el.innerText;
-    if (el.classList.contains('duty-cell')) {
-        document.getElementById('quickMenu').style.display = 'grid';
-    }
+var state = {
+apiKey: FIREBASE_API_KEY,
+auth: null, /* {uid,email,idToken,refreshToken} */
+profile: null, /* users/{uid} */
+authMode: "login", /* login / register / forgot */
+authMsg: "", authErr: "",
+tab: "mine",
+staff: FALLBACK_STAFF.map(function(n,i){ return {id:i+1,name:n,training:i===11,anchor:FALLBACK_ANCHORS[i]};}),
+cursor: null,
+months: {},
+swaps: null,
+users: null, /* leader 用 */
+loading: false, error: "",
+fillPersonId: null, /* leader 幫別人填假 */
+swapDate: "", swapToId: null,
+busy: false,
+pollTimer: null
+};
+
+function pad2(n){ return (n<10?"0":"")+n;}
+function monthKey(y,m){ return y+"_"+pad2(m);}
+function isoOf(y,m,d){ return y+"-"+pad2(m)+"-"+pad2(d);}
+function daysInMonth(y,m){ return new Date(y,m,0).getDate();}
+function weekday(y,m,d){ return new Date(y,m-1,d).getDay();}
+var WD = ["日","一","二","三","四","五","六"];
+function todayParts(){ var t=new Date(); return {y:t.getFullYear(),m:t.getMonth()+1,d:t.getDate()};}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function person(id){ return state.staff.find(function(p){ return p.id===id;}) || {id:id,name:"番號"+id};}
+function isLeader(){ return state.profile && state.profile.role==="leader";}
+function myId(){ return state.profile? state.profile.personId: null;}
+function approved(){ return state.profile && (state.profile.role==="leader"||state.profile.role==="colleague") && myId();}
+
+/* ===== Firebase Auth（REST） ===== */
+function authApi(path, body){
+return fetch("https://identitytoolkit.googleapis.com/v1/"+path+"?key="+encodeURIComponent(state.apiKey),{
+method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
+}).then(function(r){
+return r.json().then(function(data){
+if(!r.ok){
+var code=(data&&data.error&&data.error.message)||"";
+throw new Error(authErrText(code));
+}
+return data;
+});
+});
+}
+function authErrText(code){
+var map={
+"EMAIL_EXISTS":"這個帳號已經註冊過，請直接登入。",
+"EMAIL_NOT_FOUND":"找不到這個帳號，請確認編號／電話，或先註冊。",
+"INVALID_PASSWORD":"密碼錯誤，請再試一次。",
+"INVALID_LOGIN_CREDENTIALS":"帳號或密碼錯誤，請再試一次。",
+"INVALID_EMAIL":"帳號格式不正確，請打編號、電話號碼或 Email。",
+"WEAK_PASSWORD: Password should be at least 6 characters":"密碼至少要 6 個字元。",
+"USER_DISABLED":"這個帳號已被停用，請聯絡分隊長。",
+"TOO_MANY_ATTEMPTS_TRY_LATER":"嘗試次數太多，請稍後再試。",
+"API key not valid. Please pass a valid API key.":"Firebase API 金鑰不正確，請檢查設定。"
+};
+if(map[code]) return map[code];
+if(code.indexOf("WEAK_PASSWORD")===0) return "密碼至少要 6 個字元。";
+return "操作失敗（"+code+"），請稍後再試。";
+}
+/* 帳號簡化：編號（01）、電話號碼（0912…）或完整 Email 都可，
+內部一律轉成 {帳號}@sihu.tw 登入 Firebase，同仁不用記 Email */
+function accountToEmail(raw){
+var v=String(raw||"").trim().toLowerCase().replace(/[\s\-()]/g,"");
+if(!v) return "";
+if(v.indexOf("@")>=0) return v;
+if(v.indexOf("+886")===0) v="0"+v.slice(4);
+else if(/^8869\d{8}$/.test(v)) v="0"+v.slice(3);
+if(/^\d{1,2}$/.test(v)) v=("0"+v).slice(-2); /* 打 1 或 01 都算 01 */
+return v+"@sihu.tw";
+}
+function displayAccount(email){
+var v=String(email||"");
+return v.slice(-8)==="@sihu.tw"?v.slice(0,-8):v;
+}
+function saveAuth(){
+try{
+if(state.auth) localStorage.setItem("sihu-auth",JSON.stringify({
+uid:state.auth.uid,email:state.auth.email,refreshToken:state.auth.refreshToken}));
+else localStorage.removeItem("sihu-auth");
+}catch(e){}
+}
+function refreshToken(){
+if(!state.auth||!state.auth.refreshToken) return Promise.reject(new Error("未登入"));
+return fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(state.apiKey),{
+method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(state.auth.refreshToken)
+}).then(function(r){
+if(!r.ok) throw new Error("登入已過期，請重新登入。");
+return r.json();
+}).then(function(data){
+state.auth.idToken=data.id_token;
+state.auth.refreshToken=data.refresh_token;
+state.auth.uid=data.user_id;
+saveAuth();
+return state.auth.idToken;
+});
+}
+function signIn(email,password){
+return authApi("accounts:signInWithPassword",{email:email,password:password,returnSecureToken:true})
+.then(function(data){
+state.auth={uid:data.localId,email:data.email,idToken:data.idToken,refreshToken:data.refreshToken};
+saveAuth();
+});
+}
+function signUp(email,password){
+return authApi("accounts:signUp",{email:email,password:password,returnSecureToken:true})
+.then(function(data){
+state.auth={uid:data.localId,email:data.email,idToken:data.idToken,refreshToken:data.refreshToken};
+saveAuth();
+});
+}
+function signOut(){
+state.auth=null; state.profile=null; state.swaps=null; state.users=null; state.months={};
+saveAuth(); stopPoll(); render();
 }
 
-function setQuickVal(val) {
-    if(currentActiveCell) {
-        currentActiveCell.innerText = val;
-        saveRowData(currentActiveCell.closest('tr').dataset.day, currentActiveCell);
-        document.getElementById('quickMenu').style.display = 'none';
-    }
+/* ===== Realtime Database（REST，帶登入 token） ===== */
+function fbFetch(path,opts,retried){
+opts=opts||{};
+opts.headers=Object.assign({},opts.headers||{},
+state.auth&&state.auth.idToken?{Authorization:"Bearer "+state.auth.idToken}:{});
+var url=FB+"/"+path+".json";
+return fetch(url,opts).then(function(r){
+if(r.status===401 &&!retried && state.auth){
+return refreshToken().then(function(){ return fbFetch(path,opts,true);});
+}
+if(!r.ok){
+return r.text().then(function(){
+throw new Error(r.status===401||r.status===403
+? "權限不足：資料庫規則尚未開放登入者存取，請分隊長檢查 Firebase 設定。"
+: "連線失敗（"+r.status+"），請確認網路後再試。");
+});
+}
+return r.json();
+});
+}
+function fbGet(path){ return fbFetch(path,{cache:"no-store"});}
+function fbPut(path,val){ return fbFetch(path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(val)});}
+function fbPatch(path,val){ return fbFetch(path,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(val)});}
+function fbPost(path,val){ return fbFetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(val)});}
+
+/* ===== 格子判讀 ===== */
+function cellKind(v){
+if(!v) return "work";
+if(v==="主管") return "boss";
+if(["1","2","3","4"].indexOf(v)>=0) return "shift";
+if(/^V\d+$/.test(v)) return "rest";
+if(v==="16"||v==="15") return "support";
+for(var i=0;i<LEAVE_TYPES.length;i++) if(v.indexOf(LEAVE_TYPES[i])===0) return "leave";
+return "other";
+}
+function cellLabel(v){
+var k=cellKind(v);
+if(k==="work") return "上班";
+if(k==="boss") return "主管";
+if(k==="shift") return v+"號班";
+if(k==="rest") return "輪休";
+if(k==="support") return "支援外單位";
+return String(v).replace(/\d+$/,"");
+}
+function tagHtml(v){
+var k=cellKind(v);
+var cls={work:"tag-work",boss:"tag-boss",shift:"tag-shift",rest:"tag-rest",
+leave:"tag-leave",support:"tag-support",other:"tag-work"}[k];
+return '<span class="tag '+cls+'">'+esc(cellLabel(v))+'</span>';
+}
+function isOff(v){ var k=cellKind(v); return k==="rest"||k==="leave"||k==="support";}
+
+/* 可填格數：可填＝真實−5，真實＝預計−預扣，預計＝上班＋已填假−受訓公假 */
+function dayQuota(entry,day){
+var onDuty=0,leave=0,trainingLeave=0;
+state.staff.forEach(function(p){
+var v=entry.cells[day+":"+p.id]||"", k=cellKind(v);
+if(k==="work"||k==="boss"||k==="shift") onDuty++;
+else if(k==="leave"){ leave++; if(p.training&&/^公假[AB]/.test(v)) trainingLeave++;}
+});
+var planned=onDuty+leave-trainingLeave;
+var stored=entry.deducts[day];
+var deduct=(stored!=null)?stored:Math.max(0,planned-onDuty);
+return {onDuty:onDuty,leave:leave,fillable:(planned-deduct)-5};
 }
 
-function initTable() {
-    const pickerVal = document.getElementById('monthPicker').value;
-    if(!pickerVal) return;
-    const [year, month] = pickerVal.split('-');
-    db.ref(`duty_system/global/staffData`).on('value', (snap) => {
-        staffData = snap.val() || [];
-        db.ref(`duty_system/${year}_${month}`).on('value', (snapshot) => {
-            renderTable(year, month, snapshot.val() || {});
-        });
-    });
+/* ===== 資料載入 ===== */
+function loadProfile(){
+return fbGet("users/"+state.auth.uid).then(function(p){
+if(p){ state.profile=p; return p;}
+/* 首次註冊：建立權限表紀錄；若尚無任何分隊長，首位註冊者自動成為分隊長 */
+return fbGet("users").then(function(all){
+var hasLeader=all&&Object.keys(all).some(function(uid){ return all[uid]&&all[uid].role==="leader";});
+var profile={
+email:state.auth.email,
+personId:hasLeader?null:1,
+role:hasLeader?"pending":"leader",
+createdAt:new Date().toISOString()
+};
+return fbPut("users/"+state.auth.uid,profile).then(function(){
+state.profile=profile; return profile;
+});
+});
+});
+}
+function loadStaff(){
+return fbGet("duty_system/global/staffData").then(function(data){
+if(!Array.isArray(data)) return;
+var list=[];
+data.slice(0,15).forEach(function(s,i){
+if(s&&s.name) list.push({id:i+1,name:String(s.name),training:!!s.isTraining,
+anchor:(s.startDate&&/^\d{4}-\d{2}-\d{2}$/.test(s.startDate))?s.startDate:FALLBACK_ANCHORS[i]});
+});
+if(list.length) state.staff=list;
+}).catch(function(){});
+}
+function loadMonth(y,m,force){
+var key=monthKey(y,m);
+if(state.months[key]&&!force) return Promise.resolve(state.months[key]);
+return fbGet("duty_system/"+key).then(function(data){
+var entry={published:!!(data&&data.content),cells:{},notes:{},deducts:{}};
+if(data&&data.content){
+var days=Array.isArray(data.content)?data.content:
+Object.keys(data.content).reduce(function(a,k){a[Number(k)]=data.content[k];return a;},[]);
+days.forEach(function(row,day){
+if(!row||!day) return;
+for(var i=0;i<15;i++){
+var v=row["s"+i];
+if(v) entry.cells[day+":"+(i+1)]=String(v).trim();
+}
+if(row.note) entry.notes[day]=String(row.note);
+});
+}
+var dd=data&&data.settings&&data.settings.dayDeducts;
+if(dd) Object.keys(dd).forEach(function(k){
+var v=Number(dd[k]); if(!isNaN(v)) entry.deducts[k]=v;
+});
+state.months[key]=entry;
+return entry;
+});
+}
+function loadSwaps(){
+return fbGet("colleague/swapRequests").then(function(d){ state.swaps=d||{}; return state.swaps;});
+}
+function loadUsers(){
+if(!isLeader()) return Promise.resolve(null);
+return fbGet("users").then(function(d){ state.users=d||{}; return state.users;});
+}
+function refreshAll(force){
+if(!state.auth) return Promise.resolve();
+state.loading=true; state.error=""; render();
+var c=state.cursor;
+return loadProfile().then(function(){
+if(!approved()){ state.loading=false; render(); return;}
+return Promise.all([loadStaff(),loadMonth(c.y,c.m,force),loadSwaps(),loadUsers()])
+.then(function(){ state.loading=false; render();});
+}).catch(function(err){
+state.loading=false; state.error=err.message||"連不上雲端，請確認網路。"; render();
+});
+}
+/* 提醒輪詢：每 60 秒檢查調假申請 */
+function startPoll(){
+stopPoll();
+state.pollTimer=setInterval(function(){
+if(!state.auth||!approved()||document.hidden) return;
+loadSwaps().then(function(){ render();}).catch(function(){});
+if(isLeader()) loadUsers().then(function(){ if(state.tab==="accounts") render();}).catch(function(){});
+},60000);
+}
+function stopPoll(){ if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer=null;}}
+
+/* ===== 提醒計算 ===== */
+function swapList(){
+if(!state.swaps) return [];
+return Object.keys(state.swaps).map(function(id){
+var r=state.swaps[id]; r._id=id; return r;
+}).sort(function(a,b){ return String(b.createdAt).localeCompare(String(a.createdAt));});
+}
+function pendingSwaps(){ return swapList().filter(function(r){ return r.status==="pending";});}
+function unseenResults(){
+if(isLeader()) return [];
+return swapList().filter(function(r){
+return r.fromUid===state.auth.uid && r.status!=="pending" &&!r.seenByFrom;
+});
+}
+function pendingAccounts(){
+if(!state.users) return 0;
+return Object.keys(state.users).filter(function(uid){
+return state.users[uid]&&state.users[uid].role==="pending";
+}).length;
 }
 
-function renderTable(year, month, data) {
-    const savedData = data.content || {};
-    const settings = data.settings || {};
-    const orderData = data.order || {};
-    const deductValues = settings.dayDeducts || {};
-    const daysInMonth = new Date(year, month, 0).getDate();
-    
-    let totalA = 0, totalB = 0; 
-    let html = `<thead><tr><th class="col-date-fixed">日期</th><th class="col-week-fixed">星期</th>`;
-    staffData.forEach(s => { if(s.name) html += `<th>${s.name}</th>`; });
-    html += `<th>備註</th><th style="min-width:60px;">可填</th>`;
-    if (isStatsVisible) html += `<th class="stat-header">預計</th><th class="stat-header">預扣</th><th class="stat-header">真實</th><th class="stat-header">A-</th><th class="stat-header">B-</th>`;
-    html += `</tr></thead><tbody>`;
-
-    for (let d = 1; d <= daysInMonth; d++) {
-        const date = new Date(year, month - 1, d);
-        const dayIdx = date.getDay();
-        const rowData = savedData[d] || {};
-        let emptyTotal = 0, emptyA = 0, emptyB = 0;
-        
-        staffData.forEach((s, i) => {
-            if (s.name) {
-                const val = (rowData['s'+i] || "").trim();
-                if (val === "") {
-                    emptyTotal++;
-                    if (i >= 3 && i <= 7) emptyA++;
-                    if (i >= 8 && i <= 13) emptyB++;
-                }
-            }
-        });
-
-        const deduct = parseInt(deductValues[d] || 0);
-        const realSlots = emptyTotal - deduct;
-        let canLeaveText = (realSlots >= 7) ? "2" : (realSlots === 6 ? "1" : (realSlots === 5 ? "0" : "X"));
-        if (realSlots < 5) canLeaveText = `<span class="warning-text">下限</span>`;
-
-        html += `<tr data-day="${d}">
-            <td class="col-date-fixed" style="color:${dayIdx===0?'red':(dayIdx===6?'#e67e22':'#333')}">${d}</td>
-            <td class="col-week-fixed" style="color:${dayIdx===0?'red':(dayIdx===6?'#e67e22':'#333')}">${["日","一","二","三","四","五","六"][dayIdx]}</td>`;
-        
-        staffData.forEach((s, i) => {
-            if(s.name) {
-                const val = (rowData['s'+i] || '').trim();
-                let cellClass = (val === '公假A1') ? 'status-a1' : (val.includes('休假') ? 'status-vacation' : (val.includes('換休') ? 'status-exchange' : (val.includes('月補') ? 'status-compensation' : '')));
-                html += `<td class="${cellClass}"><div contenteditable="true" class="editable-content duty-cell" onfocus="handleCellFocus(this)" onblur="saveRowData(${d}, this)">${val}</div></td>`;
-            }
-        });
-
-        html += `<td contenteditable="true" onblur="saveRowData(${d}, this)" class="note-cell">${rowData.note || ''}</td><td>${canLeaveText}</td>`;
-        if (isStatsVisible) {
-            let showA = (realSlots >= 6 && emptyA > emptyB) ? (realSlots >= 7 ? 2 : 1) : 0;
-            let showB = (realSlots >= 6 && emptyB >= emptyA) ? (realSlots >= 7 ? 2 : 1) : 0;
-            totalA += showA; totalB += showB;
-            html += `<td class="stat-col">${emptyTotal}</td><td class="stat-deduct"><input type="number" style="width:40px; background:transparent; border:none; text-align:center;" value="${deduct}" onchange="saveDayDeduct(${d}, this.value)"></td><td class="stat-real">${realSlots}</td><td class="stat-a">${showA}</td><td class="stat-b">${showB}</td>`;
-        }
-        html += `</tr>`;
-    }
-
-    html += `<tr><td class="col-date-fixed order-title" colspan="2">填假順序</td>`;
-    staffData.forEach((s, i) => {
-        if(s.name) {
-            const val = orderData['s'+i] || '';
-            html += `<td class="order-cell"><div contenteditable="true" class="editable-content" onfocus="handleCellFocus(this)" onblur="saveOrderData(${i}, this.innerText)">${val}</div></td>`;
-        }
-    });
-    html += `<td class="order-cell"></td><td class="order-cell"></td>`; 
-    if (isStatsVisible) html += `<td colspan="3" class="order-cell" style="text-align:right; font-size:11px; padding-right:5px;">本月合計 →</td><td class="sum-a">${totalA}</td><td class="sum-b">${totalB}</td>`;
-    html += `</tr></tbody></table>`;
-    document.getElementById('dutyTable').innerHTML = html;
+/* ===== 畫面 ===== */
+function toast(msg){
+var t=document.getElementById("toast");
+t.innerHTML='<div class="toast">'+esc(msg)+'</div>';
+setTimeout(function(){ t.innerHTML="";},2800);
+}
+function render(){
+var app=document.getElementById("app");
+if(!state.apiKey){ app.innerHTML=viewSetup(); bindSetup(); return;}
+if(!state.auth){ app.innerHTML=viewAuth(); bindAuth(); return;}
+if(!state.profile){
+app.innerHTML='<h1 class="app-title">四湖分隊班表</h1><div class="card loading">載入中…</div>';
+return;
+}
+if(!approved()){ app.innerHTML=viewPending(); bindPending(); return;}
+app.innerHTML=viewMain();
+bindMain();
 }
 
-function saveRowData(day, cellEl) {
-    const [y, m] = document.getElementById('monthPicker').value.split('-');
-    const row = document.querySelector(`tr[data-day="${day}"]`);
-    if(!row || !cellEl) return;
-    if(cellEl.classList.contains('note-cell')) {
-        db.ref(`duty_system/${y}_${m}/content/${day}`).update({ note: cellEl.innerText });
-        return;
-    }
-    const cells = row.querySelectorAll('.duty-cell');
-    let emptyCount = 0;
-    cells.forEach((el, i) => { if (staffData[i] && staffData[i].name && el.innerText.trim() === "") emptyCount++; });
-    const deductInput = row.querySelector('.stat-deduct input');
-    const deduct = deductInput ? parseInt(deductInput.value || 0) : 0;
-    const realSlots = emptyCount - deduct;
-    if (realSlots < 5) {
-        alert(`⚠️ 人數不足！恢復為：${lastCellValue || '(空白)'}`);
-        cellEl.innerText = lastCellValue; 
-        return; 
-    }
-    const rowObj = { note: row.querySelector('.note-cell').innerText };
-    cells.forEach((el, i) => { if(staffData[i]) rowObj['s'+i] = el.innerText; });
-    db.ref(`duty_system/${y}_${m}/content/${day}`).update(rowObj);
+/* --- 首次設定：貼 API 金鑰 --- */
+function viewSetup(){
+return '<h1 class="app-title">四湖分隊班表</h1>'+
+'<p class="sub-title">首次設定</p>'+
+'<section class="card"><h2>貼上 Firebase Web API 金鑰</h2>'+
+'<p class="hint">分隊長到 Firebase 主控台 → 專案設定（齒輪）→ 一般 → 你的應用程式，'+
+'新增 Web 應用程式後會顯示 <code>apiKey</code>，把那串金鑰貼在下面。'+
+'（正式上線建議把金鑰直接填進網頁檔案的 <code>FIREBASE_API_KEY</code>，同仁就不用每台裝置都貼。）</p>'+
+'<label class="f" for="apiKeyInput">Web API 金鑰</label>'+
+'<input type="text" id="apiKeyInput" placeholder="AIza…" autocomplete="off">'+
+'<button type="button" class="big-btn" id="apiKeySave">儲存並開始</button></section>';
+}
+function bindSetup(){
+document.getElementById("apiKeySave").addEventListener("click",function(){
+var v=document.getElementById("apiKeyInput").value.trim();
+if(!v){ toast("請先貼上金鑰"); return;}
+state.apiKey=v;
+try{ localStorage.setItem("sihu-api-key",v);}catch(e){}
+restoreSession();
+});
 }
 
-function saveOrderData(idx, val) { const [y, m] = document.getElementById('monthPicker').value.split('-'); db.ref(`duty_system/${y}_${m}/order`).update({ ['s'+idx]: val }); }
-function saveDayDeduct(d, v) { const [y, m] = document.getElementById('monthPicker').value.split('-'); db.ref(`duty_system/${y}_${m}/settings/dayDeducts`).update({ [d]: v }); }
-
-// 一鍵刪除核心函數 - 增加密碼保護
-function clearMonthContent() {
-    const pickerVal = document.getElementById('monthPicker').value;
-    if(!pickerVal) return;
-    const [year, month] = pickerVal.split('-');
-    
-    const SECRET_PASSWORD = "1234"; // 你可以在這裡修改密碼
-
-    if(!confirm(`⚠️ 確定要清空 ${year}年${month}月 的所有勤務內容嗎？\n(備註與順序會保留)`)) return;
-
-    const userInput = prompt("🔒 請輸入管理員密碼以確認清空：");
-    if (userInput === null) return;
-    if (userInput !== SECRET_PASSWORD) {
-        alert("❌ 密碼錯誤，操作取消。");
-        return;
-    }
-
-    db.ref(`duty_system/${year}_${month}/content`).once('value', (snap) => {
-        const data = snap.val() || {};
-        let updates = {};
-        Object.keys(data).forEach(day => {
-            Object.keys(data[day]).forEach(key => { if (key.startsWith('s')) updates[`${day}/${key}`] = ""; });
-        });
-        db.ref(`duty_system/${year}_${month}/content`).update(updates).then(() => { alert("✅ 已成功清空！"); closeAllModals(); });
-    });
+/* --- 登入 / 註冊 / 忘記密碼 --- */
+function viewAuth(){
+var mode=state.authMode;
+var html='<h1 class="app-title">四湖分隊班表</h1>'+
+'<p class="sub-title">登入後才能看班表、填假與申請調假</p>';
+if(state.authErr) html+='<div class="banner banner-err">'+esc(state.authErr)+'</div>';
+if(state.authMsg) html+='<div class="banner banner-ok">'+esc(state.authMsg)+'</div>';
+html+='<section class="card">'+
+'<div class="auth-switch" role="tablist">'+
+'<button type="button" data-auth-mode="login" aria-selected="'+(mode==="login")+'">登入</button>'+
+'<button type="button" data-auth-mode="register" aria-selected="'+(mode==="register")+'">註冊</button></div>';
+if(mode==="forgot"){
+html+='<h2>忘記密碼</h2><p class="hint">用編號或電話註冊的帳號收不到信，請找分隊長在 Firebase 幫你重設密碼；用真實 Email 註冊的，輸入 Email 寄重設信。</p>'+
+'<label class="f" for="authEmail">Email</label>'+
+'<input type="email" id="authEmail" autocomplete="email" placeholder="name@example.com">'+
+'<button type="button" class="big-btn" id="authSubmit">寄出重設信</button>'+
+'<button type="button" class="link-btn" data-auth-mode="login">← 回登入</button>';
+}else{
+html+='<label class="f" for="authEmail">帳號（編號或電話號碼）</label>'+
+'<input type="text" id="authEmail" autocomplete="username" autocapitalize="none" placeholder="例如 01 或 0912345678">'+
+'<p class="hint" style="margin-top:8px">打編號（如 01）或電話號碼就好，不用打 Email。</p>'+
+'<label class="f" for="authPassword">密碼</label>'+
+'<input type="password" id="authPassword" autocomplete="'+
+(mode==="register"?"new-password":"current-password")+'" placeholder="至少 6 個字元">'+
+(mode==="register"
+? '<p class="hint" style="margin-top:10px">用編號（如 01）或電話號碼註冊即可，密碼自己設。註冊後帳號先是「待指定」，分隊長指定你是誰之後就能使用。分隊長請第一個註冊，系統會自動給分隊長權限。</p>'
+: "")+
+'<button type="button" class="big-btn" id="authSubmit"'+(state.busy?" disabled":"")+'>'+
+(mode==="register"?"註冊":"登入")+'</button>'+
+(mode==="login"
+? '<button type="button" class="link-btn" data-auth-mode="forgot">忘記密碼？</button>'
+: "");
+}
+return html+'</section>';
+}
+function bindAuth(){
+document.querySelectorAll("[data-auth-mode]").forEach(function(b){
+b.addEventListener("click",function(){
+state.authMode=b.getAttribute("data-auth-mode");
+state.authErr=""; state.authMsg=""; render();
+});
+});
+var submit=document.getElementById("authSubmit");
+if(submit) submit.addEventListener("click",submitAuth);
+var pw=document.getElementById("authPassword");
+if(pw) pw.addEventListener("keydown",function(e){ if(e.key==="Enter") submitAuth();});
+var acct=document.getElementById("authEmail");
+if(acct&&!pw) acct.addEventListener("keydown",function(e){ if(e.key==="Enter") submitAuth();});
+}
+function submitAuth(){
+if(state.busy) return;
+var rawAccount=(document.getElementById("authEmail")||{}).value||"";
+var email=accountToEmail(rawAccount);
+if(!email){ state.authErr="請輸入編號、電話號碼或 Email。"; render(); return;}
+if(state.authMode!=="forgot"&&!/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/.test(email)){
+state.authErr="帳號格式不正確，請打編號（如 01）、電話號碼或 Email。"; render(); return;
+}
+state.busy=true; state.authErr=""; state.authMsg="";
+var done=function(msg){
+state.busy=false;
+if(msg){ state.authMsg=msg; render(); return;}
+startPoll();
+refreshAll(true);
+};
+var fail=function(err){ state.busy=false; state.authErr=err.message; render();};
+if(state.authMode==="forgot"){
+if(email.slice(-8)==="@sihu.tw"){
+state.busy=false;
+state.authErr="編號／電話帳號收不到重設信，請找分隊長在 Firebase 幫你重設密碼。";
+render(); return;
+}
+authApi("accounts:sendOobCode",{requestType:"PASSWORD_RESET",email:email})
+.then(function(){ done("重設密碼信已寄到 "+email+"，請到信箱點連結設定新密碼。");})
+.catch(fail);
+return;
+}
+var password=(document.getElementById("authPassword")||{}).value||"";
+if(password.length<6){ state.busy=false; state.authErr="密碼至少要 6 個字元。"; render(); return;}
+var fn=state.authMode==="register"?signUp:signIn;
+fn(email,password).then(function(){ done("");}).catch(fail);
 }
 
-function applyDutyCycle() {
-    const [y, m] = document.getElementById('monthPicker').value.split('-');
-    let updates = {}; if(!confirm(`執行帶入？`)) return;
-    for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
-        const cur = new Date(y, m - 1, d); let vC = 1;
-        staffData.forEach((s, i) => {
-            if(s.name) {
-                let off = (s.isTraining && (cur.getDay()===0 || cur.getDay()===6));
-                if(!off && s.startDate) { const diff = Math.floor((cur - new Date(s.startDate))/86400000); if(diff>=0 && (diff%4===0 || diff%4===1)) off=true; }
-                let val = off ? (s.isTraining && cur.getDay()!==0 && cur.getDay()!==6 ? "公假A1" : (vC<=9 ? `V${vC++}` : "休假")) : (s.isTraining && cur.getDay()!==0 && cur.getDay()!==6 ? "公假A1" : "");
-                updates[`${d}/s${i}`] = val;
-            }
-        });
-    }
-    db.ref(`duty_system/${y}_${m}/content`).update(updates);
+/* --- 待指定 / 權限不足 --- */
+function viewPending(){
+return '<h1 class="app-title">四湖分隊班表</h1>'+
+'<section class="card"><div class="empty">帳號已建立，等待分隊長指定<br>'+
+'<span style="font-size:15px">你的帳號：'+esc(displayAccount(state.auth.email))+'<br>'+
+'分隊長在「帳號管理」指定你是誰之後，就能看班表、填假與申請調假。</span></div>'+
+'<button type="button" class="big-btn blue" id="pendingReload">我已被指定，重新載入</button>'+
+'<button type="button" class="link-btn" id="pendingLogout">登出</button></section>';
+}
+function bindPending(){
+document.getElementById("pendingReload").addEventListener("click",function(){ refreshAll(true);});
+document.getElementById("pendingLogout").addEventListener("click",signOut);
 }
 
-function toggleStaffModal() {
-    document.getElementById('staffInputs').innerHTML = staffData.map((s, i) => `<div class="staff-input-group"><b>${i+1}</b><input type="text" value="${s.name}" id="name${i}"><input type="date" value="${s.startDate || ''}" id="date${i}"><label><input type="checkbox" id="train${i}" ${s.isTraining?'checked':''}>受訓</label></div>`).join('');
-    document.getElementById('staffModal').style.display='block'; document.getElementById('modalOverlay').style.display='block';
+/* --- 主畫面 --- */
+function tabsForRole(){
+if(isLeader()) return [
+{id:"mine",label:"班表"},
+{id:"leave",label:"填假"},
+{id:"swap",label:"調假核准",badge:pendingSwaps().length},
+{id:"accounts",label:"帳號管理",badge:pendingAccounts()}
+];
+return [
+{id:"mine",label:"我的班表"},
+{id:"leave",label:"填假"},
+{id:"swap",label:"調假申請",badge:unseenResults().length}
+];
+}
+function viewMain(){
+var c=state.cursor;
+var roleLabel=isLeader()?"分隊長權限":"同仁";
+var html='<div class="topbar">'+
+'<button type="button" class="me-btn" id="meBtn"><small>'+esc(roleLabel)+' · 點我登出</small>'+
+esc(person(myId()).name)+'（'+myId()+'號）</button>'+
+'<div class="month-nav" aria-label="月份切換">'+
+'<button type="button" id="prevMonth" aria-label="上個月">‹</button>'+
+'<div class="month-label">'+(c.y-1911)+'年'+c.m+'月<small>'+c.y+' 年 '+c.m+' 月</small></div>'+
+'<button type="button" id="nextMonth" aria-label="下個月">›</button></div></div>';
+if(state.error){
+html+='<div class="banner banner-err">'+esc(state.error)+
+'<button type="button" class="ghost-btn" id="retryBtn">重新載入</button></div>';
+}
+/* 提醒 */
+if(isLeader()&&pendingSwaps().length){
+html+='<div class="banner banner-alert">🔔 有 '+pendingSwaps().length+' 件調假申請待核准'+
+'<button type="button" class="ghost-btn" data-goto="swap">去核准</button></div>';
+}
+if(isLeader()&&pendingAccounts()){
+html+='<div class="banner banner-info">有 '+pendingAccounts()+' 個新帳號待指定人員'+
+'<button type="button" class="ghost-btn" data-goto="accounts">去指定</button></div>';
+}
+unseenResults().forEach(function(r){
+var p=String(r.date).split("-").map(Number);
+html+='<div class="banner '+(r.status==="approved"?"banner-ok":"banner-err")+'">'+
+(r.status==="approved"?"✅":"❌")+' 你申請的 '+p[1]+'月'+p[2]+'日與 '+esc(r.toName)+
+' 對換調假，'+(r.status==="approved"?"已核准，班表已對換。":"未核准。")+
+'<button type="button" class="ghost-btn" data-seen="'+esc(r._id)+'">知道了</button></div>';
+});
+html+='<nav class="tabs" role="tablist" aria-label="功能">'+
+tabsForRole().map(function(t){
+return '<button type="button" role="tab" data-tab="'+t.id+'" aria-selected="'+
+(state.tab===t.id)+'">'+esc(t.label)+
+(t.badge?'<span class="tab-badge">'+t.badge+'</span>':"")+'</button>';
+}).join("")+'</nav>';
+html+='<main id="view">'+viewTab()+'</main>';
+return html;
+}
+function viewTab(){
+var c=state.cursor, entry=state.months[monthKey(c.y,c.m)];
+if(state.loading&&!entry&&state.tab!=="accounts") return '<div class="card loading">載入中…</div>';
+if(state.tab==="mine") return isLeader()?viewTeam(entry):viewMine(entry);
+if(state.tab==="leave") return viewLeave(entry);
+if(state.tab==="swap") return viewSwap();
+if(state.tab==="accounts") return viewAccounts();
+return "";
+}
+function bindMain(){
+document.getElementById("meBtn").addEventListener("click",function(){
+openConfirm("登出","確定要登出 "+displayAccount(state.auth.email)+" 嗎？","登出",signOut);
+});
+document.getElementById("prevMonth").addEventListener("click",function(){ moveMonth(-1);});
+document.getElementById("nextMonth").addEventListener("click",function(){ moveMonth(1);});
+var rb=document.getElementById("retryBtn");
+if(rb) rb.addEventListener("click",function(){ refreshAll(true);});
+document.querySelectorAll("[data-goto]").forEach(function(b){
+b.addEventListener("click",function(){ state.tab=b.getAttribute("data-goto"); render(); window.scrollTo(0,0);});
+});
+document.querySelectorAll("[data-seen]").forEach(function(b){
+b.addEventListener("click",function(){
+var id=b.getAttribute("data-seen");
+fbPatch("colleague/swapRequests/"+id,{seenByFrom:true}).then(function(){
+if(state.swaps[id]) state.swaps[id].seenByFrom=true;
+render();
+}).catch(function(){ toast("操作失敗，請再試一次");});
+});
+});
+document.querySelectorAll(".tabs button").forEach(function(b){
+b.addEventListener("click",function(){
+state.tab=b.getAttribute("data-tab"); render(); window.scrollTo(0,0);
+});
+});
+if(state.tab==="leave") bindLeave();
+if(state.tab==="swap") bindSwap();
+if(state.tab==="accounts") bindAccounts();
+if(state.tab==="mine"&&isLeader()) bindTeam();
+}
+function moveMonth(delta){
+var c=state.cursor,m=c.m+delta,y=c.y;
+if(m<1){ m=12; y--;} if(m>12){ m=1; y++;}
+state.cursor={y:y,m:m};
+if(state.months[monthKey(y,m)]) render();
+else refreshAll(false);
+}
+function unpublishedHtml(what){
+var c=state.cursor;
+return '<section class="card"><div class="empty">'+(c.y-1911)+'年'+c.m+'月班表尚未發布<br>'+
+'<span style="font-size:15px">'+(isLeader()
+? "按下方「發布班表」以制度帶入建立這個月，同仁就能填假。"
+: "分隊長發布後，這裡就會顯示"+what+"。")+'</span></div>'+
+(isLeader()?publishBtnHtml():"")+'</section>';
+}
+function publishBtnHtml(){
+var c=state.cursor;
+return '<button type="button" class="big-btn" id="publishBtn">發布 '+(c.y-1911)+'年'+c.m+'月班表（制度帶入）</button>';
+}
+function calendarHtml(cellFn){
+var c=state.cursor,t=todayParts();
+var firstWd=weekday(c.y,c.m,1),dim=daysInMonth(c.y,c.m);
+var html='<div class="cal-head">'+WD.map(function(w,i){
+return '<div class="'+(i===0||i===6?"we":"")+'">週'+w+'</div>';
+}).join("")+'</div><div class="cal">';
+for(var i=0;i<firstWd;i++) html+='<div class="day blank"></div>';
+for(var d=1;d<=dim;d++) html+=cellFn(d,weekday(c.y,c.m,d),c.y===t.y&&c.m===t.m&&d===t.d);
+return html+'</div>';
+}
+function legendHtml(){
+return '<div class="legend">'+
+'<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
+'<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
+'<span class="tag tag-leave">休假／換休／月補</span>'+
+'<span class="tag tag-support">支援外單位</span></div>';
 }
 
-function saveStaffData() {
-    const newData = []; for(let i=0; i<18; i++) {
-        newData.push({ name: document.getElementById(`name${i}`).value.trim(), startDate: document.getElementById(`date${i}`).value, isTraining: document.getElementById(`train${i}`).checked });
-    }
-    db.ref(`duty_system/global/staffData`).set(newData).then(() => { alert("儲存成功"); closeAllModals(); });
+/* --- 我的班表（同仁） --- */
+function viewMine(entry){
+if(!entry) return '<div class="card loading">載入中…</div>';
+if(!entry.published) return unpublishedHtml("你的班表");
+var c=state.cursor,dim=daysInMonth(c.y,c.m),work=0,off=0,leave=0;
+for(var d=1;d<=dim;d++){
+var v=entry.cells[d+":"+myId()]||"";
+if(isOff(v)){ off++; if(cellKind(v)==="leave") leave++;} else work++;
+}
+return '<div class="summary">'+
+'<div class="stat"><b>'+work+'</b><span>上班天數</span></div>'+
+'<div class="stat"><b>'+off+'</b><span>放假天數</span></div>'+
+'<div class="stat"><b>'+leave+'</b><span>已填假</span></div></div>'+
+'<section class="card"><h2>'+esc(person(myId()).name)+' 的班表</h2>'+
+calendarHtml(function(d,wd,isToday){
+var v=entry.cells[d+":"+myId()]||"";
+return '<div class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+'">'+
+'<span class="d">'+d+'</span>'+tagHtml(v)+
+(isToday?'<span class="quota">今天</span>':"")+'</div>';
+})+legendHtml()+'</section>';
 }
 
-function exportToExcel() { XLSX.writeFile(XLSX.utils.table_to_book(document.getElementById("dutyTable")), `四湖分隊表.xlsx`); }
+/* --- 全隊班表 + 發布（分隊長） --- */
+function viewTeam(entry){
+if(!entry) return '<div class="card loading">載入中…</div>';
+if(!entry.published) return unpublishedHtml("");
+var c=state.cursor,dim=daysInMonth(c.y,c.m),t=todayParts();
+var html='<section class="card"><h2>全隊班表</h2>'+
+'<p class="hint">每天誰上班、誰放假一覽。班別（主管／1~4號班）由班表APP排定後同步。</p>';
+for(var d=1;d<=dim;d++){
+var wd=weekday(c.y,c.m,d);
+var boss=[],shifts=[],work=[],off=[];
+state.staff.forEach(function(p){
+var v=entry.cells[d+":"+p.id]||"",k=cellKind(v);
+if(k==="boss") boss.push(p.name);
+else if(k==="shift") shifts.push(v+"號 "+p.name);
+else if(k==="work") work.push(p.name);
+else off.push(p.name+"（"+cellLabel(v)+"）");
+});
+var isToday=c.y===t.y&&c.m===t.m&&d===t.d;
+html+='<div class="team-day'+(isToday?" today":"")+'">'+
+'<div class="td-head">'+c.m+'月'+d+'日（週'+WD[wd]+'）'+(isToday?" · 今天":"")+
+(entry.notes[d]?' · '+esc(entry.notes[d]):"")+'</div>'+
+(boss.length?'<div class="td-line">主管 <b>'+esc(boss.join("、"))+'</b></div>':"")+
+(shifts.length?'<div class="td-line">班別 <b>'+esc(shifts.join("、"))+'</b></div>':"")+
+'<div class="td-line">上班 <b>'+esc(work.join("、")||"—")+'</b></div>'+
+'<div class="td-line">放假 '+esc(off.join("、")||"—")+'</div></div>';
+}
+html+='<button type="button" class="ghost-btn" id="republishBtn">重新以制度帶入覆寫本月（慎用）</button></section>';
+return html;
+}
+function bindTeam(){
+var pub=document.getElementById("publishBtn");
+if(pub) pub.addEventListener("click",function(){ publishMonth(false);});
+var re=document.getElementById("republishBtn");
+if(re) re.addEventListener("click",function(){
+openConfirm("重新發布","會把本月預定表覆寫成制度帶入的輪休，已填的假會消失。確定嗎？",
+"確定覆寫",function(){ publishMonth(true);});
+});
+}
+/* 制度帶入：2勤2休、受訓平日公假A假日V、116/1起9號與1號對訂（與班表APP相同） */
+function systemRotationCells(y,m){
+var dim=daysInMonth(y,m),cells={};
+var pairWithLeader=(y>2027)||(y===2027&&m>=1);
+var leader=person(1);
+function isRestDay(anchor,iso){
+var diff=Math.round((Date.parse(iso+"T00:00:00Z")-Date.parse(anchor+"T00:00:00Z"))/86400000);
+var phase=((diff%4)+4)%4;
+return phase===1||phase===2;
+}
+for(var day=1;day<=dim;day++){
+var iso=isoOf(y,m,day),wd=weekday(y,m,day),isWeekday=wd>=1&&wd<=5,marks={};
+state.staff.forEach(function(p){
+if(p.training&&isWeekday) marks[p.id]="A";
+else if(p.training) marks[p.id]="V";
+else if(pairWithLeader&&p.id===9){ if(!isRestDay(leader.anchor,iso)) marks[p.id]="V";}
+else if(isRestDay(p.anchor,iso)) marks[p.id]="V";
+});
+var vCount=0,aCount=0;
+state.staff.forEach(function(p){
+if(marks[p.id]==="V"){ vCount++; cells[day+":"+p.id]="V"+vCount;}
+else if(marks[p.id]==="A"){ aCount++; cells[day+":"+p.id]="公假A"+aCount;}
+});
+}
+return cells;
+}
+function publishMonth(overwrite){
+if(state.busy) return;
+state.busy=true;
+var c=state.cursor,key=monthKey(c.y,c.m),dim=daysInMonth(c.y,c.m);
+var cells=systemRotationCells(c.y,c.m);
+var content=[null];
+for(var day=1;day<=dim;day++){
+var row={note:""};
+for(var i=0;i<15;i++) row["s"+i]=cells[day+":"+(i+1)]||"";
+content.push(row);
+}
+fbPut("duty_system/"+key+"/content",content).then(function(){
+return loadMonth(c.y,c.m,true);
+}).then(function(){
+state.busy=false; render();
+toast((c.y-1911)+"年"+c.m+"月班表已發布，同仁可以填假了");
+}).catch(function(err){
+state.busy=false; toast(err.message||"發布失敗");
+});
+}
 
-(function(){ 
-    const n = new Date(); 
-    const nm = new Date(n.getFullYear(), n.getMonth()+1, 1); 
-    document.getElementById('monthPicker').value = `${nm.getFullYear()}-${String(nm.getMonth()+1).padStart(2,'0')}`; 
-    initTable(); 
+/* --- 填假 --- */
+function fillTargetId(){ return isLeader()&&(state.fillPersonId||myId())||myId();}
+function viewLeave(entry){
+if(!entry) return '<div class="card loading">載入中…</div>';
+if(!entry.published){
+var h=unpublishedHtml("可填假日期");
+return h;
+}
+var pid=fillTargetId();
+var html='<section class="card"><h2>填假</h2>';
+if(isLeader()){
+html+='<p class="hint">分隊長可以幫任何同仁填假，先選人再點日期。</p><div class="chips">'+
+state.staff.map(function(p){
+return '<button type="button" data-fill-person="'+p.id+'" aria-pressed="'+(pid===p.id)+'">'+
+esc(p.name)+'</button>';
+}).join("")+'</div><div style="height:12px"></div>';
+}else{
+html+='<p class="hint">點日期選假別（休假／換休／月補）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
+}
+html+=calendarHtml(function(d,wd,isToday){
+var v=entry.cells[d+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,d);
+var quotaHtml,disabled=false;
+if(k==="rest") quotaHtml='<span class="quota">已輪休</span>';
+else if(k==="leave") quotaHtml='<span class="quota">點我修改</span>';
+else if(k==="support"){ quotaHtml='<span class="quota">支援外單位</span>'; disabled=true;}
+else if(q.fillable>0) quotaHtml='<span class="quota">可填 '+q.fillable+' 格</span>';
+else quotaHtml='<span class="tag tag-full">已滿</span>';
+return '<button type="button" class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+
+(k==="leave"?" mine-leave":"")+'" data-leave-day="'+d+'"'+(disabled?" disabled":"")+'>'+
+'<span class="d">'+d+'</span>'+tagHtml(v)+quotaHtml+'</button>';
+})+legendHtml()+'</section>';
+return html;
+}
+function bindLeave(){
+var pub=document.getElementById("publishBtn");
+if(pub) pub.addEventListener("click",function(){ publishMonth(false);});
+document.querySelectorAll("[data-fill-person]").forEach(function(b){
+b.addEventListener("click",function(){
+state.fillPersonId=Number(b.getAttribute("data-fill-person")); render();
+});
+});
+document.querySelectorAll("[data-leave-day]").forEach(function(b){
+b.addEventListener("click",function(){ openLeaveSheet(Number(b.getAttribute("data-leave-day")));});
+});
+}
+function openLeaveSheet(day){
+var c=state.cursor,entry=state.months[monthKey(c.y,c.m)],pid=fillTargetId();
+var v=entry.cells[day+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,day);
+var wd=WD[weekday(c.y,c.m,day)],body="";
+if(k==="rest"){
+body='<p>'+esc(person(pid).name)+' 這天已經是輪休，不用再填假。</p>';
+}else{
+var full=(k!=="leave"&&q.fillable<=0&&!isLeader());
+body='<p>'+(k==="leave"
+? esc(person(pid).name)+' 目前填的是「'+esc(cellLabel(v))+'」，可以改假別或清除。'
+: (full?"這天可填名額已滿（上班人數已達下限），請選其他日期。"
+: esc(person(pid).name)+' 這天還能填 '+q.fillable+' 格，選假別就完成。'))+'</p>'+
+'<div class="opts">'+
+FILL_TYPES.map(function(type){
+return '<button type="button" class="primary" data-fill="'+type+'"'+
+(full||cellLabel(v)===type?" disabled":"")+'>'+type+'</button>';
+}).join("")+
+(k==="leave"
+? '<button type="button" class="danger" data-fill="">清除（改回上班）</button>'
+: '<button type="button" disabled>—</button>')+
+'</div>';
+}
+openSheet(c.m+"月"+day+"日（週"+wd+"）填假",body);
+document.querySelectorAll("[data-fill]").forEach(function(b){
+b.addEventListener("click",function(){ submitLeave(day,b.getAttribute("data-fill"));});
+});
+}
+function submitLeave(day,type){
+if(state.busy) return;
+state.busy=true;
+var c=state.cursor,key=monthKey(c.y,c.m),pid=fillTargetId();
+loadMonth(c.y,c.m,true).then(function(entry){
+var v=entry.cells[day+":"+pid]||"",k=cellKind(v);
+if(type&&k!=="leave"&&!isLeader()&&dayQuota(entry,day).fillable<=0){
+throw new Error(c.m+"月"+day+"日可填名額已滿，請選其他日期");
+}
+return fbPut("duty_system/"+key+"/content/"+day+"/s"+(pid-1),type);
+}).then(function(){
+return fbPost("colleague/leaveLog",{
+personId:pid,name:person(pid).name,date:isoOf(c.y,c.m,day),
+type:type||"清除",uid:state.auth.uid,at:new Date().toISOString()
+}).catch(function(){});
+}).then(function(){
+return loadMonth(c.y,c.m,true);
+}).then(function(){
+state.busy=false; closeSheet(); render();
+toast(type?("已填 "+c.m+"月"+day+"日 "+type):("已清除 "+c.m+"月"+day+"日假別"));
+}).catch(function(err){
+state.busy=false; closeSheet(); render();
+toast(err.message||"儲存失敗，請再試一次");
+});
+}
+
+/* --- 調假 --- */
+function viewSwap(){
+var t=todayParts();
+if(!state.swapDate) state.swapDate=isoOf(t.y,t.m,t.d);
+var others=state.staff.filter(function(p){ return p.id!==myId();});
+var html='<section class="card"><h2>'+(isLeader()?"申請調假（自己）":"申請調假")+'</h2>'+
+'<p class="hint">選日期和要對換的同仁，送出後由分隊長核准，核准才會對換當天勤休。</p>'+
+'<label class="f" for="swapDate">調假日期</label>'+
+'<input type="date" id="swapDate" value="'+esc(state.swapDate)+'">'+
+'<label class="f">跟誰對換</label><div class="chips">'+
+others.map(function(p){
+return '<button type="button" data-swap-to="'+p.id+'" aria-pressed="'+
+(state.swapToId===p.id)+'">'+esc(p.name)+'</button>';
+}).join("")+'</div><div id="swapPreview"></div>'+
+'<button type="button" class="big-btn" id="swapSubmit" disabled>送出申請</button></section>';
+if(isLeader()){
+html+='<section class="card"><h2>待核准申請（'+pendingSwaps().length+'）</h2>'+
+(pendingSwaps().length
+? pendingSwaps().map(function(r){ return swapReqHtml(r,true);}).join("")
+: '<div class="empty">目前沒有待核准的調假申請</div>')+'</section>';
+var decided=swapList().filter(function(r){ return r.status!=="pending";}).slice(0,10);
+if(decided.length){
+html+='<section class="card"><h2>最近處理紀錄</h2>'+
+decided.map(function(r){ return swapReqHtml(r,false);}).join("")+'</section>';
+}
+}else{
+var mine=swapList().filter(function(r){ return r.fromId===myId()||r.toId===myId();});
+html+='<section class="card"><h2>我的調假申請</h2>'+
+(mine.length?mine.map(function(r){ return swapReqHtml(r,false);}).join("")
+:'<div class="empty">目前沒有調假申請</div>')+'</section>';
+}
+return html;
+}
+function swapReqHtml(r,withActions){
+var p=String(r.date).split("-").map(Number);
+var wd=WD[weekday(p[0],p[1],p[2])];
+var label={pending:"待核准",approved:"已核准",rejected:"未核准"};
+var who=(r.fromId===myId()&&!isLeader())?"你 ⇄ "+esc(r.toName)
+:(r.toId===myId()&&!isLeader())?esc(r.fromName)+" 想跟你對換"
+:esc(r.fromName)+" ⇄ "+esc(r.toName);
+return '<div class="req"><div class="r1"><b>'+p[1]+'月'+p[2]+'日（週'+wd+'）</b>'+
+'<span class="badge badge-'+esc(r.status||"pending")+'">'+(label[r.status]||esc(r.status))+'</span></div>'+
+'<div class="r2">'+who+'：'+esc(r.fromName)+'「'+esc(cellLabel(r.fromCell||""))+
+'」⇄ '+esc(r.toName)+'「'+esc(cellLabel(r.toCell||""))+'」</div>'+
+(withActions
+? '<div class="acts"><button type="button" class="btn-approve" data-approve="'+esc(r._id)+'">核准並對換</button>'+
+'<button type="button" class="btn-reject" data-reject="'+esc(r._id)+'">退回</button></div>'
+: "")+'</div>';
+}
+function renderSwapPreview(){
+var box=document.getElementById("swapPreview"),btn=document.getElementById("swapSubmit");
+if(!box||!btn) return;
+btn.disabled=true;
+if(!state.swapToId||!state.swapDate){ box.innerHTML=""; return;}
+var p=state.swapDate.split("-").map(Number);
+var entry=state.months[monthKey(p[0],p[1])];
+if(!entry){
+box.innerHTML='<div class="loading">載入該月班表…</div>';
+loadMonth(p[0],p[1]).then(renderSwapPreview).catch(function(){
+box.innerHTML='<div class="banner banner-err" style="margin-top:14px">連不上雲端，請確認網路。</div>';
+});
+return;
+}
+if(!entry.published){
+box.innerHTML='<div class="banner banner-info" style="margin-top:14px">'+
+(p[0]-1911)+'年'+p[1]+'月班表尚未發布，發布後才能申請調假。</div>';
+return;
+}
+var mine=entry.cells[p[2]+":"+myId()]||"";
+var theirs=entry.cells[p[2]+":"+state.swapToId]||"";
+if(cellLabel(mine)===cellLabel(theirs)){
+box.innerHTML='<div class="banner banner-info" style="margin-top:14px">這天你們都是「'+
+esc(cellLabel(mine))+'」，不用對換。</div>';
+return;
+}
+box.innerHTML='<div class="preview">'+
+'<div class="who"><b>'+esc(person(myId()).name)+'（你）</b>'+
+'<div class="now">'+tagHtml(mine)+'</div>'+
+'<div class="after">核准後 → '+esc(cellLabel(theirs))+'</div></div>'+
+'<div class="arrow">⇄</div>'+
+'<div class="who"><b>'+esc(person(state.swapToId).name)+'</b>'+
+'<div class="now">'+tagHtml(theirs)+'</div>'+
+'<div class="after">核准後 → '+esc(cellLabel(mine))+'</div></div></div>';
+btn.disabled=state.busy;
+}
+function bindSwap(){
+var dateInput=document.getElementById("swapDate");
+dateInput.addEventListener("change",function(){
+state.swapDate=dateInput.value; renderSwapPreview();
+});
+document.querySelectorAll("[data-swap-to]").forEach(function(b){
+b.addEventListener("click",function(){
+state.swapToId=Number(b.getAttribute("data-swap-to"));
+document.querySelectorAll("[data-swap-to]").forEach(function(x){
+x.setAttribute("aria-pressed",x===b?"true":"false");
+});
+renderSwapPreview();
+});
+});
+document.getElementById("swapSubmit").addEventListener("click",submitSwap);
+document.querySelectorAll("[data-approve]").forEach(function(b){
+b.addEventListener("click",function(){ decideSwap(b.getAttribute("data-approve"),true);});
+});
+document.querySelectorAll("[data-reject]").forEach(function(b){
+b.addEventListener("click",function(){ decideSwap(b.getAttribute("data-reject"),false);});
+});
+renderSwapPreview();
+}
+function submitSwap(){
+if(state.busy||!state.swapToId||!state.swapDate) return;
+state.busy=true; renderSwapPreview();
+var p=state.swapDate.split("-").map(Number);
+loadMonth(p[0],p[1],true).then(function(entry){
+if(!entry.published) throw new Error("該月班表尚未發布");
+var mine=entry.cells[p[2]+":"+myId()]||"";
+var theirs=entry.cells[p[2]+":"+state.swapToId]||"";
+if(cellLabel(mine)===cellLabel(theirs)) throw new Error("這天你們勤休相同，不用對換");
+return fbPost("colleague/swapRequests",{
+date:state.swapDate,monthKey:monthKey(p[0],p[1]),day:p[2],
+fromId:myId(),fromName:person(myId()).name,fromCell:mine,fromUid:state.auth.uid,
+toId:state.swapToId,toName:person(state.swapToId).name,toCell:theirs,
+status:"pending",seenByFrom:false,createdAt:new Date().toISOString()
+});
+}).then(function(){ return loadSwaps();})
+.then(function(){
+state.busy=false; render();
+toast(isLeader()?"申請已送出，請在下方待核准區核准":"申請已送出，等待分隊長核准");
+}).catch(function(err){
+state.busy=false; render();
+toast(err.message||"送出失敗，請再試一次");
+});
+}
+function decideSwap(id,approve){
+if(state.busy) return;
+var r=state.swaps[id];
+if(!r) return;
+state.busy=true;
+var p=String(r.date).split("-").map(Number);
+var key=r.monthKey||monthKey(p[0],p[1]);
+var work=approve
+? loadMonth(p[0],p[1],true).then(function(entry){
+var fromNow=entry.cells[r.day+":"+r.fromId]||"";
+var toNow=entry.cells[r.day+":"+r.toId]||"";
+/* 以目前格子對換，避免申請後班表已變動造成錯誤 */
+return fbPatch("duty_system/"+key+"/content/"+r.day,{
+["s"+(r.fromId-1)]:toNow,["s"+(r.toId-1)]:fromNow
+});
+})
+: Promise.resolve();
+work.then(function(){
+return fbPatch("colleague/swapRequests/"+id,{
+status:approve?"approved":"rejected",
+decidedBy:person(myId()).name,
+decidedAt:new Date().toISOString(),
+seenByFrom:r.fromUid===state.auth.uid
+});
+}).then(function(){
+return Promise.all([loadSwaps(),loadMonth(p[0],p[1],true)]);
+}).then(function(){
+state.busy=false; render();
+toast(approve?"已核准，兩人當天勤休已對換":"已退回申請");
+}).catch(function(err){
+state.busy=false; render();
+toast(err.message||"處理失敗，請再試一次");
+});
+}
+
+/* --- 帳號管理（分隊長） --- */
+function viewAccounts(){
+if(state.users==null) return '<div class="card loading">載入中…</div>';
+var uids=Object.keys(state.users);
+var roleLabel={leader:"分隊長",colleague:"同仁",pending:"待指定"};
+var html='<section class="card"><h2>帳號管理</h2>'+
+'<p class="hint">同仁註冊後會出現在這裡，指定他是哪位人員、給同仁或分隊長權限，按儲存就生效。</p>';
+if(!uids.length) html+='<div class="empty">還沒有任何帳號</div>';
+html+=uids.map(function(uid){
+var u=state.users[uid]||{};
+var isMe=uid===state.auth.uid;
+return '<div class="acct"><div class="r1"><b>'+esc(displayAccount(u.email)||uid)+(isMe?"（你）":"")+'</b>'+
+'<span class="badge '+(u.role==="pending"?"badge-wait":"badge-role")+'">'+
+(roleLabel[u.role]||esc(u.role))+(u.personId?" · "+esc(person(u.personId).name):"")+'</span></div>'+
+'<div class="row">'+
+'<select data-acct-person="'+esc(uid)+'" aria-label="指定人員">'+
+'<option value="">— 指定人員 —</option>'+
+state.staff.map(function(p){
+return '<option value="'+p.id+'"'+(u.personId===p.id?" selected":"")+'>'+
+p.id+'號 '+esc(p.name)+'</option>';
+}).join("")+'</select>'+
+'<select data-acct-role="'+esc(uid)+'" aria-label="權限">'+
+'<option value="pending"'+(u.role==="pending"?" selected":"")+'>待指定（不能用）</option>'+
+'<option value="colleague"'+(u.role==="colleague"?" selected":"")+'>同仁</option>'+
+'<option value="leader"'+(u.role==="leader"?" selected":"")+'>分隊長</option>'+
+'</select>'+
+'<button type="button" class="ghost-btn" data-acct-save="'+esc(uid)+'">儲存</button>'+
+'</div></div>';
+}).join("");
+return html+'</section>';
+}
+function bindAccounts(){
+document.querySelectorAll("[data-acct-save]").forEach(function(b){
+b.addEventListener("click",function(){
+var uid=b.getAttribute("data-acct-save");
+var personSel=document.querySelector('[data-acct-person="'+uid+'"]');
+var roleSel=document.querySelector('[data-acct-role="'+uid+'"]');
+var pid=personSel.value?Number(personSel.value):null;
+var role=roleSel.value;
+if(role!=="pending"&&!pid){ toast("請先指定人員"); return;}
+if(uid===state.auth.uid&&role!=="leader"){
+openConfirm("注意","你把自己改成非分隊長後，就不能再管理帳號了。確定嗎？","確定",
+function(){ saveAccount(uid,pid,role);});
+return;
+}
+saveAccount(uid,pid,role);
+});
+});
+}
+function saveAccount(uid,pid,role){
+if(state.busy) return;
+state.busy=true;
+fbPatch("users/"+uid,{personId:pid,role:role}).then(function(){
+return Promise.all([loadUsers(),loadProfile()]);
+}).then(function(){
+state.busy=false; render(); toast("已儲存權限設定");
+}).catch(function(err){
+state.busy=false; toast(err.message||"儲存失敗");
+});
+}
+
+/* --- 彈窗 --- */
+function openSheet(title,bodyHtml){
+document.getElementById("overlay").innerHTML=
+'<div class="overlay" id="sheetBg"><div class="sheet" role="dialog" aria-label="'+esc(title)+'">'+
+'<h3>'+esc(title)+'</h3>'+bodyHtml+
+'<button type="button" class="cancel" id="sheetCancel">取消</button></div></div>';
+document.getElementById("sheetCancel").addEventListener("click",closeSheet);
+document.getElementById("sheetBg").addEventListener("click",function(e){
+if(e.target===e.currentTarget) closeSheet();
+});
+}
+function openConfirm(title,msg,okLabel,onOk){
+openSheet(title,'<p>'+esc(msg)+'</p><div class="opts">'+
+'<button type="button" class="danger" id="confirmOk">'+esc(okLabel)+'</button>'+
+'<button type="button" id="confirmNo">取消</button></div>');
+document.getElementById("confirmOk").addEventListener("click",function(){
+closeSheet(); onOk();
+});
+document.getElementById("confirmNo").addEventListener("click",closeSheet);
+document.getElementById("sheetCancel").hidden=true;
+}
+function closeSheet(){ document.getElementById("overlay").innerHTML="";}
+
+/* ===== 啟動 ===== */
+function restoreSession(){
+var saved=null;
+try{ saved=JSON.parse(localStorage.getItem("sihu-auth")||"null");}catch(e){}
+if(saved&&saved.refreshToken){
+state.auth={uid:saved.uid,email:saved.email,idToken:"",refreshToken:saved.refreshToken};
+render();
+refreshToken().then(function(){
+startPoll();
+return refreshAll(true);
+}).catch(function(){
+state.auth=null; saveAuth(); render();
+});
+}else{
+render();
+}
+}
+(function init(){
+var t=todayParts();
+state.cursor={y:t.y,m:t.m};
+if(!state.apiKey){
+try{ state.apiKey=localStorage.getItem("sihu-api-key")||"";}catch(e){}
+}
+if(state.apiKey) restoreSession();
+else render();
 })();
 </script>
 </body>
