@@ -118,7 +118,7 @@ button.day{cursor:pointer}
 .day.quota{font-size:11px}
 }
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:14px;color:var(--sub)}
-.legend.tag{font-size:13px;font-weight:700;border-radius:8px;padding:1px 7px}
+.legend .tag{font-size:13px;font-weight:700;border-radius:8px;padding:1px 7px}
 
 label.f{display:block;font-weight:700;margin:14px 0 6px}
 input[type="date"],input[type="email"],input[type="password"],input[type="text"],select,textarea{
@@ -202,15 +202,15 @@ border-radius:20px 20px 0 0;padding:20px 18px calc(18px + max(env(safe-area-inse
 @media (min-width:641px){.overlay{align-items:center}.sheet{border-radius:20px}}
 .sheet h3{margin:0 0 4px;font-size:21px}
 .sheet p{margin:0 0 14px;color:var(--sub)}
-.sheet.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sheet.opts button{
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .opts button{
 min-height:60px;border:1px solid var(--line);border-radius:14px;background:var(--card);
 color:var(--ink);font-size:19px;font-weight:700;cursor:pointer;padding:10px;
 }
-.sheet.opts button.primary{background:var(--leave);color:var(--leave-ink);border-color:var(--leave-ink)}
-.sheet.opts button.danger{color:var(--bad)}
-.sheet.opts button:disabled{opacity:.4;cursor:not-allowed}
-.sheet.cancel{width:100%;margin-top:10px;min-height:52px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font-size:17px;font-weight:700;cursor:pointer}
+.sheet .opts button.primary{background:var(--leave);color:var(--leave-ink);border-color:var(--leave-ink)}
+.sheet .opts button.danger{color:var(--bad)}
+.sheet .opts button:disabled{opacity:.4;cursor:not-allowed}
+.sheet .cancel{width:100%;margin-top:10px;min-height:52px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font-size:17px;font-weight:700;cursor:pointer}
 .toast{
 position:fixed;left:50%;transform:translateX(-50%);z-index:80;
 bottom:calc(100px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
@@ -257,8 +257,8 @@ colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
 格子值：""=上班 主管/1/2/3/4=班別 V1..=輪休 休假/換休/月補…=假別 16=支援外單位
 ------------------------------------------------------------ */
 
-var LEAVE_TYPES = ["休假","換休","事假","公假A","公假B","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","外宿","停休A","停休B","請休","月補"];
-var FILL_TYPES = ["休假","換休","月補"];
+var LEAVE_TYPES = ["休假","換休","事假","公假A","公假B","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","外宿","停休A","停休B","請休","月補","身心調適假"];
+var FILL_TYPES = ["休假","換休","月補","身心調適假","喪假"];
 var FALLBACK_STAFF = ["王柏森","吳科興","王振川","蔡銘汶","呂武陵","曾志仁","賴長璟","蔡駿騰","王秉瑋","吳豐樹","許家瑋","陳健雄","梁益瑞","林武賢","蔡瑋庭"];
 var FALLBACK_ANCHORS = ["2026-01-30","2026-01-31","2026-02-02","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-02-02","2026-02-02","2026-02-02","2026-01-31","2026-02-02","2026-02-02","2026-02-02"];
 
@@ -870,7 +870,7 @@ function legendHtml(){
 return '<div class="legend">'+
 '<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
 '<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
-'<span class="tag tag-leave">休假／換休／月補</span>'+
+'<span class="tag tag-leave">休假／換休／月補／身心調適假／喪假</span>'+
 '<span class="tag tag-support">支援外單位</span></div>';
 }
 
@@ -998,7 +998,7 @@ return '<button type="button" data-fill-person="'+p.id+'" aria-pressed="'+(pid==
 esc(p.name)+'</button>';
 }).join("")+'</div><div style="height:12px"></div>';
 }else{
-html+='<p class="hint">點日期選假別（休假／換休／月補）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
+html+='<p class="hint">點日期選假別（休假／換休／月補／身心調適假／喪假）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
 }
 html+=calendarHtml(function(d,wd,isToday){
 var v=entry.cells[d+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,d);
