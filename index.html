@@ -16,6 +16,7 @@
 --rest:#dcfce7; --rest-ink:#166534;
 --leave:#fae8ff; --leave-ink:#86198f;
 --support:#fef3c7; --support-ink:#92400e;
+--yinan:#ede9fe; --yinan-ink:#5b21b6;
 --full:#fee2e2; --full-ink:#b91c1c;
 --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
 --radius:16px;
@@ -30,6 +31,7 @@
 --rest:#14532d; --rest-ink:#bbf7d0;
 --leave:#4a1d52; --leave-ink:#f5d0fe;
 --support:#573d0d; --support-ink:#fde68a;
+--yinan:#3b2a63; --yinan-ink:#ddd6fe;
 --full:#5b1d1d; --full-ink:#fca5a5;
 }
 }
@@ -198,6 +200,7 @@ color:var(--sub);font-size:18px;font-weight:700;cursor:pointer;
 .today-hero .pill-work{border-color:transparent}
 .pill-leave{background:var(--leave);color:var(--leave-ink)}
 .pill-support{background:var(--support);color:var(--support-ink)}
+.pill-yinan{background:var(--yinan);color:var(--yinan-ink)}
 .pill.me{outline:2px solid var(--brand);outline-offset:1px}
 .team-day{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--card)}
 .team-day.today{outline:3px solid var(--accent);outline-offset:-1px}
@@ -294,7 +297,8 @@ var FB = "https://sihu-fire-duty-default-rtdb.asia-southeast1.firebasedatabase.a
 /* ------------------------------------------------------------
 Firebase 路徑結構：
 users/{uid} 帳號權限表 {email, personId, role, createdAt}；登入帳號打編號/電話，內部轉 {帳號}@sihu.tw（分隊長在 Firebase 建帳號請用 01@sihu.tw 這種格式）
-role: pending（待指定）/ colleague（同仁）/ leader（分隊長）
+role: pending（待指定）/ colleague（同仁）/ leader（分隊長）/ yinan（替代役81-84，只能看班表）
+替代役出勤在 webapp/yinan/YYYY_MM（班表APP寫入）；115年12月照預定表內建
 首位註冊者自動成為 leader，之後由分隊長在「帳號管理」指定
 duty_system/global/staffData 人員名單 [{name,startDate,isTraining}×15]（番號1-15）
 duty_system/YYYY_MM/content/[日]/s0..s14 每月預定表（分隊長發布；sN=番號N+1當天勤休）
@@ -305,12 +309,19 @@ toId,toName,toCell,fromUid,status:pending/approved/rejected,
 createdAt,decidedBy,decidedAt,seenByFrom}
 分隊長核准時對換 duty_system 兩人格子並更新 status
 colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
-格子值：""=上班 主管/1/2/3/4=班別 V1..=輪休 休假/換休/月補…=假別 16=支援外單位
+格子值：""=上班 主管/1/2/3/4=班別 V1..=輪休 休假/換休/月補…=假別 16=支援外單位；替代役 9~13=上班代號
 ------------------------------------------------------------ */
 
 var LEAVE_TYPES = ["休假","換休","事假","公假A","公假B","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","外宿","停休A","停休B","請休","月補","身心調適假"];
 var FILL_TYPES = ["休假","換休","月補","身心調適假"];
 var FALLBACK_STAFF = ["王柏森","吳科興","王振川","蔡銘汶","呂武陵","曾志仁","賴長璟","蔡駿騰","王秉瑋","吳豐樹","許家瑋","陳健雄","梁益瑞","林武賢","蔡瑋庭"];
+var YINAN_STAFF = [{id:81,name:"林永森"},{id:82,name:"吳鎧澤"},{id:83,name:"池玟霆"},{id:84,name:"姚祐靖"}];
+/* 115年12月替代役預定表（與班表APP相同，83號12/1-12/6尚未到隊為空白） */
+var YINAN_DEC = {
+81:"9,V12,V12,9,10,9,10,9,10,9,V12,V12,V12,V12,9,10,9,10,9,10,9,V12,V12,V12,V12,10,9,10,9,10,9",
+82:"10,9,10,V12,V12,V12,V12,10,9,10,9,10,9,10,V12,V12,V12,9,10,9,10,9,10,9,10,9,10,V12,V12,V12,11",
+83:",,,,,,V13,V13,V13,V13,12,12,12,12,12,12,12,12,12,12,12,12,12,12,V13,V13,V13,V13,12,12,12",
+84:"V12,10,9,10,9,10,9,V12,V12,V12,10,9,10,9,10,9,10,V12,V12,V12,V12,10,9,10,9,V12,V12,9,10,9,10"};
 var FALLBACK_ANCHORS = ["2026-01-30","2026-01-31","2026-02-02","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-01-31","2026-02-02","2026-02-02","2026-02-02","2026-01-31","2026-02-02","2026-02-02","2026-02-02"];
 
 var state = {
@@ -330,6 +341,7 @@ fillPersonId: null, /* leader 幫別人填假 */
 swapDate: "", swapToId: null,
 busy: false,
 teamView: "list", /* list 每日清單 / cal 月曆總覽 */
+scheduleView: "team", /* 替代役班表：team 全隊 / mine 自己 */
 teamFocusDay: null, teamScrollDay: null,
 pollTimer: null,
 restoring: false, restoreErr: "", profileErr: "", savedAuth: null
@@ -344,10 +356,16 @@ var WD = ["日","一","二","三","四","五","六"];
 function todayParts(){ var t=new Date(); return {y:t.getFullYear(),m:t.getMonth()+1,d:t.getDate()};}
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function person(id){ return state.staff.find(function(p){ return p.id===id;}) || {id:id,name:"番號"+id};}
-function isLeader(){ return state.profile && state.profile.role==="leader";}
+function person(id){
+return state.staff.find(function(p){ return p.id===id;}) ||
+YINAN_STAFF.find(function(p){ return p.id===id;}) || {id:id,name:"番號"+id};}
 function myId(){ return state.profile? state.profile.personId: null;}
-function approved(){ return state.profile && (state.profile.role==="leader"||state.profile.role==="colleague") && myId();}
+function isYinanId(id){ return id>=81 && id<=84;}
+function isLeader(){ return state.profile && state.profile.role==="leader" && !isYinanId(myId());}
+/* 81-84替代役：只能看班表（全隊/自己），沒有填假與調假申請 */
+function isYinan(){ return !!(state.profile && (state.profile.role==="yinan"||isYinanId(myId())) && !isLeader());}
+function approved(){ return state.profile &&
+(state.profile.role==="leader"||state.profile.role==="colleague"||state.profile.role==="yinan") && myId();}
 
 /* ===== Firebase Auth（REST） ===== */
 /* 所有連線都設逾時：網路卡住時顯示錯誤與重試，不會無限停在「載入中」 */
@@ -487,7 +505,8 @@ function cellKind(v){
 if(!v) return "work";
 if(v==="主管") return "boss";
 if(["1","2","3","4"].indexOf(v)>=0) return "shift";
-if(/^V\d+$/.test(v)) return "rest";
+if(["9","10","11","12","13"].indexOf(v)>=0) return "yinan";
+if(/^V\d*$/.test(v)) return "rest";
 if(v==="16"||v==="15") return "support";
 for(var i=0;i<LEAVE_TYPES.length;i++) if(v.indexOf(LEAVE_TYPES[i])===0) return "leave";
 return "other";
@@ -497,6 +516,7 @@ var k=cellKind(v);
 if(k==="work") return "上班";
 if(k==="boss") return "主管";
 if(k==="shift") return v+"號班";
+if(k==="yinan") return "上班 "+v;
 if(k==="rest") return "輪休";
 if(k==="support") return "支援外單位";
 return String(v).replace(/\d+$/,"");
@@ -504,7 +524,7 @@ return String(v).replace(/\d+$/,"");
 function tagHtml(v){
 var k=cellKind(v);
 var cls={work:"tag-work",boss:"tag-boss",shift:"tag-shift",rest:"tag-rest",
-leave:"tag-leave",support:"tag-support",other:"tag-work"}[k];
+leave:"tag-leave",support:"tag-support",yinan:"tag-shift",other:"tag-work"}[k];
 return '<span class="tag '+cls+'">'+esc(cellLabel(v))+'</span>';
 }
 function isOff(v){ var k=cellKind(v); return k==="rest"||k==="leave"||k==="support";}
@@ -553,11 +573,49 @@ anchor:(s.startDate&&/^\d{4}-\d{2}-\d{2}$/.test(s.startDate))?s.startDate:FALLBA
 if(list.length) state.staff=list;
 }).catch(function(){});
 }
+/* 替代役81-84出勤：115/12照預定表；班表APP已設定月份照 webapp/yinan；
+未設定用預設輪替（每日2人，與班表APP相同） */
+function computeYinanCells(y,m,stored){
+var cells={},dim=daysInMonth(y,m);
+if(y===2026&&m===12){
+YINAN_STAFF.forEach(function(p){
+var vals=YINAN_DEC[p.id].split(",");
+for(var d=1;d<=dim;d++) if(vals[d-1]) cells[d+":"+p.id]=vals[d-1];
+});
+return cells;
+}
+if(stored){
+for(var day=1;day<=dim;day++){
+var row=stored[day]||{};
+YINAN_STAFF.forEach(function(p){
+var v=row[String(p.id)];
+if(v==="1"||v===1||v===true) cells[day+":"+p.id]="9";
+else if(v) cells[day+":"+p.id]=String(v).trim();
+else cells[day+":"+p.id]="V";
+});
+}
+return cells;
+}
+var pairs=[[81,82],[83,84],[81,83],[82,84],[81,84],[82,83]];
+var base=Math.round(Date.parse(isoOf(y,m,1)+"T00:00:00Z")/86400000);
+for(var d2=1;d2<=dim;d2++){
+var pair=pairs[((base+d2)%pairs.length+pairs.length)%pairs.length];
+YINAN_STAFF.forEach(function(p){
+cells[d2+":"+p.id]=pair.indexOf(p.id)>=0?"9":"V";
+});
+}
+return cells;
+}
 function loadMonth(y,m,force){
 var key=monthKey(y,m);
 if(state.months[key]&&!force) return Promise.resolve(state.months[key]);
-return fbGet("duty_system/"+key).then(function(data){
-var entry={published:!!(data&&data.content),cells:{},notes:{},deducts:{}};
+return Promise.all([
+fbGet("duty_system/"+key),
+fbGet("webapp/yinan/"+key).catch(function(){ return null;})
+]).then(function(results){
+var data=results[0];
+var entry={published:!!(data&&data.content),cells:{},notes:{},deducts:{},
+yinanCells:computeYinanCells(y,m,results[1])};
 if(data&&data.content){
 var days=Array.isArray(data.content)?data.content:
 Object.keys(data.content).reduce(function(a,k){a[Number(k)]=data.content[k];return a;},[]);
@@ -591,10 +649,12 @@ state.loading=true; state.error=""; state.profileErr=""; render();
 var c=state.cursor;
 return loadProfile().then(function(){
 if(!approved()){ state.loading=false; render(); return;}
+if(isYinan()) state.tab="mine";
 /* 先顯示主畫面，名單/班表/申請在背景載入，不等全部資料到齊 */
 render();
 var firstErr=null;
-var jobs=[loadStaff(),loadMonth(c.y,c.m,force),loadSwaps(),loadUsers()];
+var jobs=[loadStaff(),loadMonth(c.y,c.m,force),
+(isYinan()?Promise.resolve(state.swaps={}):loadSwaps()),loadUsers()];
 return Promise.all(jobs.map(function(j){
 return j.then(function(){ render(); },function(err){
 if(!firstErr) firstErr=err; render();
@@ -615,7 +675,7 @@ render();
 function startPoll(){
 stopPoll();
 state.pollTimer=setInterval(function(){
-if(!state.auth||!approved()||document.hidden) return;
+if(!state.auth||!approved()||document.hidden||isYinan()) return;
 loadSwaps().then(function(){ render();}).catch(function(){});
 if(isLeader()) loadUsers().then(function(){ if(state.tab==="accounts") render();}).catch(function(){});
 },60000);
@@ -631,7 +691,7 @@ var r=state.swaps[id]; r._id=id; return r;
 }
 function pendingSwaps(){ return swapList().filter(function(r){ return r.status==="pending";});}
 function unseenResults(){
-if(isLeader()) return [];
+if(isLeader()||isYinan()) return [];
 return swapList().filter(function(r){
 return r.fromUid===state.auth.uid && r.status!=="pending" &&!r.seenByFrom;
 });
@@ -716,13 +776,13 @@ html+='<h2>忘記密碼</h2><p class="hint">用編號或電話註冊的帳號收
 '<button type="button" class="link-btn" data-auth-mode="login">← 回登入</button>';
 }else{
 html+='<label class="f" for="authEmail">帳號（編號或電話號碼）</label>'+
-'<input type="text" id="authEmail" autocomplete="username" autocapitalize="none" placeholder="例如 01 或 0912345678">'+
+'<input type="text" id="authEmail" autocomplete="username" autocapitalize="none" placeholder="例如 01、81 或 0912345678">'+
 '<p class="hint" style="margin-top:8px">打編號（如 01）或電話號碼就好，不用打 Email。</p>'+
 '<label class="f" for="authPassword">密碼</label>'+
 '<input type="password" id="authPassword" autocomplete="'+
 (mode==="register"?"new-password":"current-password")+'" placeholder="至少 6 個字元">'+
 (mode==="register"
-? '<p class="hint" style="margin-top:10px">用編號（如 01）或電話號碼註冊即可，密碼自己設。註冊後帳號先是「待指定」，分隊長指定你是誰之後就能使用。分隊長請第一個註冊，系統會自動給分隊長權限。</p>'
+? '<p class="hint" style="margin-top:10px">用編號（如 01，替代役打 81~84）或電話號碼註冊即可，密碼自己設。替代役指定後只能看班表。註冊後帳號先是「待指定」，分隊長指定你是誰之後就能使用。分隊長請第一個註冊，系統會自動給分隊長權限。</p>'
 : "")+
 '<button type="button" class="big-btn" id="authSubmit"'+(state.busy?" disabled":"")+'>'+
 (mode==="register"?"註冊":"登入")+'</button>'+
@@ -789,7 +849,7 @@ function viewPending(){
 return '<h1 class="app-title">四湖分隊班表</h1>'+
 '<section class="card"><div class="empty">帳號已建立，等待分隊長指定<br>'+
 '<span style="font-size:15px">你的帳號：'+esc(displayAccount(state.auth.email))+'<br>'+
-'分隊長在「帳號管理」指定你是誰之後，就能看班表、填假與申請調假。</span></div>'+
+'分隊長在「帳號管理」指定你是誰之後，就能登入使用（替代役只能看班表）。</span></div>'+
 '<button type="button" class="big-btn blue" id="pendingReload">我已被指定，重新載入</button>'+
 '<button type="button" class="link-btn" id="pendingLogout">登出</button></section>';
 }
@@ -800,6 +860,8 @@ document.getElementById("pendingLogout").addEventListener("click",signOut);
 
 /* --- 主畫面 --- */
 function tabsForRole(){
+/* 替代役81-84只能看班表：不顯示填假與調假申請 */
+if(isYinan()) return [{id:"mine",label:"班表"}];
 if(isLeader()) return [
 {id:"mine",label:"班表"},
 {id:"leave",label:"填假"},
@@ -814,7 +876,7 @@ return [
 }
 function viewMain(){
 var c=state.cursor;
-var roleLabel=isLeader()?"分隊長權限":"同仁";
+var roleLabel=isLeader()?"分隊長權限":(isYinan()?"替代役 · 只能看班表":"同仁");
 var html='<div class="topbar">'+
 '<button type="button" class="me-btn" id="meBtn"><small>'+esc(roleLabel)+' · 點我登出</small>'+
 esc(person(myId()).name)+'（'+myId()+'號）</button>'+
@@ -854,6 +916,7 @@ return html;
 function viewTab(){
 var c=state.cursor, entry=state.months[monthKey(c.y,c.m)];
 if(state.loading&&!entry&&state.tab!=="accounts") return '<div class="card loading">載入中…</div>';
+if(isYinan()) return viewYinanSchedule(entry);
 if(state.tab==="mine") return isLeader()?viewTeam(entry):viewMine(entry);
 if(state.tab==="leave") return viewLeave(entry);
 if(state.tab==="swap") return viewSwap();
@@ -885,10 +948,15 @@ b.addEventListener("click",function(){
 goToTab(b.getAttribute("data-tab"));
 });
 });
-if(state.tab==="leave") bindLeave();
-if(state.tab==="swap") bindSwap();
+document.querySelectorAll("[data-sched-view]").forEach(function(b){
+b.addEventListener("click",function(){
+state.scheduleView=b.getAttribute("data-sched-view"); render();
+});
+});
+if(!isYinan()&&state.tab==="leave") bindLeave();
+if(!isYinan()&&state.tab==="swap") bindSwap();
 if(state.tab==="accounts") bindAccounts();
-if(state.tab==="mine"&&isLeader()) bindTeam();
+if(state.tab==="mine"&&(isLeader()||isYinan())) bindTeam();
 }
 /* 填假頁開啟時必須是下個月：12月開啟就是隔年1月，依今天日期計算 */
 function nextMonthParts(){
@@ -896,6 +964,7 @@ var t=todayParts();
 return t.m===12?{y:t.y+1,m:1}:{y:t.y,m:t.m+1};
 }
 function goToTab(tab){
+if(isYinan()) tab="mine";
 state.tab=tab;
 if(tab==="leave"){
 state.cursor=nextMonthParts();
@@ -965,10 +1034,42 @@ return '<div class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+'">'+
 })+legendHtml()+'</section>';
 }
 
+/* --- 替代役81-84：只能看班表（全隊／自己），無填假與調假 --- */
+function viewYinanSchedule(entry){
+var seg='<div class="team-toolbar"><div class="seg" role="group" aria-label="班表檢視方式">'+
+'<button type="button" data-sched-view="team" aria-pressed="'+(state.scheduleView==="team")+'">全隊班表</button>'+
+'<button type="button" data-sched-view="mine" aria-pressed="'+(state.scheduleView==="mine")+'">我的班表</button>'+
+'</div></div>';
+if(!entry) return seg+'<div class="card loading">載入中…</div>';
+return seg+(state.scheduleView==="mine"?viewMineYinan(entry):viewTeam(entry));
+}
+function viewMineYinan(entry){
+var c=state.cursor,dim=daysInMonth(c.y,c.m),work=0,off=0;
+for(var d=1;d<=dim;d++){
+var v=(entry.yinanCells||{})[d+":"+myId()]||"";
+if(cellKind(v)==="yinan") work++;
+else if(v) off++;
+}
+return '<div class="summary">'+
+'<div class="stat"><b>'+work+'</b><span>上班天數</span></div>'+
+'<div class="stat"><b>'+off+'</b><span>放假天數</span></div></div>'+
+'<section class="card"><h2>'+esc(person(myId()).name)+'（'+myId()+'號）的班表</h2>'+
+'<p class="hint">替代役只能看班表，不能填假或申請調假；班表有問題請找分隊長。</p>'+
+calendarHtml(function(d,wd,isToday){
+var v=(entry.yinanCells||{})[d+":"+myId()]||"";
+return '<div class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+'">'+
+'<span class="d">'+d+'</span>'+
+(v?tagHtml(v):'<span class="tag tag-rest">—</span>')+
+(isToday?'<span class="quota">今天</span>':"")+'</div>';
+})+
+'<div class="legend"><span class="tag tag-shift">上班（代號9~13）</span>'+
+'<span class="tag tag-rest">輪休</span><span class="tag tag-leave">假別</span></div></section>';
+}
+
 /* --- 全隊班表 + 發布（分隊長） --- */
 /* 把一天的人依狀態分組：主管／1~4號班／上班／輪休／假別／支援 */
 function teamDayGroups(entry,d){
-var g={boss:[],shifts:[],work:[],rest:[],leave:[],support:[]};
+var g={boss:[],shifts:[],work:[],rest:[],leave:[],support:[],yinanOn:[]};
 state.staff.forEach(function(personObj){
 var v=entry.cells[d+":"+personObj.id]||"",k=cellKind(v);
 if(k==="boss") g.boss.push({p:personObj,role:"主管"});
@@ -979,7 +1080,16 @@ else if(k==="support") g.support.push({p:personObj,label:cellLabel(v)});
 else g.leave.push({p:personObj,label:cellLabel(v)});
 });
 g.shifts.sort(function(a,b){ return a.n-b.n;});
-g.onDuty=g.boss.length+g.shifts.length+g.work.length;
+/* 替代役看全隊班表時，把81-84也列進來（分隊長畫面維持正式人員人數） */
+if(isYinan()){
+YINAN_STAFF.forEach(function(p){
+var v=(entry.yinanCells||{})[d+":"+p.id]||"",k=cellKind(v);
+if(k==="yinan") g.yinanOn.push({p:p,role:"役"+v});
+else if(k==="leave") g.leave.push({p:p,label:cellLabel(v)});
+else if(v) g.rest.push(p);
+});
+}
+g.onDuty=g.boss.length+g.shifts.length+g.work.length+g.yinanOn.length;
 g.offDuty=g.rest.length+g.leave.length+g.support.length;
 return g;
 }
@@ -993,7 +1103,8 @@ esc(item.p.name)+
 function onDutyPills(g){
 return g.boss.map(function(x){ return pillHtml(x,"pill-boss");}).join("")+
 g.shifts.map(function(x){ return pillHtml(x,"pill-shift");}).join("")+
-g.work.map(function(x){ return pillHtml(x,"pill-work");}).join("");
+g.work.map(function(x){ return pillHtml(x,"pill-work");}).join("")+
+(g.yinanOn||[]).map(function(x){ return pillHtml(x,"pill-yinan");}).join("");
 }
 function offHtml(g){
 if(!g.rest.length&&!g.leave.length&&!g.support.length) return "";
@@ -1073,9 +1184,12 @@ html+='<div class="legend">'+
 '<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
 '<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
 '<span class="tag tag-leave">假別</span><span class="tag tag-support">支援外單位</span>'+
+(isYinan()?'<span class="tag tag-shift">替代役上班</span>':"")+
 '<span>紅框是自己</span></div>'+
-'<div style="height:12px"></div>'+
-'<button type="button" class="ghost-btn" id="republishBtn">重新以制度帶入覆寫本月（慎用）</button></section>';
+(isLeader()
+? '<div style="height:12px"></div>'+
+'<button type="button" class="ghost-btn" id="republishBtn">重新以制度帶入覆寫本月（慎用）</button>'
+: "")+'</section>';
 return html;
 }
 function bindTeam(){
@@ -1231,7 +1345,7 @@ b.addEventListener("click",function(){ submitLeave(day,b.getAttribute("data-fill
 });
 }
 function submitLeave(day,type){
-if(state.busy) return;
+if(state.busy||isYinan()) return;
 state.busy=true;
 var c=state.cursor,key=monthKey(c.y,c.m),pid=fillTargetId();
 loadMonth(c.y,c.m,true).then(function(entry){
@@ -1365,7 +1479,7 @@ b.addEventListener("click",function(){ decideSwap(b.getAttribute("data-reject"),
 renderSwapPreview();
 }
 function submitSwap(){
-if(state.busy||!state.swapToId||!state.swapDate) return;
+if(state.busy||isYinan()||!state.swapToId||!state.swapDate) return;
 state.busy=true; renderSwapPreview();
 var p=state.swapDate.split("-").map(Number);
 loadMonth(p[0],p[1],true).then(function(entry){
@@ -1389,7 +1503,7 @@ toast(err.message||"送出失敗，請再試一次");
 });
 }
 function decideSwap(id,approve){
-if(state.busy) return;
+if(state.busy||isYinan()) return;
 var r=state.swaps[id];
 if(!r) return;
 state.busy=true;
@@ -1427,9 +1541,9 @@ toast(err.message||"處理失敗，請再試一次");
 function viewAccounts(){
 if(state.users==null) return '<div class="card loading">載入中…</div>';
 var uids=Object.keys(state.users);
-var roleLabel={leader:"分隊長",colleague:"同仁",pending:"待指定"};
+var roleLabel={leader:"分隊長",colleague:"同仁",pending:"待指定",yinan:"替代役（只能看班表）"};
 var html='<section class="card"><h2>帳號管理</h2>'+
-'<p class="hint">同仁註冊後會出現在這裡，指定他是哪位人員、給同仁或分隊長權限，按儲存就生效。</p>';
+'<p class="hint">同仁註冊後會出現在這裡，指定他是哪位人員、給同仁或分隊長權限，按儲存就生效。替代役指定 81~84 號，登入後只能看班表（全隊／自己），不能填假或申請調假。</p>';
 if(!uids.length) html+='<div class="empty">還沒有任何帳號</div>';
 html+=uids.map(function(uid){
 var u=state.users[uid]||{};
@@ -1439,15 +1553,22 @@ return '<div class="acct"><div class="r1"><b>'+esc(displayAccount(u.email)||uid)
 (roleLabel[u.role]||esc(u.role))+(u.personId?" · "+esc(person(u.personId).name):"")+'</span></div>'+
 '<div class="row">'+
 '<select data-acct-person="'+esc(uid)+'" aria-label="指定人員">'+
-'<option value="">— 指定人員 —</option>'+
+ '<option value="">— 指定人員 —</option>'+
+'<optgroup label="正式人員">'+
 state.staff.map(function(p){
 return '<option value="'+p.id+'"'+(u.personId===p.id?" selected":"")+'>'+
 p.id+'號 '+esc(p.name)+'</option>';
-}).join("")+'</select>'+
+}).join("")+'</optgroup>'+
+'<optgroup label="替代役（只能看班表）">'+
+YINAN_STAFF.map(function(p){
+return '<option value="'+p.id+'"'+(u.personId===p.id?" selected":"")+'>'+
+p.id+'號 '+esc(p.name)+'</option>';
+}).join("")+'</optgroup></select>'+
 '<select data-acct-role="'+esc(uid)+'" aria-label="權限">'+
 '<option value="pending"'+(u.role==="pending"?" selected":"")+'>待指定（不能用）</option>'+
 '<option value="colleague"'+(u.role==="colleague"?" selected":"")+'>同仁</option>'+
-'<option value="leader"'+(u.role==="leader"?" selected":"")+'>分隊長</option>'+
+ '<option value="leader"'+(u.role==="leader"?" selected":"")+'>分隊長</option>'+
+'<option value="yinan"'+(u.role==="yinan"?" selected":"")+'>替代役（只能看班表）</option>'+
 '</select>'+
 '<button type="button" class="ghost-btn" data-acct-save="'+esc(uid)+'">儲存</button>'+
 '</div></div>';
@@ -1463,6 +1584,9 @@ var roleSel=document.querySelector('[data-acct-role="'+uid+'"]');
 var pid=personSel.value?Number(personSel.value):null;
 var role=roleSel.value;
 if(role!=="pending"&&!pid){ toast("請先指定人員"); return;}
+/* 81-84一律替代役權限（只能看班表）；替代役權限也只能指定81-84 */
+if(pid&&isYinanId(pid)&&role!=="pending") role="yinan";
+if(role==="yinan"&&!isYinanId(pid)){ toast("替代役權限請指定 81~84 號人員"); return;}
 if(uid===state.auth.uid&&role!=="leader"){
 openConfirm("注意","你把自己改成非分隊長後，就不能再管理帳號了。確定嗎？","確定",
 function(){ saveAccount(uid,pid,role);});
