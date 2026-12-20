@@ -402,20 +402,22 @@ state.auth=null; state.profile=null; state.swaps=null; state.users=null; state.m
 saveAuth(); stopPoll(); render();
 }
 
-/* ===== Realtime Database（REST，帶登入 token） ===== */
+/* ===== Realtime Database（REST，帶登入 token） =====
+登入 token 必須放在網址 ?auth= 參數。RTDB 不接受把 Firebase
+登入 token 放在 Authorization: Bearer 標頭（那是給 Google OAuth2
+用的），用標頭送會直接回 401，就算資料庫規則是公開的也一樣。 */
 function fbFetch(path,opts,retried){
-opts=opts||{};
-opts.headers=Object.assign({},opts.headers||{},
-state.auth&&state.auth.idToken?{Authorization:"Bearer "+state.auth.idToken}:{});
-var url=FB+"/"+path+".json";
+opts=Object.assign({},opts||{});
+var url=FB+"/"+path+".json"+
+(state.auth&&state.auth.idToken?"?auth="+encodeURIComponent(state.auth.idToken):"");
 return fetchWithTimeout(url,opts).then(function(r){
-if(r.status===401 &&!retried && state.auth){
+if((r.status===401||r.status===403) &&!retried && state.auth && state.auth.refreshToken){
 return refreshToken().then(function(){ return fbFetch(path,opts,true);});
 }
 if(!r.ok){
 return r.text().then(function(){
 throw new Error(r.status===401||r.status===403
-? "權限不足：資料庫規則尚未開放登入者存取，請分隊長檢查 Firebase 設定。"
+? "權限不足（"+r.status+"）：請分隊長到 Firebase → Realtime Database → 規則，確認已發布並開放登入者讀寫（auth != null），發布後回來按「重新載入」。"
 : "連線失敗（"+r.status+"），請確認網路後再試。");
 });
 }
