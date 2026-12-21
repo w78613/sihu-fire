@@ -894,7 +894,7 @@ colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
 ------------------------------------------------------------ */
 
 var LEAVE_TYPES = ["休假","換休","事假","公假","公假A","公假B","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","外宿","停休A","停休B","請休","月補","身心調適假"];
-var FILL_TYPES = ["休假","換休","月補","身心調適假"];
+var FILL_TYPES = ["休假","換休","月補","身心調適假","喪假","公假"];
 var FALLBACK_STAFF = ["王柏森","吳科興","王振川","蔡銘汶","呂武陵","曾志仁","賴長璟","蔡駿騰","王秉瑋","吳豐樹","許家瑋","陳健雄","梁益瑞","林武賢","蔡瑋庭"];
 var YINAN_STAFF = [{id:81,name:"林永森"},{id:82,name:"吳鎧澤"},{id:83,name:"池玟霆"},{id:84,name:"姚祐靖"}];
 /* 115年12月替代役預定表（與班表APP相同，83號12/1-12/6尚未到隊為空白） */
@@ -1154,7 +1154,7 @@ personnel: [{id,name,kind:"formal"|"yinan",anchor,training}]
 monthObj: {rocYear,month,cells:{"日:番號":值},notes:{日:備註},calc:{日:預扣}}
 cells 含正式1-15、16支援位置、替代役81-84 */
 var SCHED_LEAVE_TYPES = ["休假","換休","事假","公假","公假A","公假B","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","身心調適假","外宿","停休A","停休B","請休","月補"];
-var SCHED_PICKER_LEAVE_TYPES = ["休假","換休","事假","公假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","身心調適假","外宿","月補"];
+var SCHED_PICKER_LEAVE_TYPES = ["休假","換休","事假","公假","喪假","病假","婚假","陪產假","產假","家庭照顧假","產前假","生理假","身心調適假","外宿","月補"];
 var SCHED_DEFAULT_ANCHORS = {1:"2026-01-30",2:"2026-01-31",3:"2026-02-02",4:"2026-01-31",5:"2026-01-31",6:"2026-01-31",7:"2026-01-31",8:"2026-01-31",9:"2026-02-02",10:"2026-02-02",11:"2026-02-02",12:"2026-01-31",13:"2026-02-02",14:"2026-02-02",15:"2026-02-02"};
 /* 勤務模組1-8：08-22值班欄槽位（14時段）與模組內出現的役男槽位，
    替代役值班時數平衡用（與班表APP templates.ts 相同） */
@@ -2510,7 +2510,7 @@ function legendHtml(){
 return '<div class="legend">'+
 '<span class="tag tag-boss">主管</span><span class="tag tag-shift">1~4號班</span>'+
 '<span class="tag tag-work">上班</span><span class="tag tag-rest">輪休</span>'+
-'<span class="tag tag-leave">休假／換休／月補／身心調適假</span>'+
+'<span class="tag tag-leave">休假／換休／月補／身心調適假／喪假／公假</span>'+
 '<span class="tag tag-support">支援外單位</span></div>';
 }
 
@@ -2748,7 +2748,7 @@ return '<button type="button" data-fill-person="'+p.id+'" aria-pressed="'+(pid==
 esc(p.name)+'</button>';
 }).join("")+'</div><div style="height:12px"></div>';
 }else{
-html+='<p class="hint">填假預設開啟下個月。點日期選假別（休假／換休／月補／身心調適假）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
+html+='<p class="hint">填假預設開啟下個月。點日期選假別（休假／換休／月補／身心調適假／喪假／公假）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
 }
 html+=calendarHtml(function(d,wd,isToday){
 var v=entry.cells[d+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,d);
