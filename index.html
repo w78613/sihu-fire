@@ -883,8 +883,11 @@ duty_system/YYYY_MM/content/[日]/note 當天備註
 duty_system/YYYY_MM/settings/dayDeducts 每日預扣 {日:人數}
 colleague/swapRequests/{id} 調假申請 {date,monthKey,day,fromId,fromName,fromCell,
 toId,toName,toCell,fromUid,status:pending/approved/rejected,
-createdAt,decidedBy,decidedAt,seenByFrom}
-分隊長核准時對換 duty_system 兩人格子並更新 status
+createdAt,decidedBy,decidedAt,seenByFrom,
+returnDate,returnMonthKey,returnDay,returnFromCell,returnToCell（還假日期，選填；
+沒填就沒有這組欄位，表示還假日期未定）}
+分隊長核准時對換 duty_system 兩人格子並更新 status；有填還假日期時，
+調假與還假兩天在同一次多路徑 PATCH 一起對換
 colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
 排班分頁（分隊長）：duty_system/YYYY_MM/content/[日]/s15=16號支援位置
 （支援隊員填1、支援幹部填主管）、備註 note、預扣 settings/dayDeducts；
@@ -920,7 +923,7 @@ swaps: null,
 users: null, /* leader 用 */
 loading: false, error: "",
 fillPersonId: null, /* leader 幫別人填假 */
-swapDate: "", swapToId: null,
+swapDate: "", swapReturnDate: "", swapToId: null,
 busy: false,
 scheduleView: "team", /* 班表：team 全隊 / person 個人整月 */
 viewPersonId: null, /* 個人班表目前選的人（番號，含替代役81-84） */
@@ -2379,9 +2382,11 @@ html+='<div class="banner banner-info">有 '+pendingAccounts()+' 個新帳號待
 }
 unseenResults().forEach(function(r){
 var p=String(r.date).split("-").map(Number);
+var rp=r.returnDate?String(r.returnDate).split("-").map(Number):null;
 html+='<div class="banner '+(r.status==="approved"?"banner-ok":"banner-err")+'">'+
-(r.status==="approved"?"✅":"❌")+' 你申請的 '+p[1]+'月'+p[2]+'日與 '+esc(r.toName)+
-' 對換調假，'+(r.status==="approved"?"已核准，班表已對換。":"未核准。")+
+(r.status==="approved"?"✅":"❌")+' 你申請的 '+p[1]+'月'+p[2]+'日調假'+
+(rp?"、"+rp[1]+"月"+rp[2]+"日還假":"")+'與 '+esc(r.toName)+
+' 對換，'+(r.status==="approved"?"已核准，班表已對換。":"未核准。")+
 '<button type="button" class="ghost-btn" data-seen="'+esc(r._id)+'">知道了</button></div>';
 });
 html+='<nav class="tabs" role="tablist" aria-label="功能">'+
@@ -2835,9 +2840,13 @@ var t=todayParts();
 if(!state.swapDate) state.swapDate=isoOf(t.y,t.m,t.d);
 var others=state.staff.filter(function(p){ return p.id!==myId();});
 var html='<section class="card"><h2>'+(isLeader()?"申請調假（自己）":"申請調假")+'</h2>'+
-'<p class="hint">選日期和要對換的同仁，送出後由分隊長核准，核准才會對換當天勤休。</p>'+
+'<p class="hint">選調假日期和要對換的同仁，送出後由分隊長核准，核准才會對換勤休。還假日期如果已經決定就一起填，核准時兩天一起對換。</p>'+
 '<label class="f" for="swapDate">調假日期</label>'+
 '<input type="date" id="swapDate" value="'+esc(state.swapDate)+'">'+
+'<label class="f" for="swapReturnDate">還假日期（選填）</label>'+
+'<input type="date" id="swapReturnDate" value="'+esc(state.swapReturnDate||"")+'">'+
+'<button type="button" class="link-btn" id="swapReturnClear">清除還假日期</button>'+
+'<p class="hint">還沒預計什麼時候要還假，可以不填；之後決定了，再申請一次對換即可。</p>'+
 '<label class="f">跟誰對換</label><div class="chips">'+
 others.map(function(p){
 return '<button type="button" data-swap-to="'+p.id+'" aria-pressed="'+
@@ -2869,42 +2878,27 @@ var label={pending:"待核准",approved:"已核准",rejected:"未核准"};
 var who=(r.fromId===myId()&&!isLeader())?"你 ⇄ "+esc(r.toName)
 :(r.toId===myId()&&!isLeader())?esc(r.fromName)+" 想跟你對換"
 :esc(r.fromName)+" ⇄ "+esc(r.toName);
-return '<div class="req"><div class="r1"><b>'+p[1]+'月'+p[2]+'日（週'+wd+'）</b>'+
+var ret='<div class="r2">還假日期：未定</div>';
+if(r.returnDate){
+var rp=String(r.returnDate).split("-").map(Number);
+var rwd=WD[weekday(rp[0],rp[1],rp[2])];
+ret='<div class="r2">還假：'+rp[1]+'月'+rp[2]+'日（週'+rwd+'）'+
+esc(r.fromName)+'「'+esc(cellLabel(r.returnFromCell||""))+'」⇄ '+
+esc(r.toName)+'「'+esc(cellLabel(r.returnToCell||""))+'」'+
+(r.status==="approved"?"（已一併對換）":"")+'</div>';
+}
+return '<div class="req"><div class="r1"><b>調假 '+p[1]+'月'+p[2]+'日（週'+wd+'）</b>'+
 '<span class="badge badge-'+esc(r.status||"pending")+'">'+(label[r.status]||esc(r.status))+'</span></div>'+
 '<div class="r2">'+who+'：'+esc(r.fromName)+'「'+esc(cellLabel(r.fromCell||""))+
-'」⇄ '+esc(r.toName)+'「'+esc(cellLabel(r.toCell||""))+'」</div>'+
+'」⇄ '+esc(r.toName)+'「'+esc(cellLabel(r.toCell||""))+'」</div>'+ret+
 (withActions
-? '<div class="acts"><button type="button" class="btn-approve" data-approve="'+esc(r._id)+'">核准並對換</button>'+
+? '<div class="acts"><button type="button" class="btn-approve" data-approve="'+esc(r._id)+'">'+
+(r.returnDate?"核准並對換兩天":"核准並對換")+'</button>'+
 '<button type="button" class="btn-reject" data-reject="'+esc(r._id)+'">退回</button></div>'
 : "")+'</div>';
 }
-function renderSwapPreview(){
-var box=document.getElementById("swapPreview"),btn=document.getElementById("swapSubmit");
-if(!box||!btn) return;
-btn.disabled=true;
-if(!state.swapToId||!state.swapDate){ box.innerHTML=""; return;}
-var p=state.swapDate.split("-").map(Number);
-var entry=state.months[monthKey(p[0],p[1])];
-if(!entry){
-box.innerHTML='<div class="loading">載入該月班表…</div>';
-loadMonth(p[0],p[1]).then(renderSwapPreview).catch(function(){
-box.innerHTML='<div class="banner banner-err" style="margin-top:14px">連不上雲端，請確認網路。</div>';
-});
-return;
-}
-if(!entry.published){
-box.innerHTML='<div class="banner banner-info" style="margin-top:14px">'+
-(p[0]-1911)+'年'+p[1]+'月班表尚未發布，發布後才能申請調假。</div>';
-return;
-}
-var mine=entry.cells[p[2]+":"+myId()]||"";
-var theirs=entry.cells[p[2]+":"+state.swapToId]||"";
-if(cellLabel(mine)===cellLabel(theirs)){
-box.innerHTML='<div class="banner banner-info" style="margin-top:14px">這天你們都是「'+
-esc(cellLabel(mine))+'」，不用對換。</div>';
-return;
-}
-box.innerHTML='<div class="preview">'+
+function swapPreviewGrid(mine,theirs){
+return '<div class="preview">'+
 '<div class="who"><b>'+esc(person(myId()).name)+'（你）</b>'+
 '<div class="now">'+tagHtml(mine)+'</div>'+
 '<div class="after">核准後 → '+esc(cellLabel(theirs))+'</div></div>'+
@@ -2912,12 +2906,78 @@ box.innerHTML='<div class="preview">'+
 '<div class="who"><b>'+esc(person(state.swapToId).name)+'</b>'+
 '<div class="now">'+tagHtml(theirs)+'</div>'+
 '<div class="after">核准後 → '+esc(cellLabel(mine))+'</div></div></div>';
+}
+function swapDayTitle(label,p){
+return '<p class="hint" style="margin-top:14px"><b>'+label+' '+p[1]+'月'+p[2]+
+'日（週'+WD[weekday(p[0],p[1],p[2])]+'）</b></p>';
+}
+function renderSwapPreview(){
+var box=document.getElementById("swapPreview"),btn=document.getElementById("swapSubmit");
+if(!box||!btn) return;
+btn.disabled=true;
+if(!state.swapToId||!state.swapDate){ box.innerHTML=""; return;}
+if(state.swapReturnDate&&state.swapReturnDate===state.swapDate){
+box.innerHTML='<div class="banner banner-info" style="margin-top:14px">'+
+'還假日期不能跟調假日期同一天，請改還假日期，或清除還假日期。</div>';
+return;
+}
+var p=state.swapDate.split("-").map(Number);
+var rp=state.swapReturnDate?state.swapReturnDate.split("-").map(Number):null;
+var entry=state.months[monthKey(p[0],p[1])];
+var rEntry=rp?state.months[monthKey(rp[0],rp[1])]:null;
+if(!entry||(rp&&!rEntry)){
+box.innerHTML='<div class="loading">載入班表…</div>';
+var loads=[];
+if(!entry) loads.push(loadMonth(p[0],p[1]));
+if(rp&&!rEntry) loads.push(loadMonth(rp[0],rp[1]));
+Promise.all(loads).then(renderSwapPreview).catch(function(){
+box.innerHTML='<div class="banner banner-err" style="margin-top:14px">連不上雲端，請確認網路。</div>';
+});
+return;
+}
+if(!entry.published){
+box.innerHTML='<div class="banner banner-info" style="margin-top:14px">'+
+'調假日期的'+(p[0]-1911)+'年'+p[1]+'月班表尚未發布，發布後才能申請調假。</div>';
+return;
+}
+if(rp&&!rEntry.published){
+box.innerHTML='<div class="banner banner-info" style="margin-top:14px">'+
+'還假日期的'+(rp[0]-1911)+'年'+rp[1]+'月班表尚未發布，請改還假日期，'+
+'或先清除還假日期，發布後再申請對換。</div>';
+return;
+}
+var mine=entry.cells[p[2]+":"+myId()]||"";
+var theirs=entry.cells[p[2]+":"+state.swapToId]||"";
+if(cellLabel(mine)===cellLabel(theirs)){
+box.innerHTML='<div class="banner banner-info" style="margin-top:14px">調假日期這天你們都是「'+
+esc(cellLabel(mine))+'」，不用對換。</div>';
+return;
+}
+var html=swapDayTitle("調假",p)+swapPreviewGrid(mine,theirs);
+if(rp){
+var rMine=rEntry.cells[rp[2]+":"+myId()]||"";
+var rTheirs=rEntry.cells[rp[2]+":"+state.swapToId]||"";
+if(cellLabel(rMine)===cellLabel(rTheirs)){
+box.innerHTML='<div class="banner banner-info" style="margin-top:14px">還假日期這天你們都是「'+
+esc(cellLabel(rMine))+'」，不用對換，請改還假日期，或清除還假日期。</div>';
+return;
+}
+html+=swapDayTitle("還假",rp)+swapPreviewGrid(rMine,rTheirs);
+}
+box.innerHTML=html;
 btn.disabled=state.busy;
 }
 function bindSwap(){
 var dateInput=document.getElementById("swapDate");
 dateInput.addEventListener("change",function(){
 state.swapDate=dateInput.value; renderSwapPreview();
+});
+var returnInput=document.getElementById("swapReturnDate");
+returnInput.addEventListener("change",function(){
+state.swapReturnDate=returnInput.value; renderSwapPreview();
+});
+document.getElementById("swapReturnClear").addEventListener("click",function(){
+state.swapReturnDate=""; returnInput.value=""; renderSwapPreview();
 });
 document.querySelectorAll("[data-swap-to]").forEach(function(b){
 b.addEventListener("click",function(){
@@ -2939,23 +2999,46 @@ renderSwapPreview();
 }
 function submitSwap(){
 if(state.busy||isYinan()||!state.swapToId||!state.swapDate) return;
+if(state.swapReturnDate&&state.swapReturnDate===state.swapDate){
+toast("還假日期不能跟調假日期同一天"); return;
+}
 state.busy=true; renderSwapPreview();
 var p=state.swapDate.split("-").map(Number);
-loadMonth(p[0],p[1],true).then(function(entry){
-if(!entry.published) throw new Error("該月班表尚未發布");
+var rp=state.swapReturnDate?state.swapReturnDate.split("-").map(Number):null;
+var hadReturn=!!rp;
+Promise.all([
+loadMonth(p[0],p[1],true),
+rp?loadMonth(rp[0],rp[1],true):Promise.resolve(null)
+]).then(function(entries){
+var entry=entries[0],rEntry=entries[1];
+if(!entry.published) throw new Error("調假日期該月班表尚未發布");
 var mine=entry.cells[p[2]+":"+myId()]||"";
 var theirs=entry.cells[p[2]+":"+state.swapToId]||"";
-if(cellLabel(mine)===cellLabel(theirs)) throw new Error("這天你們勤休相同，不用對換");
-return fbPost("colleague/swapRequests",{
+if(cellLabel(mine)===cellLabel(theirs)) throw new Error("調假日期這天你們勤休相同，不用對換");
+var req={
 date:state.swapDate,monthKey:monthKey(p[0],p[1]),day:p[2],
 fromId:myId(),fromName:person(myId()).name,fromCell:mine,fromUid:state.auth.uid,
 toId:state.swapToId,toName:person(state.swapToId).name,toCell:theirs,
 status:"pending",seenByFrom:false,createdAt:new Date().toISOString()
-});
+};
+if(rp){
+if(!rEntry.published) throw new Error("還假日期該月班表尚未發布，請先清除還假日期");
+var rMine=rEntry.cells[rp[2]+":"+myId()]||"";
+var rTheirs=rEntry.cells[rp[2]+":"+state.swapToId]||"";
+if(cellLabel(rMine)===cellLabel(rTheirs)) throw new Error("還假日期這天你們勤休相同，不用對換");
+req.returnDate=state.swapReturnDate;
+req.returnMonthKey=monthKey(rp[0],rp[1]);
+req.returnDay=rp[2];
+req.returnFromCell=rMine;
+req.returnToCell=rTheirs;
+}
+return fbPost("colleague/swapRequests",req);
 }).then(function(){ return loadSwaps();})
 .then(function(){
-state.busy=false; render();
-toast(isLeader()?"申請已送出，請在下方待核准區核准":"申請已送出，等待分隊長核准");
+state.busy=false; state.swapReturnDate=""; state.swapToId=null; render();
+toast(isLeader()
+?(hadReturn?"申請已送出，請在下方待核准區核准（調假與還假兩天一起對換）":"申請已送出，請在下方待核准區核准")
+:(hadReturn?"申請已送出，核准後調假與還假兩天一起對換":"申請已送出，等待分隊長核准"));
 }).catch(function(err){
 state.busy=false; render();
 toast(err.message||"送出失敗，請再試一次");
@@ -2969,28 +3052,47 @@ state.busy=true;
 var p=String(r.date).split("-").map(Number);
 var key=r.monthKey||monthKey(p[0],p[1]);
 var day=r.day||p[2];
+var rp=r.returnDate?String(r.returnDate).split("-").map(Number):null;
+var rKey=rp?(r.returnMonthKey||monthKey(rp[0],rp[1])):null;
+var rDay=rp?(r.returnDay||rp[2]):null;
 var work=approve
-? loadMonth(p[0],p[1],true).then(function(entry){
-var fromNow=entry.cells[day+":"+r.fromId]||"";
-var toNow=entry.cells[day+":"+r.toId]||"";
-/* 以目前格子對換，避免申請後班表已變動造成錯誤 */
-return fbPatch("duty_system/"+key+"/content/"+day,{
-["s"+(r.fromId-1)]:toNow,["s"+(r.toId-1)]:fromNow
-});
+? Promise.all([
+loadMonth(p[0],p[1],true),
+rp?loadMonth(rp[0],rp[1],true):Promise.resolve(null)
+]).then(function(entries){
+var entry=entries[0],rEntry=entries[1];
+if(!entry.published) throw new Error("調假日期該月班表尚未發布，無法核准");
+if(rp&&!rEntry.published) throw new Error("還假日期該月班表尚未發布，無法核准，請先退回申請");
+/* 以目前格子對換，避免申請後班表已變動造成錯誤；
+調假、還假與申請狀態用同一次多路徑 PATCH 一起寫入，不會只換一半 */
+var updates={};
+updates["duty_system/"+key+"/content/"+day+"/s"+(r.fromId-1)]=entry.cells[day+":"+r.toId]||"";
+updates["duty_system/"+key+"/content/"+day+"/s"+(r.toId-1)]=entry.cells[day+":"+r.fromId]||"";
+if(rp){
+updates["duty_system/"+rKey+"/content/"+rDay+"/s"+(r.fromId-1)]=rEntry.cells[rDay+":"+r.toId]||"";
+updates["duty_system/"+rKey+"/content/"+rDay+"/s"+(r.toId-1)]=rEntry.cells[rDay+":"+r.fromId]||"";
+}
+updates["colleague/swapRequests/"+id+"/status"]="approved";
+updates["colleague/swapRequests/"+id+"/decidedBy"]=person(myId()).name;
+updates["colleague/swapRequests/"+id+"/decidedAt"]=new Date().toISOString();
+updates["colleague/swapRequests/"+id+"/seenByFrom"]=r.fromUid===state.auth.uid;
+return fbPatch("",updates);
 })
-: Promise.resolve();
-work.then(function(){
-return fbPatch("colleague/swapRequests/"+id,{
-status:approve?"approved":"rejected",
+: fbPatch("colleague/swapRequests/"+id,{
+status:"rejected",
 decidedBy:person(myId()).name,
 decidedAt:new Date().toISOString(),
 seenByFrom:r.fromUid===state.auth.uid
 });
-}).then(function(){
-return Promise.all([loadSwaps(),loadMonth(p[0],p[1],true)]);
+work.then(function(){
+var reloads=[loadSwaps(),loadMonth(p[0],p[1],true)];
+if(rp) reloads.push(loadMonth(rp[0],rp[1],true));
+return Promise.all(reloads);
 }).then(function(){
 state.busy=false; render();
-toast(approve?"已核准，兩人當天勤休已對換":"已退回申請");
+toast(approve
+?(rp?"已核准，調假與還假兩天勤休已對換":"已核准，兩人當天勤休已對換")
+:"已退回申請");
 }).catch(function(err){
 state.busy=false; render();
 toast(err.message||"處理失敗，請再試一次");
@@ -4239,6 +4341,126 @@ return {filename:monthData.rocYear+pad2(monthData.month)+pad2(day)+
 "勤務表.xlsx",blob:blob};
 });
 }
+/* 消防署 CSV：依消防局系統下載的 20261221.csv 格式（Big5、20列×28欄） */
+var big5Map=null;
+function encodeBig5(text){
+if(!big5Map){
+big5Map=new Map();
+var dec=new TextDecoder("big5");
+for(var lead=0x81;lead<=0xFE;lead++){
+for(var trail=0x40;trail<=0xFE;trail++){
+if(trail===0x7F) continue;
+var ch=dec.decode(new Uint8Array([lead,trail]));
+if(ch.length===1&&ch!=="\uFFFD"&&!big5Map.has(ch))
+big5Map.set(ch,[lead,trail]);
+}
+}
+}
+var out=[];
+for(var i=0;i<text.length;i++){
+var code=text.charCodeAt(i);
+if(code<128){ out.push(code); continue; }
+var bytes=big5Map.get(text[i]);
+if(bytes){ out.push(bytes[0],bytes[1]); }else{ out.push(0x3F); }
+}
+return new Uint8Array(out);
+}
+function csvPersonIds(value){
+var ids=[],seen={};
+String(value==null?"":value).split(/[、,，\s]+/).forEach(function(part){
+var m=part.match(/\d+/);
+if(!m) return;
+var id=pad2(Number(m[0]));
+if(!seen[id]){ seen[id]=true; ids.push(id); }
+});
+return ids;
+}
+function buildFireAgencyCsvFile(monthData,day,prepared,overrides){
+overrides=overrides||{};
+var grid=[];
+for(var r=0;r<20;r++){
+var row=[]; for(var col=0;col<28;col++) row.push(""); grid.push(row);
+}
+grid[1][9]="四湖分隊勤務分配表";
+grid[1][18]="勤務日期:"+monthData.rocYear+"/"+monthData.month+"/"+day;
+grid[1][23]="主管:";
+grid[2][1]="勤務類別"; grid[2][2]="勤務名稱"; grid[2][3]="在隊人力";
+var categories=[
+["值班","值班"],["消防安全檢查","消防查察"],["水源調查","水源檢查"],
+["備勤-備勤","週保養或訓練"],["備勤-其他","其他勤務"],
+["備勤-救護","救護班"],["備勤-備勤","備勤"],["休息","休息時間"]];
+categories.forEach(function(cat,i){
+grid[3+i][1]=cat[0]; grid[3+i][2]=cat[1]; grid[3+i][3]="N";
+});
+function cell(key,fallback){
+return overrides[key]!=null?overrides[key]:fallback;
+}
+prepared.generated.rows.forEach(function(row,ri){
+var col=4+ri;
+grid[2][col]=row.time;
+grid[3][col]=csvPersonIds(cell(ri+":duty",row.duty)).join(",");
+grid[4][col]=csvPersonIds(cell(ri+":fire",row.fire.join("、"))).join(",");
+grid[5][col]=csvPersonIds(cell(ri+":water",row.water.join("、"))).join(",");
+grid[6][col]=csvPersonIds(cell(ri+":training",row.training.join("、"))).join(",");
+grid[7][col]=csvPersonIds(cell(ri+":other",row.other.join("、"))).join(",");
+var standby=row.standby.map(function(v,ci){
+return csvPersonIds(cell(ri+":standby"+ci,v))[0]||"";
+});
+grid[8][col]=standby.slice(0,2).filter(Boolean).join(",");
+grid[9][col]=standby.slice(2).filter(Boolean)
+.sort(function(a,b){return Number(a)-Number(b);}).join(",");
+grid[10][col]=csvPersonIds(
+cell(ri+":rest0",row.rest[0])+"、"+cell(ri+":rest1",row.rest[1])).join(",");
+});
+var leaveGroups={rest:[],out:[],comp:[],other:[],official:[],vacation:[]};
+prepared.comp.restList.forEach(function(l){ leaveGroups.rest.push(l.personId); });
+prepared.comp.leaveList.forEach(function(l){
+var base=BAN.cellBase(l.value);
+if(base==="外宿") leaveGroups.out.push(l.personId);
+else if(base==="換休"||base==="月補") leaveGroups.comp.push(l.personId);
+else if(base==="公假"||base==="公假A"||base==="公假B")
+leaveGroups.official.push(l.personId);
+else if(base==="休假") leaveGroups.vacation.push(l.personId);
+else leaveGroups.other.push(l.personId);
+});
+(prepared.comp.supportOut||[]).forEach(function(pid){
+leaveGroups.official.push(pid);
+});
+function leaveText(ids){
+return ids.slice().sort(function(a,b){return a-b;})
+.map(function(id){return pad2(id);}).join(",");
+}
+grid[11][1]="單位人員請休假表";
+grid[11][4]="輪休"; grid[11][6]=leaveText(leaveGroups.rest);
+grid[11][12]="外宿"; grid[11][14]=leaveText(leaveGroups.out);
+grid[11][20]="補休"; grid[11][22]=leaveText(leaveGroups.comp);
+grid[12][4]="其他假別"; grid[12][6]=leaveText(leaveGroups.other);
+grid[12][12]="公差假"; grid[12][14]=leaveText(leaveGroups.official);
+grid[12][20]="休假"; grid[12][22]=leaveText(leaveGroups.vacation);
+grid[13][1]="出動梯次";
+grid[14][1]="附記";
+grid[15][1]="單位人員設定番號";
+var roster=prepared.personnel.filter(function(p){return p.id!==16;})
+.slice().sort(function(a,b){return a.id-b.id;});
+var rosterPos=[[1,2,3],[5,6,7],[9,10,11],[13,14,16],[18,19,21],[23,24,26]];
+roster.forEach(function(p,i){
+var rr=16+Math.floor(i/6),pos=rosterPos[i%6];
+while(grid.length<=rr){
+var extra=[]; for(var c2=0;c2<28;c2++) extra.push(""); grid.push(extra);
+}
+grid[rr][pos[0]]=pad2(p.id);
+grid[rr][pos[1]]=p.title||"";
+grid[rr][pos[2]]=p.name||"";
+});
+var text=grid.map(function(row){
+return row.map(function(v){
+v=String(v==null?"":v);
+return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+}).join(",");
+}).join("\n");
+return {filename:(monthData.rocYear+1911)+pad2(monthData.month)+pad2(day)+
+".csv",blob:new Blob([encodeBig5(text)],{type:"text/csv"})};
+}
 function exportMonthExcel(c,entry){
 var personnel=banPersonnel();
 var monthData=banMonthData(c,entry);
@@ -4369,10 +4591,10 @@ var html='<section class="batch-panel no-print" id="batch-export-panel">'+
 '<button type="button" class="batch-head" id="batchToggle" aria-expanded="'+
 state.batchOpen+'" '+(state.batchBusy?"disabled":"")+'>'+
 '<span aria-hidden="true">'+(state.batchOpen?"▾":"▸")+'</span>'+
-'<span>批次匯出 Excel（多天勤務表）</span><span>'+
+'<span>批次匯出（消防局 Excel＋消防署 CSV）</span><span>'+
 (state.batchOpen?"收起 ▲":"展開 ▼")+'</span></button>';
 if(state.batchOpen){
-html+='<div class="batch-body"><p class="hint">選起始～結束日期，按「批次匯出 ZIP」一次下載，每一天一份 Excel（檔名如1151223勤務表.xlsx），解壓縮後可多筆匯入消防局系統。</p>'+
+html+='<div class="batch-body"><p class="hint">選起始～結束日期，按「批次匯出 ZIP」一次下載，每一天一份消防局 Excel（1151223勤務表.xlsx）加一份消防署 CSV（20261223.csv），解壓縮後分別匯入兩個系統，不必再從消防局系統下載轉檔。</p>'+
 '<div class="chief-actions">'+
 '<label class="form-field">起始日期<input type="date" id="batchStart" value="'+
 esc(state.batchStart)+'" '+(state.batchBusy?"disabled":"")+'></label>'+
@@ -4388,10 +4610,10 @@ else{
 html+='<p>將匯出 <b>'+info.valid.length+'</b> 天'+
 (info.skipped?'，跳過 <b>'+info.skipped+'</b> 天（無預定表）':"")+
 (info.unloaded?'，另有 '+info.unloaded+' 天月份載入中':"")+
-'，每一天一份 Excel 打包成 ZIP。</p><ul class="batch-list" aria-label="批次匯出日期清單">'+
+'，每一天 Excel＋CSV 共兩份打包成 ZIP。</p><ul class="batch-list" aria-label="批次匯出日期清單">'+
 info.rows.map(function(r){
 return '<li class="'+(r.hasMonth?"":"skip")+'">'+esc(rocDateLabel(r.iso))+
-(r.hasMonth?' · '+rocCompact(r.iso)+'勤務表.xlsx':
+(r.hasMonth?' · '+rocCompact(r.iso)+'勤務表.xlsx＋'+r.iso.replace(/-/g,"")+'.csv':
 r.loaded?' · ⚠ 還沒有'+(r.y-1911)+'年'+r.m+'月預定表，跳過':' · 載入月份中…')+
 '</li>';
 }).join("")+'</ul>';
@@ -4402,7 +4624,7 @@ html+='</div>';
 }
 return html+'</section>';
 }
-function dutyExportForDate(iso){
+function dutyFilesForDate(iso){
 var p=iso.split("-").map(Number);
 var entry=state.months[monthKey(p[0],p[1])];
 if(!entry||!entry.published)
@@ -4415,30 +4637,37 @@ var notes=Object.assign({},opts.notes,{
 fire:prepared.fireNoteValue,water:prepared.waterNoteValue,
 appendix:prepared.appendixValue,other:prepared.otherValues,
 remark:prepared.remarkValue});
-return buildDutyExportFile(monthData,p[2],prepared,notes,opts.overrides);
+return buildDutyExportFile(monthData,p[2],prepared,notes,opts.overrides)
+.then(function(file){
+return [file,buildFireAgencyCsvFile(monthData,p[2],prepared,opts.overrides)];
+});
 }
 function exportBatch(){
 if(state.batchBusy) return;
 state.batchBusy=true; state.batchMessage=""; render();
 ensureBatchMonths().then(function(info){
 if(info.error||!info.valid.length) throw new Error(info.error||"沒有可匯出的日期。");
-var files={},failed=[],chain=Promise.resolve();
+var files={},failed=[],exportedDays=0,chain=Promise.resolve();
 info.valid.forEach(function(row,i){
 chain=chain.then(function(){
 state.batchProgress=(i+1)+"/"+info.valid.length+"（"+rocDateLabel(row.iso)+"）";
 render();
 return new Promise(function(resolve){setTimeout(resolve,0);});
 }).then(function(){
-return dutyExportForDate(row.iso);
-}).then(function(file){
+return dutyFilesForDate(row.iso);
+}).then(function(dayFiles){
+return Promise.all(dayFiles.map(function(file){
 return file.blob.arrayBuffer().then(function(buf){
 files[file.filename]=new Uint8Array(buf);
 });
+})).then(function(){ exportedDays++; });
 }).catch(function(err){
 failed.push(rocDateLabel(row.iso)+"："+(err.message||"產生失敗"));
 });
 });
-return chain.then(function(){return {info:info,files:files,failed:failed};});
+return chain.then(function(){
+return {info:info,files:files,failed:failed,days:exportedDays};
+});
 }).then(function(result){
 var exported=Object.keys(result.files).length;
 if(!exported) throw new Error("沒有成功產生任何檔案。"+result.failed.join("；"));
@@ -4447,8 +4676,8 @@ var zipName=state.batchStart===state.batchEnd?
 "勤務表"+rocCompact(state.batchStart)+".zip":
 "勤務表"+rocCompact(state.batchStart)+"-"+rocCompact(state.batchEnd)+".zip";
 downloadBlob(new Blob([zipBytes],{type:"application/zip"}),zipName);
-state.batchMessage="已打包 "+exported+" 份勤務表下載（"+zipName+
-"），解壓縮後每一天一份 Excel。"+
+state.batchMessage="已打包 "+result.days+" 天、共 "+exported+" 份檔案下載（"+zipName+
+"），解壓縮後每一天一份消防局 Excel 加一份消防署 CSV。"+
 (result.info.skipped?"跳過 "+result.info.skipped+" 天（無預定表）。":"")+
 (result.failed.length?"未產生："+result.failed.join("；")+"。":"");
 }).catch(function(err){
@@ -4538,8 +4767,9 @@ html+='<p class="chief-note">代號對照：'+esc(generated.mapping.map(function
 return m.code+"→"+(m.personId==null?"無":m.personId);
 }).join("、"))+'。點勤務表任一格可手動修改。</p>'+
 '<div class="chief-actions">'+
-'<button type="button" class="chief-primary" id="dutyExport">匯出 Excel</button>'+
-'<button type="button" class="ghost-btn" id="dutyBatchJump">批次匯出多天 Excel ↑</button>'+
+'<button type="button" class="chief-primary" id="dutyExport">匯出消防局 Excel</button>'+
+'<button type="button" class="chief-primary" id="dutyExportCsv">匯出消防署 CSV</button>'+
+'<button type="button" class="ghost-btn" id="dutyBatchJump">批次匯出多天（Excel＋CSV）↑</button>'+
 '<button type="button" class="ghost-btn" id="dutyPrint">列印預覽</button>'+
 '<button type="button" class="ghost-btn" id="monthExport">匯出預定表 Excel</button>'+
 (local.notice?'<span class="chief-note">'+esc(local.notice)+'</span>':"")+
@@ -4803,6 +5033,20 @@ remark:prepared.remarkValue});
 buildDutyExportFile(monthData,p[2],prepared,notes,local.overrides)
 .then(function(file){downloadBlob(file.blob,file.filename);})
 .catch(function(){local.notice="匯出失敗，請再試一次。";render();});
+});
+var dutyExportCsv=document.getElementById("dutyExportCsv");
+if(dutyExportCsv) dutyExportCsv.addEventListener("click",function(){
+var date=currentDutyDate(c),p=date.split("-").map(Number);
+try{
+var monthData=banMonthData(c,entry);
+var prepared=prepareDutyDay(date,monthData,p[2],local);
+var file=buildFireAgencyCsvFile(monthData,p[2],prepared,local.overrides);
+downloadBlob(file.blob,file.filename);
+local.notice="已匯出消防署 CSV（"+file.filename+"）";
+}catch(err){
+local.notice="匯出失敗，請再試一次。";
+}
+render();
 });
 var batchJump=document.getElementById("dutyBatchJump");
 if(batchJump) batchJump.addEventListener("click",function(){
@@ -5604,13 +5848,17 @@ calendarName:parsed.calendarName};
 });
 }
 /* Google日曆 .ics 沒有跨站讀取許可，瀏覽器直接抓會被擋；
-   改走代理抓取（代理伺服器去抓Google，再把內容回給頁面），
-   依序試主要代理、備用代理、代理JSON模式，最後才試直接抓取。
-   任一成功就匯入；全部失敗才提示手動匯入 .ics，既有資料不受影響。 */
+   改走代理抓取（代理伺服器去抓Google，再把內容回給頁面）。
+   2026-12-21 實測：原 cors.eu.org 回 429、allorigins 回 500/522 已失效，
+   改以 corsproxy.link、corsproxy.site 為主要代理（皆回完整 .ics 且允許跨站），
+   舊代理與直接抓取保留為備援。全部同時競速，任一成功就匯入，
+   不必等失效代理逐一逾時；全部失敗才提示手動匯入 .ics，既有資料不受影響。 */
 function calendarProxyUrls(){
 var bust=GOOGLE_ICS_URL+(GOOGLE_ICS_URL.indexOf("?")>=0?"&":"?")+"t="+Date.now();
 var enc=encodeURIComponent(bust);
 return [
+{url:"https://corsproxy.link/?url="+enc,json:false},
+{url:"https://corsproxy.site/?"+enc,json:false},
 {url:"https://cors.eu.org/"+bust,json:false},
 {url:"https://api.allorigins.win/raw?url="+enc,json:false},
 {url:"https://api.allorigins.win/get?url="+enc,json:true},
@@ -5632,11 +5880,12 @@ return contents;
 }
 function fetchGoogleCalendarText(){
 var attempts=calendarProxyUrls();
-function tryNext(idx){
-if(idx>=attempts.length)
-return Promise.reject(new Error("代理與直接抓取都失敗"));
-var attempt=attempts[idx];
-return fetchWithTimeout(attempt.url,{cache:"no-store"},15000)
+/* 同時競速所有代理：最快回傳有效日曆檔者勝出，
+   失效代理的錯誤或逾時不會擋住其他代理；全部失敗才 reject。 */
+return new Promise(function(resolve,reject){
+var settled=false,failed=0;
+attempts.forEach(function(attempt){
+fetchWithTimeout(attempt.url,{cache:"no-store"},20000)
 .then(function(r){
 if(!r.ok) throw new Error("HTTP "+r.status);
 return r.text();
@@ -5644,12 +5893,16 @@ return r.text();
 var ics=attempt.json?decodeCalendarProxyJson(text):text;
 if(!ics||ics.indexOf("BEGIN:VCALENDAR")<0)
 throw new Error("回傳內容不是日曆檔");
-return ics;
+if(!settled){settled=true;resolve(ics);}
 }).catch(function(){
-return tryNext(idx+1);
-});
+failed++;
+if(!settled&&failed>=attempts.length){
+settled=true;
+reject(new Error("代理與直接抓取都失敗"));
 }
-return tryNext(0);
+});
+});
+});
 }
 function syncGoogleCalendar(manual){
 if(state.calendarBusy) return Promise.resolve();
