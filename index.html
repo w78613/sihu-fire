@@ -258,6 +258,8 @@ button.pill.pill-yinan{border:1px dashed var(--yinan-ink)}
 .banner-alert{background:var(--boss);color:var(--boss-ink);font-weight:700}
 .banner-ok{background:var(--rest);color:var(--rest-ink)}
 .banner button{margin-left:10px;vertical-align:middle}
+.notify-steps{margin:8px 0 0;padding-left:24px;line-height:1.75}
+.notify-steps code{font-size:15px}
 .empty{text-align:center;color:var(--sub);padding:28px 12px;font-size:17px}
 .loading{text-align:center;color:var(--sub);padding:28px 12px}
 
@@ -946,7 +948,8 @@ calendarBusy: false, calendarNotice: "", calendarAutoTried: false,
 moduleId: 8, moduleDraft: null, moduleSelected: null, moduleBefore: null,
 moduleNotice: "", moduleConfirmRestore: false, moduleBusy: false,
 moduleOutHours: {"1":0,"2":0,"3":0,"4":0}, printPreview: false,
-pollTimer: null,
+pollTimer: null, lastPollAt: 0,
+swapAlertBootDone: false, audioCtx: null,
 restoring: false, restoreErr: "", profileErr: "", savedAuth: null
 };
 
@@ -1087,7 +1090,8 @@ state.dayRecords={}; state.maintenanceSettings=null; state.moduleSettings=null;
 state.calendarSync=null; state.relatedForm=null; state.waterDrafts={};
 state.maintenanceDraft=null; state.calendarNotice=""; state.calendarAutoTried=false;
 state.moduleDraft=null; state.moduleSelected=null; state.moduleBefore=null;
-state.printPreview=false;
+state.printPreview=false; state.swapAlertBootDone=false;
+document.title="四湖分隊班表";
 saveAuth(); stopPoll(); render();
 }
 
@@ -2094,7 +2098,128 @@ return entry;
 });
 }
 function loadSwaps(){
-return fbGet("colleague/swapRequests").then(function(d){ state.swaps=d||{}; return state.swaps;});
+return fbGet("colleague/swapRequests").then(function(d){
+state.swaps=d||{};
+checkSwapAlerts();
+return state.swaps;
+});
+}
+
+/* ===== 調假桌面提醒（分隊長） =====
+辦公室電腦開著此頁（縮小、切到其他分頁也可以）時，有人申請調假會跳
+桌面通知＋提示音，點通知直接開啟調假核准頁。電腦關機期間送出的申請，
+下次開機開啟此頁時會補跳提醒；瀏覽器沒開此頁時網頁無法自己跳通知，
+開機自動開啟的設定步驟寫在調假核准頁的「辦公室電腦提醒設定」。 */
+function alertPendingSwaps(){
+return pendingSwaps().filter(function(r){ return r.fromUid!==state.auth.uid;});
+}
+function swapAlertSeenKey(){ return "sihu-swap-alert-seen-"+(state.auth?state.auth.uid:"");}
+function swapAlertSeenLoad(){
+try{
+var v=JSON.parse(localStorage.getItem(swapAlertSeenKey())||"[]");
+var out={};
+if(Array.isArray(v)) v.forEach(function(id){ out[id]=1;});
+return out;
+}catch(e){ return {};}
+}
+function swapAlertSeenSave(pending){
+try{
+localStorage.setItem(swapAlertSeenKey(),
+JSON.stringify(pending.map(function(r){ return r._id;})));
+}catch(e){}
+}
+function describeSwap(r){
+var p=String(r.date||"").split("-").map(Number);
+var s=(r.fromName||"同仁")+" ⇄ "+(r.toName||"同仁")+"，"+p[1]+"月"+p[2]+"日調假";
+if(r.returnDate){
+var rp=String(r.returnDate).split("-").map(Number);
+s+="、"+rp[1]+"月"+rp[2]+"日還假";
+}
+return s;
+}
+function notifySwap(title,body,tag){
+if(!("Notification" in window)||Notification.permission!=="granted") return;
+try{
+var n=new Notification(title,{body:body,tag:tag,requireInteraction:true});
+n.onclick=function(){
+try{ window.focus();}catch(e){}
+goToTab("swap");
+n.close();
+};
+}catch(e){ /* 部分手機瀏覽器不支援直接建通知，頁面橫幅與提示音仍會提醒 */}
+}
+function beepSwapAlert(){
+try{
+var AC=window.AudioContext||window.webkitAudioContext;
+if(!AC) return;
+if(!state.audioCtx) state.audioCtx=new AC();
+var ctx=state.audioCtx;
+if(ctx.state==="suspended") ctx.resume();
+[880,1175].forEach(function(freq,i){
+var osc=ctx.createOscillator(),gain=ctx.createGain();
+var t=ctx.currentTime+i*0.22;
+osc.type="sine"; osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.0001,t);
+gain.gain.exponentialRampToValueAtTime(0.25,t+0.03);
+gain.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+osc.connect(gain); gain.connect(ctx.destination);
+osc.start(t); osc.stop(t+0.22);
+});
+}catch(e){}
+}
+function updateSwapTitle(){
+var n=(state.auth&&isLeader())?alertPendingSwaps().length:0;
+document.title=n?("（"+n+"）調假待核准｜四湖分隊班表"):"四湖分隊班表";
+}
+function checkSwapAlerts(){
+if(!state.auth||!approved()||!isLeader()) return;
+var pending=alertPendingSwaps();
+var seen=swapAlertSeenLoad();
+var fresh=pending.filter(function(r){ return !seen[r._id];});
+swapAlertSeenSave(pending);
+updateSwapTitle();
+if(!state.swapAlertBootDone){
+state.swapAlertBootDone=true;
+/* 每次重新開啟瀏覽器（例如重開機後開頁）若有待核准申請，補跳一次提醒；
+同一分頁重新整理不重複跳 */
+var bootKey="sihu-swap-boot-notified-"+state.auth.uid,bootNotified=false;
+try{ bootNotified=!!sessionStorage.getItem(bootKey);}catch(e){}
+if(pending.length&&!bootNotified){
+try{ sessionStorage.setItem(bootKey,"1");}catch(e){}
+notifySwap("🔔 有 "+pending.length+" 件調假申請待核准",
+pending.map(describeSwap).join("\n"),"sihu-swap-boot");
+if(fresh.length){
+beepSwapAlert();
+toast("🔔 有 "+pending.length+" 件調假申請待核准");
+goToTab("swap");
+}
+}
+return;
+}
+if(fresh.length){
+fresh.forEach(function(r){
+notifySwap("🔔 新的調假申請",describeSwap(r)+"，待核准","sihu-swap-"+r._id);
+});
+beepSwapAlert();
+toast("🔔 有新的調假申請待核准");
+/* 頁面在背景時直接切到核准頁，點通知或切回來就看到申請 */
+if(document.hidden) goToTab("swap");
+}
+}
+function requestSwapNotify(){
+if(!("Notification" in window)){
+toast("這個瀏覽器不支援桌面通知，請用電腦版 Chrome 或 Edge 開啟");
+return;
+}
+Notification.requestPermission().then(function(p){
+render();
+if(p==="granted"){
+toast("桌面通知已開啟，有調假申請會跳提醒");
+notifySwap("🔔 調假提醒已開啟","之後有人申請調假，這台電腦會跳通知提醒你核准。","sihu-swap-test");
+}else{
+toast("通知未開啟，請在瀏覽器設定允許此網站的通知");
+}
+}).catch(function(){ toast("通知開啟失敗，請在瀏覽器設定允許此網站的通知");});
 }
 function loadBalanceSettings(){
 if(!isLeader()) return Promise.resolve(null);
@@ -2148,14 +2273,28 @@ else state.error=err.message||"連不上雲端，請確認網路。";
 render();
 });
 }
-/* 提醒輪詢：每 60 秒檢查調假申請 */
+/* 提醒輪詢：每 20 秒檢查調假申請，頁面縮小或切到背景也照查，
+這樣辦公室電腦不用一直盯著畫面也會跳通知。資料沒變就不重畫畫面，
+不會打斷正在輸入的內容。 */
+function pollSwaps(){
+if(!state.auth||!approved()||isYinan()) return;
+var now=Date.now();
+if(now-state.lastPollAt<4000) return;
+state.lastPollAt=now;
+var before=JSON.stringify(state.swaps);
+loadSwaps().then(function(){
+if(JSON.stringify(state.swaps)!==before) render();
+}).catch(function(){});
+if(isLeader()){
+var beforeUsers=JSON.stringify(state.users);
+loadUsers().then(function(){
+if(state.tab==="accounts"&&JSON.stringify(state.users)!==beforeUsers) render();
+}).catch(function(){});
+}
+}
 function startPoll(){
 stopPoll();
-state.pollTimer=setInterval(function(){
-if(!state.auth||!approved()||document.hidden||isYinan()) return;
-loadSwaps().then(function(){ render();}).catch(function(){});
-if(isLeader()) loadUsers().then(function(){ if(state.tab==="accounts") render();}).catch(function(){});
-},60000);
+state.pollTimer=setInterval(pollSwaps,20000);
 }
 function stopPoll(){ if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer=null;}}
 
@@ -2372,6 +2511,14 @@ html+='<div class="banner banner-err">'+esc(state.error)+
 '<button type="button" class="ghost-btn" id="retryBtn">重新載入</button></div>';
 }
 /* 提醒 */
+if(isLeader()&&"Notification" in window&&Notification.permission==="default"){
+html+='<div class="banner banner-info">🔔 開啟桌面通知後，有人申請調假這台電腦會直接跳提醒，點通知就開啟核准頁（辦公室電腦建議開啟）。'+
+'<button type="button" class="ghost-btn" data-notify-enable>開啟通知</button></div>';
+}
+if(isLeader()&&"Notification" in window&&Notification.permission==="denied"){
+html+='<div class="banner banner-info">桌面通知已被瀏覽器封鎖，調假申請不會跳提醒。請點網址列旁的圖示，把此網站的「通知」改成允許。'+
+'<button type="button" class="ghost-btn" data-goto="swap">看設定說明</button></div>';
+}
 if(isLeader()&&pendingSwaps().length){
 html+='<div class="banner banner-alert">🔔 有 '+pendingSwaps().length+' 件調假申請待核准'+
 '<button type="button" class="ghost-btn" data-goto="swap">去核准</button></div>';
@@ -2418,6 +2565,9 @@ var rb=document.getElementById("retryBtn");
 if(rb) rb.addEventListener("click",function(){ refreshAll(true);});
 document.querySelectorAll("[data-goto]").forEach(function(b){
 b.addEventListener("click",function(){ goToTab(b.getAttribute("data-goto"));});
+});
+document.querySelectorAll("[data-notify-enable]").forEach(function(b){
+b.addEventListener("click",requestSwapNotify);
 });
 document.querySelectorAll("[data-seen]").forEach(function(b){
 b.addEventListener("click",function(){
@@ -2863,6 +3013,22 @@ if(decided.length){
 html+='<section class="card"><h2>最近處理紀錄</h2>'+
 decided.map(function(r){ return swapReqHtml(r,false);}).join("")+'</section>';
 }
+var notifyState=("Notification" in window)?Notification.permission:"unsupported";
+html+='<section class="card"><h2>辦公室電腦提醒設定</h2>'+
+'<p class="hint">這台電腦開著班表網頁時（縮小視窗、切到其他分頁都可以），有人申請調假會跳桌面通知＋提示音，點通知直接開啟這個核准頁。目前桌面通知：<b>'+
+(notifyState==="granted"?"已開啟 ✅":notifyState==="denied"?"已被瀏覽器封鎖 ❌":
+notifyState==="default"?"尚未開啟":"此瀏覽器不支援")+'</b></p>'+
+(notifyState==="default"
+? '<button type="button" class="big-btn blue" data-notify-enable>開啟桌面通知</button>'
+: "")+
+'<p class="hint" style="margin-top:12px"><b>重開機也要自動提醒，這樣設定一次就好：</b></p>'+
+'<ol class="notify-steps">'+
+'<li>用分隊長帳號登入這台電腦，不要登出（重開機後會自動保持登入）。</li>'+
+'<li>按上方「開啟桌面通知」，瀏覽器跳出詢問時選「允許」。若已被封鎖，點網址列旁的圖示，把「通知」改成允許。</li>'+
+'<li>讓瀏覽器開機自動開啟班表：Chrome 右上角「⋮」→「設定」→「起始畫面」→「開啟特定網頁或一組網頁」→「新增網頁」，貼上這個班表網址。Edge 是「設定」→「開始、首頁與新索引標籤頁」→「當 Edge 啟動時」→「開啟這些頁面」。</li>'+
+'<li>也可以讓瀏覽器跟著 Windows 開機啟動：按 <code>Win</code>+<code>R</code>，輸入 <code>shell:startup</code> 按 Enter，把 Chrome（或班表網頁捷徑）放進開啟的資料夾。</li>'+
+'</ol>'+
+'<p class="hint" style="margin-top:10px">電腦關機或瀏覽器沒開此頁時，網頁無法自己跳通知；但關機期間送出的調假申請，下次開機、瀏覽器自動開啟此頁後會立刻補跳提醒，不會漏掉。</p></section>';
 }else{
 var mine=swapList().filter(function(r){ return r.fromId===myId()||r.toId===myId();});
 html+='<section class="card"><h2>我的調假申請</h2>'+
@@ -6315,6 +6481,22 @@ render();
 });
 }
 (function init(){
+/* 切回此頁、視窗取得焦點或網路恢復時立刻檢查調假，不等下一次輪詢 */
+document.addEventListener("visibilitychange",function(){
+if(!document.hidden) pollSwaps();
+});
+window.addEventListener("focus",pollSwaps);
+window.addEventListener("online",pollSwaps);
+/* 瀏覽器規定提示音要先有一次點擊／按鍵才准播放，先解鎖音效 */
+function unlockAudio(){
+try{
+var AC=window.AudioContext||window.webkitAudioContext;
+if(AC&&!state.audioCtx) state.audioCtx=new AC();
+if(state.audioCtx&&state.audioCtx.state==="suspended") state.audioCtx.resume();
+}catch(e){}
+}
+document.addEventListener("pointerdown",unlockAudio);
+document.addEventListener("keydown",unlockAudio);
 var t=todayParts();
 state.scheduleCursor={y:t.y,m:t.m}; /* 班表預設當月份 */
 state.leaveCursor=nextMonthParts(); /* 填假預設下個月 */
