@@ -990,6 +990,7 @@ viewPersonId: null, /* 個人班表目前選的人（番號，含替代役81-84�
 teamFocusDay: null, teamScrollDay: null,
 schedView: "matrix", schedPersonId: 1, schedDay: null,
 schedShowCalc: true, schedPanel: null, schedPreview: null, schedClearing: false,
+monthExporting: false, schedWriteChain: null,
 schedBalanceLoading: false, schedPrevNight: null, schedUndo: null,
 schedFocusNote: false, schedNoteSavedDay: null, schedNoteSavedKey: "",
 avoidPairs: [[7,8]],
@@ -1140,7 +1141,8 @@ state.auth=null; state.profile=null; state.swaps=null; state.users=null; state.m
 state.tab="mine"; state.scheduleView="team"; state.viewPersonId=null; state.teamFocusDay=null; state.teamScrollDay=null;
 state.schedView="matrix"; state.schedPersonId=1; state.schedDay=null;
 state.schedPanel=null; state.schedPreview=null; state.schedUndo=null;
-state.schedClearing=false;
+state.schedClearing=false; state.monthExporting=false;
+state.schedWriteChain=null;
 state.schedPrevNight=null; state.schedNoteSavedDay=null;
 state.chiefView="month"; state.dutyDate=null; state.dutyLocal=null;
 state.batchOpen=false; state.batchMonthKey=""; state.batchMessage="";
@@ -3456,6 +3458,14 @@ entry.yinanStored=true;
 return entry;
 });
 }
+/* 記錄尚未寫完的格子／備註／預扣：匯出 Excel 前先等它們存進雲端，
+再強制重抓最新月份，避免剛改完就匯出卻拿到舊資料 */
+function trackSchedWrite(write){
+var prev=state.schedWriteChain||Promise.resolve();
+state.schedWriteChain=Promise.all([
+prev.catch(function(){}),write.catch(function(){})]);
+return write;
+}
 function schedWriteCell(c,entry,day,pid,value){
 var key=monthKey(c.y,c.m);
 var localKey=day+":"+pid;
@@ -3469,12 +3479,12 @@ var write=isYinanId(pid)
 return fbPut("webapp/yinan/"+key+"/"+day+"/"+pid,value);
 })
 :fbPut("duty_system/"+key+"/content/"+day+"/s"+(pid-1),value);
-return write.catch(function(err){
+return trackSchedWrite(write.catch(function(err){
 if(prev) target[localKey]=prev; else delete target[localKey];
 render();
 toast("儲存失敗："+(err.message||"請確認網路後再試"));
 return loadMonth(c.y,c.m,true).then(render).catch(function(){});
-});
+}));
 }
 function schedPreviewSig(c,entry){
 return monthKey(c.y,c.m)+"|"+JSON.stringify(schedUnifiedCells(entry))+
@@ -3535,7 +3545,9 @@ state.schedShowCalc+'">計算欄位'+(state.schedShowCalc?"（收起）":"")+'</
 ((!entry.published||state.busy||state.schedClearing)?" disabled":"")+
 ' aria-label="清空'+roc+'年'+c.m+'月每月預定表">'+
 (state.schedClearing?"清空中…":"清空當月每月勤務表")+'</button>'+
-(entry.published?'<button type="button" class="ghost-btn" id="schedMonthExport">匯出預定表 Excel</button>':"")+
+(entry.published?'<button type="button" class="ghost-btn" id="schedMonthExport"'+
+((state.busy||state.schedClearing||state.monthExporting)?" disabled":"")+'>'+
+(state.monthExporting?"匯出中…（同步雲端）":"匯出預定表 Excel")+'</button>':"")+
 '</div>';
 if(state.schedPanel==="system") html+=schedSystemPanelHtml(c,entry);
 if(state.schedPanel==="balance"&&entry.published)
@@ -3957,8 +3969,8 @@ openConfirm("清空"+(c.y-1911)+"年"+c.m+"月每月預定表",
 });
 var monthExportBtn=document.getElementById("schedMonthExport");
 if(monthExportBtn) monthExportBtn.addEventListener("click",function(){
-exportMonthExcel(c,entry).catch(function(){
-toast("預定表匯出失敗，請再試一次");
+exportMonthExcel(c,entry).catch(function(err){
+toast("預定表匯出失敗："+(err.message||"請確認網路後再試"));
 });
 });
 document.querySelectorAll("[data-sched-day]").forEach(function(b){
@@ -4053,13 +4065,13 @@ if(next==null) delete entry.deducts[day];
 else entry.deducts[day]=next;
 state.schedPreview=null;
 render();
-fbPut("duty_system/"+key+"/settings/dayDeducts/"+day,next)
+trackSchedWrite(fbPut("duty_system/"+key+"/settings/dayDeducts/"+day,next)
 .catch(function(err){
 if(prev==null) delete entry.deducts[day];
 else entry.deducts[day]=prev;
 render();
 toast("預扣儲存失敗："+(err.message||"請確認網路後再試"));
-});
+}));
 }
 function schedSaveNote(c,entry){
 if(state.busy) return;
@@ -4070,7 +4082,7 @@ var prev=entry.notes[day];
 state.busy=true;
 if(note) entry.notes[day]=note; else delete entry.notes[day];
 state.schedPreview=null;
-fbPut("duty_system/"+monthKey(c.y,c.m)+"/content/"+day+"/note",note)
+trackSchedWrite(fbPut("duty_system/"+monthKey(c.y,c.m)+"/content/"+day+"/note",note)
 .then(function(){
 state.busy=false;
 state.schedNoteSavedDay=day;
@@ -4082,7 +4094,7 @@ state.busy=false;
 if(prev) entry.notes[day]=prev; else delete entry.notes[day];
 render();
 toast("備註儲存失敗："+(err.message||"請確認網路後再試"));
-});
+}));
 }
 function schedConfirmSystem(c){
 if(state.busy) return;
@@ -4872,13 +4884,27 @@ return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
 return {filename:(monthData.rocYear+1911)+pad2(monthData.month)+pad2(day)+
 ".csv",blob:new Blob([encodeBig5(text)],{type:"text/csv"})};
 }
+/* 匯出每月預定表 Excel：先等尚未存完的格子／備註／預扣寫入雲端，
+再強制重抓雲端最新月份與名單才產生檔案，畫面也同步更新；
+內容照雲端儲存的格子原樣匯出，不再自動補主管／1號班
+（制度帶入後空白上班、替代役空白就匯出空白，
+主管與1–4號班、替代役9/10/11等平均排班別排好才會出現）。 */
 function exportMonthExcel(c,entry){
+if(state.monthExporting) return Promise.resolve();
+state.monthExporting=true; render();
+return (state.schedWriteChain||Promise.resolve())
+.catch(function(){})
+.then(function(){
+return Promise.all([loadMonth(c.y,c.m,true),loadStaff()]);
+}).then(function(results){
+var fresh=results[0];
+if(!fresh||!fresh.published)
+throw new Error((c.y-1911)+"年"+c.m+"月預定表尚未建立，無法匯出");
 var personnel=banPersonnel();
-var monthData=banMonthData(c,entry);
+var monthData=banMonthData(c,fresh);
 var dim=daysInMonth(c.y,c.m);
 var people=personnel.slice(0,20);
 var exportCells=Object.assign({},monthData.cells);
-BAN.applyCadreRolesToCells(personnel,monthData,exportCells);
 var grid=[];
 for(var r=0;r<36;r++){
 var row=[]; for(var col=0;col<23;col++) row.push(null); grid.push(row);
@@ -4913,6 +4939,14 @@ grid[34][2+i]=BAN.personLeaveOrder(p,personnel,monthData);
 grid[35]=Array(23).fill(undefined);
 return BAN.buildMonthExcel(grid).then(function(blob){
 downloadBlob(blob,monthData.rocYear+"年"+monthData.month+"月預定表.xlsx");
+toast("已匯出"+monthData.rocYear+"年"+monthData.month+
+"月預定表 Excel（雲端最新資料）");
+});
+}).then(function(){
+state.monthExporting=false; render();
+},function(err){
+state.monthExporting=false; render();
+throw err;
 });
 }
 
@@ -5182,7 +5216,9 @@ return m.code+"→"+(m.personId==null?"無":m.personId);
 '<button type="button" class="chief-primary" id="dutyExportCsv">匯出消防署 CSV</button>'+
 '<button type="button" class="ghost-btn" id="dutyBatchJump">批次匯出多天（Excel＋CSV）↑</button>'+
 '<button type="button" class="ghost-btn" id="dutyPrint">列印預覽</button>'+
-'<button type="button" class="ghost-btn" id="monthExport">匯出預定表 Excel</button>'+
+'<button type="button" class="ghost-btn" id="monthExport"'+
+((state.busy||state.monthExporting)?" disabled":"")+'>'+
+(state.monthExporting?"匯出中…（同步雲端）":"匯出預定表 Excel")+'</button>'+
 (local.notice?'<span class="chief-note">'+esc(local.notice)+'</span>':"")+
 '</div></section>';
 html+='<section class="card chief-card no-print"><h2>今日重點</h2><div class="today-grid">'+
@@ -5482,8 +5518,8 @@ state.printPreview=false; render();
 });
 var monthExportBtn=document.getElementById("monthExport");
 if(monthExportBtn) monthExportBtn.addEventListener("click",function(){
-exportMonthExcel(c,entry).catch(function(){
-local.notice="匯出失敗，請再試一次。";render();
+exportMonthExcel(c,entry).catch(function(err){
+local.notice="匯出失敗："+(err.message||"請確認網路後再試");render();
 });
 });
 document.querySelectorAll("[data-duty-cell]").forEach(function(b){
