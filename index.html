@@ -525,6 +525,25 @@ body{background:#fff!important;padding:0!important}
 @page{size:A3 portrait;margin:6mm}
 }
 [hidden]{display:none!important}
+/* LINE填假接力 */
+.line-order{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.line-person{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:15px;font-weight:700;background:var(--card)}
+.line-person.done{background:var(--rest);color:var(--rest-ink);border-color:var(--rest-ink)}
+.line-person.cur{background:var(--support);color:var(--support-ink);border-color:var(--warn)}
+.line-arrow{color:var(--sub);font-weight:700}
+.line-seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin:14px 0 10px}
+.line-seg button{flex:1;min-height:48px;border:0;border-radius:9px;background:transparent;color:var(--sub);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.line-seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.line-class{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--card)}
+.line-class p{margin:0 0 8px}
+.line-acts{display:flex;flex-wrap:wrap;gap:8px}
+.line-acts select{flex:1 1 150px;min-height:50px;font-size:16px}
+.line-acts .ghost-btn{min-height:50px}
+.line-acts .ghost-btn:disabled{opacity:.45;cursor:not-allowed}
+.line-days{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.line-days label{font-weight:700}
+.line-days input{width:92px;min-height:50px;font-size:17px;text-align:center;padding:8px}
+.line-days .ghost-btn{min-height:50px}
 </style>
 </head>
 <body>
@@ -953,6 +972,10 @@ colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
 （支援隊員填1、支援幹部填主管）、備註 note、預扣 settings/dayDeducts；
 替代役81-84出勤 webapp/yinan/YYYY_MM/[日]/{81..84}（代號9-13/V/假別）；
 平均排班別夜救避開配對 duty_system/global/balanceSettings（JSON字串）
+lineBot/config {url,key} LINE機器人後台網址與SHARED_KEY（分隊長在排班頁「LINE接力」填入）
+lineBot/relay/<yyyy-mm>/<A|B> 填假接力狀態 {currentId,since,lastRemind,done,step,totalSteps,daysPer,currentDays}
+lineBot/leaveDays/<yyyy-mm> 每人可填天數 {A,B}（分隊長每月在排班頁「LINE接力」設定，預設4）
+lineBot/bindings/<編號> 同仁LINE userId（加官方帳號@614ynmeu傳編號綁定，後台寫入）
 格子值：""=上班 主管/1/2/3/4=班別 V1..=輪休 休假/換休/月補…=假別 16=支援外單位；替代役 9~13=上班代號
 ------------------------------------------------------------ */
 
@@ -1008,6 +1031,9 @@ moduleId: 8, moduleDraft: null, moduleSelected: null, moduleBefore: null,
 moduleNotice: "", moduleConfirmRestore: false, moduleBusy: false,
 moduleOutHours: {"1":0,"2":0,"3":0,"4":0}, printPreview: false,
 pollTimer: null, lastPollAt: 0,
+lineConfig: null, lineConfigLoaded: false, lineRelayByMonth: {}, lineDaysByMonth: {},
+lineBindings: null, lineQuota: null, lineQuotaErr: "",
+lineBusy: false, linePanelNext: true,
 swapAlertBootDone: false, audioCtx: null,
 restoring: false, restoreErr: "", profileErr: "", savedAuth: null
 };
@@ -1152,6 +1178,9 @@ state.calendarSync=null; state.relatedForm=null; state.waterDrafts={};
 state.maintenanceDraft=null; state.calendarNotice=""; state.calendarAutoTried=false;
 state.moduleDraft=null; state.moduleSelected=null; state.moduleBefore=null;
 state.printPreview=false; state.swapAlertBootDone=false;
+state.lineConfig=null; state.lineConfigLoaded=false; state.lineRelayByMonth={}; state.lineDaysByMonth={};
+state.lineBindings=null; state.lineQuota=null; state.lineQuotaErr="";
+state.lineBusy=false;
 document.title="四湖分隊班表";
 saveAuth(); stopPoll(); render();
 }
@@ -2370,9 +2399,12 @@ var c=curCursor();
 /* 先顯示主畫面，名單/班表/申請在背景載入，不等全部資料到齊 */
 render();
 var firstErr=null;
+var nm=nextMonthParts();
 var jobs=[loadStaff(),loadMonth(c.y,c.m,force),
 (isYinan()?Promise.resolve(state.swaps={}):loadSwaps()),loadUsers(),
-loadBalanceSettings(),loadBatch2(force)];
+loadBalanceSettings(),loadBatch2(force),
+/* 後台密碼不預載：呼叫機器人時 botCall 才讀，替代役永遠不會讀到 */
+loadLineRelay(nm.y,nm.m)];
 return Promise.all(jobs.map(function(j){
 return j.then(function(){ render(); },function(err){
 if(!firstErr) firstErr=err; render();
@@ -2734,6 +2766,9 @@ state.tab=tab;
 if(tab==="leave"){
 state.leaveCursor=nextMonthParts();
 window.scrollTo(0,0);
+loadLineRelay(state.leaveCursor.y,state.leaveCursor.m).then(function(){
+if(state.tab==="leave") render();
+});
 if(state.months[monthKey(state.leaveCursor.y,state.leaveCursor.m)]) render();
 else refreshAll(false);
 return;
@@ -2752,6 +2787,9 @@ if(state.tab==="leave") state.leaveCursor={y:y,m:m};
 else state.scheduleCursor={y:y,m:m};
 state.schedPanel=null; state.schedPreview=null; state.schedDay=null;
 state.schedNoteSavedDay=null; state.dutyLocal=null; state.batchMonthKey="";
+if(state.tab==="leave") loadLineRelay(y,m).then(function(){
+if(state.tab==="leave"&&state.leaveCursor.y===y&&state.leaveCursor.m===m) render();
+});
 if(state.months[monthKey(y,m)]) render();
 else refreshAll(false);
 }
@@ -3034,6 +3072,7 @@ return '<button type="button" class="day'+(isToday?" today":"")+(wd===0||wd===6?
 (k==="leave"?" mine-leave":"")+'" data-leave-day="'+d+'"'+(disabled?" disabled":"")+'>'+
 '<span class="d">'+d+'</span>'+tagHtml(v)+quotaHtml+'</button>';
 })+legendHtml()+'</section>';
+html+=viewLineLeaveCard();
 return html;
 }
 function bindLeave(){
@@ -3047,6 +3086,8 @@ state.fillPersonId=Number(b.getAttribute("data-fill-person")); render();
 document.querySelectorAll("[data-leave-day]").forEach(function(b){
 b.addEventListener("click",function(){ openLeaveSheet(Number(b.getAttribute("data-leave-day")));});
 });
+var lineBtn=document.getElementById("lineNextBtn");
+if(lineBtn) lineBtn.addEventListener("click",lineNotifyNext);
 }
 function openLeaveSheet(day){
 var c=curCursor(),entry=state.months[monthKey(c.y,c.m)],pid=fillTargetId();
@@ -3098,6 +3139,585 @@ toast(type?("已填 "+c.m+"月"+day+"日 "+type):("已清除 "+c.m+"月"+day+"�
 }).catch(function(err){
 state.busy=false; closeSheet(); render();
 toast(err.message||"儲存失敗，請再試一次");
+});
+}
+
+/* --- LINE機器人（填假接力通知／逾時提醒／額度檢查） ---
+後台是分隊長部署的 Google Apps Script（四湖分隊小幫手機器人 @614ynmeu），
+LINE權杖只放在後台指令碼屬性，不進這個網頁。APP呼叫後台時帶 ?key=SHARED_KEY，
+密碼由分隊長在排班頁「LINE接力」填入、存 Firebase lineBot/config。
+填假是蛇形折返：A/B班各自一組，每人可填天數由分隊長每月在排班頁設定
+（lineBot/leaveDays/<yyyy-mm>，A/B可不同，預設4天），總輪次＝該天數；
+第1輪照順序、最後一位連填第1、2天，第2輪反向、第一位連填第2、3天，依此交替，
+頭尾在折返點一次填兩天，中間每次一天，最後一輪不多填超過設定天數。
+接力狀態 lineBot/relay/<yyyy-mm>/<A|B>：APP推進時同步寫
+currentId/since/lastRemind/done/step（目前第幾步），再用後台 notifyPerson
+帶客製文字私訊下一位（寫明這次填幾天）；逾時24小時、之後每天提醒一次由
+後台每小時觸發器讀 currentId/since/lastRemind 處理，APP不用開著。
+每月200則額度由後台檢查，用到150/180則私訊分隊長。後台程式不用改。 */
+var LINE_BOT_URL="https://script.google.com/macros/s/AKfycbwZP1aTzcjQEkNNaNq1VyMzatxAUAdSm5mavAPavEQ8vKdJeB6MmlOIKcPOFhwHoTEM/exec";
+var LINE_OA_ID="@614ynmeu";
+var LINE_APP_URL="https://w78613.github.io/sihu-fire/";
+/* 填假順序與 schedLeaveOrder 同一套邏輯：A班、B班分開接力，
+幹部1-3與受訓12號不在順序內 */
+function lineGroups(y,m){
+var offset=((y-1911)-115)*12+(m-12);
+function rotate(base,steps){
+var k=((steps%base.length)+base.length)%base.length;
+return base.slice(k).concat(base.slice(0,k));
+}
+return {
+A:rotate([8,4,5,6,7],offset),
+B:offset<=0?rotate([10,13,14,15,9],offset):rotate([13,14,15,11,10],offset-1)
+};
+}
+function lineClassOf(pid,y,m){
+var g=lineGroups(y,m);
+if(g.A.indexOf(pid)>=0) return {cls:"A",order:g.A,idx:g.A.indexOf(pid)};
+if(g.B.indexOf(pid)>=0) return {cls:"B",order:g.B,idx:g.B.indexOf(pid)};
+return null;
+}
+function lineYm(y,m){ return y+"-"+pad2(m);}
+function loadLineConfig(){
+if(state.lineConfigLoaded) return Promise.resolve(state.lineConfig);
+return fbGet("lineBot/config").then(function(d){
+state.lineConfig=(d&&typeof d==="object")?d:{};
+state.lineConfigLoaded=true;
+return state.lineConfig;
+}).catch(function(){ return state.lineConfig;});
+}
+function lineBotUrl(){ return (state.lineConfig&&state.lineConfig.url)||LINE_BOT_URL;}
+function lineBotKey(){ return (state.lineConfig&&state.lineConfig.key)||"";}
+function lineErrText(err){
+if(err&&err.botError==="未綁定") return "對方還沒綁定LINE機器人";
+if(err&&err.botError==="本月額度已用完") return "本月200則額度已用完";
+return (err&&err.message)||"傳訊失敗";
+}
+/* 呼叫機器人後台：Apps Script會302轉址，fetch自動跟隨；
+Content-Type用text/plain避免CORS preflight */
+function botCall(payload){
+return loadLineConfig().then(function(){
+var key=lineBotKey();
+if(!key) throw new Error("LINE機器人尚未設定後台密碼，請分隊長到「排班」頁按「LINE接力」，填入部署後台時自訂的 SHARED_KEY 並儲存。");
+return fetchWithTimeout(lineBotUrl()+"?key="+encodeURIComponent(key),{
+method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+body:JSON.stringify(payload)
+},25000);
+}).then(function(r){
+return r.text().then(function(text){
+var data=null;
+try{ data=JSON.parse(text);}catch(e){}
+if(!data) throw new Error("機器人後台回應異常（"+r.status+"），請稍後再試。");
+if(!data.ok){
+if(data.error==="key錯誤") throw new Error("後台密碼不正確，請分隊長到「排班」頁「LINE接力」檢查 SHARED_KEY 是否與後台指令碼屬性一致。");
+var err=new Error(data.error||"機器人傳訊失敗");
+err.botError=data.error; err.quota=data.quota;
+throw err;
+}
+return data;
+});
+}).catch(function(err){
+if(err.botError||/SHARED_KEY|後台/.test(err.message||"")) throw err;
+throw new Error("連不上機器人後台，請確認網路後再試一次。");
+});
+}
+function loadLineRelay(y,m){
+var ym=lineYm(y,m);
+var relayP=fbGet("lineBot/relay/"+ym).then(function(d){
+state.lineRelayByMonth[ym]=(d&&typeof d==="object")?d:{};
+}).catch(function(){
+if(!state.lineRelayByMonth[ym]) state.lineRelayByMonth[ym]={};
+});
+var daysP=fbGet("lineBot/leaveDays/"+ym).then(function(d){
+state.lineDaysByMonth[ym]=(d&&typeof d==="object")?d:{};
+}).catch(function(){
+if(!state.lineDaysByMonth[ym]) state.lineDaysByMonth[ym]={};
+});
+return Promise.all([relayP,daysP]).then(function(){
+return state.lineRelayByMonth[ym];
+});
+}
+function lineRelayState(y,m,cls){
+var all=state.lineRelayByMonth[lineYm(y,m)];
+return (all&&all[cls])||null;
+}
+function lineDaysPer(y,m,cls){
+var all=state.lineDaysByMonth[lineYm(y,m)];
+var n=all?Number(all[cls]):NaN;
+if(!isFinite(n)||n<1) return 4;
+return Math.min(15,Math.floor(n));
+}
+/* 蛇形折返完整序列：每一步 {pid,days:[這次填的第幾天...]}
+第r輪方向交替（奇數輪照順序、偶數輪反向）；折返點頭尾併成一步連填兩天，
+所以每輪第一位（r>1）已併入上一步、跳過；最後一輪最後一位只填最後一天。 */
+function lineSnakeSteps(order,daysPer){
+var steps=[],r,i,seq;
+if(!order.length||daysPer<1) return steps;
+if(order.length===1){
+var all=[];
+for(i=1;i<=daysPer;i++) all.push(i);
+return [{pid:order[0],days:all}];
+}
+for(r=1;r<=daysPer;r++){
+seq=(r%2===1)?order:order.slice().reverse();
+for(i=0;i<seq.length;i++){
+if(r>1&&i===0) continue;
+if(r<daysPer&&i===seq.length-1) steps.push({pid:seq[i],days:[r,r+1]});
+else steps.push({pid:seq[i],days:[r]});
+}
+}
+return steps;
+}
+function lineStepsFor(y,m,cls){
+return lineSnakeSteps(lineGroups(y,m)[cls],lineDaysPer(y,m,cls));
+}
+function lineStepDaysText(step){
+return step.days.length+"天（第"+step.days.join("、")+"天）";
+}
+function lineStepShort(step){ return "第"+step.days.join("、")+"天";}
+/* 目前步序（0起算）：-1未開始，steps.length已全部完成。
+舊版狀態沒有step時，用currentId在順序中的位置推估（第1輪）；
+改天數後step保留對應，已完成步數不變。 */
+function lineCurrentStep(s,y,m,cls,steps){
+if(!s||(!s.currentId&&!s.done&&typeof s.step!=="number")) return -1;
+if(typeof s.step==="number")
+return Math.max(0,Math.min(steps.length,Math.floor(s.step)));
+if(s.done) return steps.length;
+var idx=lineGroups(y,m)[cls].indexOf(s.currentId);
+return idx>=0?idx:0;
+}
+function lineSeqHtml(y,m,cls){
+var steps=lineStepsFor(y,m,cls);
+var cur=lineCurrentStep(lineRelayState(y,m,cls),y,m,cls,steps);
+return '<div class="line-order">'+steps.map(function(step,i){
+var st=i<cur?" done":(i===cur?" cur":"");
+var mark=i<cur?" ✓":(i===cur?"（填假中）":"");
+return (i?'<span class="line-arrow">→</span>':"")+
+'<span class="line-person'+st+'">'+step.pid+'號'+esc(person(step.pid).name)+
+'·'+lineStepShort(step)+mark+'</span>';
+}).join("")+'</div>';
+}
+function lineTurnText(y,m,cls,step){
+return "輪到你填"+(y-1911)+"年"+m+"月假了（"+cls+"班），這次填"+
+lineStepDaysText(step)+"。填完記得按「我填完了，通知下一個人」。\n"+LINE_APP_URL;
+}
+/* 把接力推進到第targetIdx步（>=總步數＝全部完成）：
+先寫Firebase狀態（currentId/since/lastRemind供後台逾時提醒），
+再用notifyPerson帶客製文字私訊該位；訊息失敗時狀態已記錄，
+err.relayRecorded=true、err.targetStep為該步，供畫面提示分隊長重新通知。 */
+function lineSetStep(y,m,cls,targetIdx){
+var steps=lineStepsFor(y,m,cls),ym=lineYm(y,m),now=Date.now();
+var daysPer=lineDaysPer(y,m,cls);
+if(targetIdx>=steps.length){
+return fbPatch("lineBot/relay/"+ym+"/"+cls,
+{done:true,currentId:null,step:steps.length,totalSteps:steps.length,
+daysPer:daysPer,currentDays:null,lastRemind:now})
+.then(function(){ return loadLineRelay(y,m);})
+.then(function(){ return {done:true,steps:steps};});
+}
+var step=steps[targetIdx];
+return loadLineConfig().then(function(){
+if(!lineBotKey()) throw new Error("LINE機器人尚未設定後台密碼，請分隊長到「排班」頁按「LINE接力」，填入部署後台時自訂的 SHARED_KEY 並儲存。");
+return fbPatch("lineBot/relay/"+ym+"/"+cls,
+{done:false,currentId:step.pid,since:now,lastRemind:now,step:targetIdx,
+totalSteps:steps.length,daysPer:daysPer,currentDays:step.days});
+}).then(function(){ return loadLineRelay(y,m);})
+.then(function(){
+return botCall({action:"notifyPerson",personId:step.pid,
+text:lineTurnText(y,m,cls,step)})
+.then(function(data){
+if(data&&data.quota) state.lineQuota=data.quota;
+return {done:false,step:step,stepIdx:targetIdx,steps:steps,data:data};
+}).catch(function(err){
+err.relayRecorded=true; err.targetStep=step; err.targetIdx=targetIdx;
+throw err;
+});
+});
+}
+function lineNotifyFailSheet(err){
+if(err.relayRecorded&&err.targetStep){
+var step=err.targetStep;
+openSheet("接力已記錄，但訊息沒送出","<p>"+
+(err.botError==="未綁定"
+? "下一個人 <b>"+step.pid+"號"+esc(person(step.pid).name)+
+"</b>（這次填"+lineStepDaysText(step)+"）還沒綁定LINE機器人，訊息送不出去。"+
+"請他加官方帳號 <b>"+LINE_OA_ID+"</b> 好友，傳自己的編號「"+step.pid+
+"」完成綁定；綁好後請分隊長到「排班」頁「LINE接力」按「重新通知目前這位」，"+
+"或先口頭告知他輪到他填假。"
+: err.botError==="本月額度已用完"
+? "LINE本月200則額度已用完，訊息送不出去，下個月自動恢復。"+
+"接力已記錄輪到 <b>"+step.pid+"號"+esc(person(step.pid).name)+
+"</b>（這次填"+lineStepDaysText(step)+"），請先口頭告知他填假。"
+: "接力已記錄輪到 <b>"+step.pid+"號"+esc(person(step.pid).name)+
+"</b>（這次填"+lineStepDaysText(step)+"），但LINE訊息可能沒送出（"+
+esc(err.message||"傳訊失敗")+"）。請分隊長到「排班」頁「LINE接力」"+
+"按「重新通知目前這位」，或先口頭告知他。")+"</p>");
+return;
+}
+openSheet("通知失敗","<p>"+esc(err.message||"傳訊失敗")+"</p>");
+}
+function lineSinceText(s){
+if(!s||!s.since) return "";
+var d=new Date(s.since);
+var hrs=Math.floor((Date.now()-s.since)/3600000);
+return "自"+(d.getMonth()+1)+"月"+d.getDate()+"日 "+
+pad2(d.getHours())+":"+pad2(d.getMinutes())+"開始等（已等約"+hrs+"小時"+
+(hrs>=24?"，機器人已在逾時提醒":"，超過24小時機器人會自動提醒")+"）";
+}
+/* 填假頁接力卡片：只按一次「我填完了，通知下一個人」，不跳確認視窗 */
+function viewLineLeaveCard(){
+var c=curCursor(),pid=fillTargetId();
+var info=lineClassOf(pid,c.y,c.m);
+var html='<section class="card"><h2>填假接力通知</h2>';
+if(!info){
+html+='<p class="hint">'+esc(person(pid).name)+'（'+pid+'號）不在填假順序內'+
+'（幹部與受訓人員不用接力），填完不用通知。</p></section>';
+return html;
+}
+var steps=lineStepsFor(c.y,c.m,info.cls);
+var s=lineRelayState(c.y,c.m,info.cls);
+var cur=lineCurrentStep(s,c.y,c.m,info.cls,steps);
+var daysPer=lineDaysPer(c.y,c.m,info.cls);
+html+='<p class="hint">'+info.cls+'班 '+(c.y-1911)+'年'+c.m+
+'月填假接力（每人填'+daysPer+'天，來回折返，頭尾一次填2天；✓已填完）：</p>'+
+lineSeqHtml(c.y,c.m,info.cls);
+if(cur>=steps.length){
+html+='<p class="hint">本月'+info.cls+'班接力已全部完成（共'+steps.length+'步）。</p>';
+}else if(cur<0){
+var first=steps[0];
+html+='<p class="hint">接力尚未開始，第一步是 <b>'+first.pid+'號'+
+esc(person(first.pid).name)+'</b> 填'+lineStepDaysText(first)+
+'，填完按下方按鈕就會LINE通知下一位。</p>';
+}else{
+var step=steps[cur],next=steps[cur+1]||null;
+html+='<p class="hint">目前第'+(cur+1)+'步／共'+steps.length+'步，輪到 <b>'+
+step.pid+'號'+esc(person(step.pid).name)+'</b> 填'+lineStepDaysText(step)+
+(step.pid===pid?"，就是你":"")+'，'+lineSinceText(s)+'。'+
+(next?("下一位是 "+next.pid+"號"+esc(person(next.pid).name)+
+"，填"+lineStepDaysText(next)+"。"):"這是最後一步，填完接力就全部完成。")+'</p>';
+}
+var alreadyDone=cur>0&&cur<steps.length&&steps[cur-1].pid===pid&&
+steps[cur].pid!==pid;
+html+='<button type="button" class="big-btn blue" id="lineNextBtn"'+
+(state.lineBusy||cur>=steps.length?" disabled":"")+'>'+
+(state.lineBusy?"通知中…":"我填完了，通知下一個人")+'</button>'+
+'<p class="hint" style="margin-top:10px">填完假按一次就好，機器人會LINE私訊下一個人'+
+'並寫明這次填幾天；輪到的人超過24小時還沒填完，之後每天自動提醒一次。'+
+(alreadyDone?"你已經通知過了，不用重複按。":"")+'</p></section>';
+return html;
+}
+function lineNotifyNext(){
+if(state.lineBusy||isYinan()) return;
+var c=curCursor(),pid=fillTargetId();
+var info=lineClassOf(pid,c.y,c.m);
+if(!info){ toast(person(pid).name+"不在填假順序內，不用通知"); return;}
+state.lineBusy=true; render();
+loadLineRelay(c.y,c.m).then(function(){
+var steps=lineStepsFor(c.y,c.m,info.cls);
+var s=lineRelayState(c.y,c.m,info.cls);
+var cur=lineCurrentStep(s,c.y,c.m,info.cls,steps);
+if(cur>=steps.length){
+state.lineBusy=false; render();
+toast("本月"+info.cls+"班填假接力已全部完成");
+return null;
+}
+var eff=cur<0?0:cur;
+if(steps[eff].pid!==pid){
+state.lineBusy=false; render();
+if(eff>0&&steps[eff-1].pid===pid)
+toast("已通知 "+steps[eff].pid+"號"+person(steps[eff].pid).name+"，不用重複按");
+else
+toast("現在輪到 "+steps[eff].pid+"號"+person(steps[eff].pid).name+
+" 填"+lineStepDaysText(steps[eff])+"，等他填完通知後才輪到你");
+return null;
+}
+var nextIdx=eff+1;
+if(nextIdx>=steps.length){
+/* 最後一步：標記接力完成，並私訊分隊長 */
+return lineSetStep(c.y,c.m,info.cls,nextIdx).then(function(){
+state.lineBusy=false; render();
+toast("你是最後一步，本月"+info.cls+"班填假接力全部完成");
+return botCall({action:"notifyPerson",personId:1,
+text:info.cls+"班"+(c.y-1911)+"年"+c.m+"月填假接力已全部完成（每人"+
+lineDaysPer(c.y,c.m,info.cls)+"天、共"+steps.length+"步，最後一步 "+
+pid+"號"+person(pid).name+" 已填完）。"})
+.then(function(){ toast("已LINE通知分隊長接力完成");})
+.catch(function(err){
+toast("接力已完成，但通知分隊長失敗："+lineErrText(err));
+});
+});
+}
+return lineSetStep(c.y,c.m,info.cls,nextIdx).then(function(res){
+state.lineBusy=false; render();
+var q=res.data&&res.data.quota;
+toast("已LINE通知 "+res.step.pid+"號"+person(res.step.pid).name+
+" 填"+lineStepDaysText(res.step)+
+(q?"（本月剩 "+q.remaining+" 則）":""));
+}).catch(function(err){
+state.lineBusy=false; render();
+lineNotifyFailSheet(err);
+});
+}).catch(function(err){
+state.lineBusy=false; render();
+toast(err.message||"操作失敗，請再試一次");
+});
+}
+/* 排班頁「LINE接力」面板（分隊長）：設定、額度、接力進度、綁定名單 */
+function linePanelMonth(){
+return state.linePanelNext?nextMonthParts():
+(function(){ var t=todayParts(); return {y:t.y,m:t.m};})();
+}
+function loadLinePanel(){
+var pm=linePanelMonth();
+var jobs=[loadLineConfig(),loadLineRelay(pm.y,pm.m),
+fbGet("lineBot/bindings").then(function(d){
+state.lineBindings=(d&&typeof d==="object")?d:{};
+}).catch(function(){ if(!state.lineBindings) state.lineBindings={};})];
+return Promise.all(jobs).then(function(){
+if(lineBotKey()&&!state.lineQuota&&!state.lineQuotaErr){
+return botCall({action:"quota"}).then(function(data){
+state.lineQuota=data.quota||null;
+}).catch(function(err){ state.lineQuotaErr=err.message;});
+}
+});
+}
+function linePanelHtml(){
+var pm=linePanelMonth();
+var cfg=state.lineConfig||{};
+var t=todayParts(),nm=nextMonthParts();
+var html='<div class="sched-panel"><p><b>LINE機器人（四湖分隊小幫手機器人 '+
+LINE_OA_ID+'）</b>：同仁填完假按一次，機器人私訊下一個人；'+
+'逾時24小時、之後每天自動提醒；每月免費200則，後台自動檢查額度'+
+'（用到150、180則會私訊分隊長）。</p>'+
+'<label class="f" for="lineCfgUrl">機器人後台網址（Apps Script部署網址）</label>'+
+'<input type="text" id="lineCfgUrl" value="'+esc(cfg.url||LINE_BOT_URL)+
+'" autocomplete="off">'+
+'<label class="f" for="lineCfgKey">後台密碼 SHARED_KEY（部署後台時在指令碼屬性自訂的那串）</label>'+
+'<input type="password" id="lineCfgKey" value="'+esc(cfg.key||"")+
+'" autocomplete="off" placeholder="尚未填入">'+
+'<div class="sched-panel-acts">'+
+'<button type="button" class="big-btn blue sched-confirm" id="lineCfgSave"'+
+(state.lineBusy?" disabled":"")+'>儲存設定</button>'+
+'<button type="button" class="ghost-btn" id="lineCfgTest"'+
+(state.lineBusy?" disabled":"")+'>測試連線／查額度</button></div>'+
+'<p class="hint" style="margin-top:8px">改了網址或密碼要先按「儲存設定」。'+
+'LINE權杖不要填在這裡，權杖只放在後台指令碼屬性。</p>';
+if(!cfg.key){
+html+='<p class="sched-warn">尚未填入後台密碼：填好按「儲存設定」後，'+
+'機器人才能傳訊息。密碼就是部署後台時在「指令碼屬性」自訂的 SHARED_KEY。</p>';
+}
+html+='<p class="hint" style="margin-top:10px">填假照蛇形折返輪次：'+'第1輪照順序、最後一位連填第1、2天，第2輪反向、第一位連填第2、3天，依此交替。'+'每人可填天數在下方A、B班各自設定（預設4天），改天數後序列重算、已完成步數保留。</p>'+'<p style="margin-top:12px"><b>本月訊息額度：</b>'+
+(state.lineQuota
+? "已用 "+state.lineQuota.used+"／"+state.lineQuota.total+
+" 則，剩 <b>"+state.lineQuota.remaining+"</b> 則"+
+(state.lineQuota.remaining<20?"（快用完了，請留意）":"")
+: (state.lineQuotaErr?esc(state.lineQuotaErr):"按「測試連線／查額度」查詢"))+'</p>'+
+'<div class="line-seg" role="group" aria-label="接力月份">'+
+'<button type="button" data-line-month="next" aria-pressed="'+
+state.linePanelNext+'">下個月（'+(nm.y-1911)+'年'+nm.m+'月）</button>'+
+'<button type="button" data-line-month="cur" aria-pressed="'+
+(!state.linePanelNext)+'">本月（'+(t.y-1911)+'年'+t.m+'月）</button></div>';
+["A","B"].forEach(function(cls){ html+=lineClassPanelHtml(pm,cls);});
+html+=lineBindingsHtml()+'</div>';
+return html;
+}
+function lineClassPanelHtml(pm,cls){
+var steps=lineStepsFor(pm.y,pm.m,cls);
+var s=lineRelayState(pm.y,pm.m,cls);
+var cur=lineCurrentStep(s,pm.y,pm.m,cls,steps);
+var daysPer=lineDaysPer(pm.y,pm.m,cls);
+var started=cur>=0,done=cur>=steps.length;
+var status=!started?"尚未開始（共"+steps.length+"步）"
+: done?"已全部完成（共"+steps.length+"步）"
+: "第"+(cur+1)+"步／共"+steps.length+"步，目前輪到 <b>"+steps[cur].pid+"號"+
+esc(person(steps[cur].pid).name)+"</b> 填"+lineStepDaysText(steps[cur])+"，"+
+lineSinceText(s)+
+(steps[cur+1]?("；下一位 "+steps[cur+1].pid+"號"+
+esc(person(steps[cur+1].pid).name)+" 填"+lineStepDaysText(steps[cur+1]))
+:"；這是最後一步");
+var html='<div class="line-class"><p><b>'+cls+'班接力（'+
+(pm.y-1911)+'年'+pm.m+'月）</b>：'+status+'</p>'+
+'<div class="line-days"><label for="lineDays-'+cls+'">每人可填天數</label>'+
+'<input type="number" id="lineDays-'+cls+'" min="1" max="15" step="1" '+
+'inputmode="numeric" value="'+daysPer+'" aria-label="'+cls+'班每人可填天數">'+
+'<button type="button" class="ghost-btn" data-line-days="'+cls+'"'+
+(state.lineBusy?" disabled":"")+'>儲存天數</button></div>'+
+lineSeqHtml(pm.y,pm.m,cls)+
+'<div class="line-acts">'+
+'<select id="lineStart-'+cls+'" aria-label="'+cls+'班指定接力起點">'+
+steps.map(function(step,i){
+return '<option value="'+i+'"'+(i===cur?" selected":"")+'>第'+(i+1)+'步 '+
+step.pid+'號'+esc(person(step.pid).name)+'（填'+lineStepShort(step)+'）</option>';
+}).join("")+'</select>'+
+'<button type="button" class="ghost-btn" data-line-act="start" data-line-cls="'+
+cls+'"'+(state.lineBusy?" disabled":"")+'>從這步開始通知</button>'+
+'<button type="button" class="ghost-btn" data-line-act="renotify" data-line-cls="'+
+cls+'"'+(state.lineBusy||!started||done?" disabled":"")+'>重新通知目前這位</button>'+
+'<button type="button" class="ghost-btn" data-line-act="skip" data-line-cls="'+
+cls+'"'+(state.lineBusy||!started||done?" disabled":"")+'>跳過目前這步</button>'+
+'<button type="button" class="ghost-btn" data-line-act="back" data-line-cls="'+
+cls+'"'+(state.lineBusy||!started||cur===0?" disabled":"")+
+'>退回上一步重填</button>'+
+'<button type="button" class="ghost-btn" data-line-act="restart" data-line-cls="'+
+cls+'"'+(state.lineBusy?" disabled":"")+'>重新開始</button></div></div>';
+return html;
+}
+function lineBindingsHtml(){
+var b=state.lineBindings;
+var html='<p style="margin-top:14px"><b>LINE綁定名單</b></p>';
+if(!b) return html+'<p class="hint">載入中…</p>';
+var bound=[],unbound=[];
+state.staff.slice().sort(function(x,y){ return x.id-y.id;}).forEach(function(p){
+(b[String(p.id)]?bound:unbound).push(p);
+});
+html+='<p class="hint">已綁定（'+bound.length+'人）：'+
+(bound.length?bound.map(function(p){
+return p.id+"號"+esc(p.name);}).join("、"):"無")+'</p>'+
+'<p class="hint">未綁定（'+unbound.length+'人）：'+
+(unbound.length?"<b>"+unbound.map(function(p){
+return p.id+"號"+esc(p.name);}).join("、")+"</b>":"全部已綁定")+'</p>';
+if(unbound.length){
+html+='<p class="hint">請未綁定同仁加官方帳號 <b>'+LINE_OA_ID+
+'</b> 好友，傳自己的編號（例如傳「4」），收到「已綁定」回覆就完成了。</p>';
+}
+return html;
+}
+function lineLeaderAction(act,cls){
+if(state.lineBusy) return;
+var pm=linePanelMonth();
+var sel=document.getElementById("lineStart-"+cls);
+var selIdx=sel?Number(sel.value):0;
+state.lineBusy=true; render();
+loadLineRelay(pm.y,pm.m).then(function(){
+var steps=lineStepsFor(pm.y,pm.m,cls);
+var s=lineRelayState(pm.y,pm.m,cls);
+var cur=lineCurrentStep(s,pm.y,pm.m,cls,steps);
+var target=null;
+if(act==="start") target=Math.max(0,Math.min(steps.length-1,selIdx||0));
+else if(act==="restart") target=0;
+else if(act==="renotify"){ if(cur<0||cur>=steps.length) target=null; else target=cur;}
+else if(act==="skip"){ if(cur<0||cur>=steps.length) target=null; else target=cur+1;}
+else if(act==="back"){
+if(cur<0||cur===0){ toast("已經是第一步，無法再退回"); target=null;}
+else target=cur>=steps.length?steps.length-1:cur-1;
+}
+if(target===null){ state.lineBusy=false; render(); return null;}
+return lineSetStep(pm.y,pm.m,cls,target).then(function(res){
+state.lineBusy=false; render();
+if(res.done) toast(cls+"班接力已標記全部完成（共"+steps.length+"步）");
+else toast("已LINE通知 "+res.step.pid+"號"+person(res.step.pid).name+
+" 填"+(pm.y-1911)+"年"+pm.m+"月假，這次填"+lineStepDaysText(res.step)+
+"（第"+(res.stepIdx+1)+"步／共"+steps.length+"步）");
+}).catch(function(err){
+state.lineBusy=false; render();
+lineNotifyFailSheet(err);
+});
+}).catch(function(err){
+state.lineBusy=false; render();
+toast(err.message||"操作失敗，請再試一次");
+});
+}
+function lineSaveDays(cls){
+if(state.lineBusy) return;
+var pm=linePanelMonth(),ym=lineYm(pm.y,pm.m);
+var input=document.getElementById("lineDays-"+cls);
+var n=input?Number(input.value):NaN;
+if(!isFinite(n)||Math.floor(n)!==n||n<1||n>15){
+toast("每人天數請填1到15的整數"); return;
+}
+state.lineBusy=true; render();
+loadLineRelay(pm.y,pm.m).then(function(){
+/* 先用舊天數算已完成步數，改天數後保留對應 */
+var oldSteps=lineStepsFor(pm.y,pm.m,cls);
+var s=lineRelayState(pm.y,pm.m,cls);
+var rawStep=lineCurrentStep(s,pm.y,pm.m,cls,oldSteps);
+var patch={}; patch[cls]=n;
+return fbPatch("lineBot/leaveDays/"+ym,patch).then(function(){
+if(!state.lineDaysByMonth[ym]) state.lineDaysByMonth[ym]={};
+state.lineDaysByMonth[ym][cls]=n;
+var steps=lineStepsFor(pm.y,pm.m,cls);
+if(rawStep<0) return {steps:steps,resumed:false};
+if(rawStep>=steps.length){
+return fbPatch("lineBot/relay/"+ym+"/"+cls,
+{done:true,currentId:null,step:steps.length,totalSteps:steps.length,
+daysPer:n,currentDays:null})
+.then(function(){ return {steps:steps,resumed:false};});
+}
+var step=steps[rawStep];
+var sync={done:false,currentId:step.pid,step:rawStep,
+totalSteps:steps.length,daysPer:n,currentDays:step.days};
+var resumed=!!(s&&s.done);
+if(resumed){ var now=Date.now(); sync.since=now; sync.lastRemind=now;}
+return fbPatch("lineBot/relay/"+ym+"/"+cls,sync)
+.then(function(){ return {steps:steps,resumed:resumed,step:step};});
+});
+}).then(function(res){
+return loadLineRelay(pm.y,pm.m).then(function(){ return res;});
+}).then(function(res){
+state.lineBusy=false; render();
+toast(cls+"班每人天數已設定為"+n+"天，序列共"+res.steps.length+"步"+
+(res.resumed&&res.step?("；接力接續輪到 "+res.step.pid+"號"+
+person(res.step.pid).name+"，請按「重新通知目前這位」通知他"):""));
+}).catch(function(err){
+state.lineBusy=false; render();
+toast(err.message||"儲存天數失敗，請再試一次");
+});
+}
+function bindLinePanel(){
+var save=document.getElementById("lineCfgSave");
+if(save) save.addEventListener("click",function(){
+var url=document.getElementById("lineCfgUrl").value.trim()||LINE_BOT_URL;
+var key=document.getElementById("lineCfgKey").value.trim();
+if(!key){ toast("請填入後台密碼 SHARED_KEY"); return;}
+state.lineBusy=true; render();
+fbPut("lineBot/config",{url:url,key:key}).then(function(){
+state.lineConfig={url:url,key:key};
+state.lineConfigLoaded=true;
+state.lineQuota=null; state.lineQuotaErr="";
+return botCall({action:"quota"});
+}).then(function(data){
+state.lineQuota=data.quota||null;
+state.lineBusy=false; render();
+toast("設定已儲存，連線正常（本月剩 "+
+(state.lineQuota?state.lineQuota.remaining:"?")+" 則）");
+}).catch(function(err){
+state.lineBusy=false; render();
+openSheet("設定已儲存，但測試失敗","<p>"+
+esc(err.message||"連線失敗")+"</p>");
+});
+});
+var test=document.getElementById("lineCfgTest");
+if(test) test.addEventListener("click",function(){
+state.lineBusy=true; render();
+botCall({action:"quota"}).then(function(data){
+state.lineQuota=data.quota||null; state.lineQuotaErr="";
+state.lineBusy=false; render();
+toast("連線正常，本月剩 "+
+(state.lineQuota?state.lineQuota.remaining:"?")+" 則");
+}).catch(function(err){
+state.lineQuotaErr=err.message;
+state.lineBusy=false; render();
+openSheet("連線測試失敗","<p>"+esc(err.message||"連線失敗")+"</p>");
+});
+});
+document.querySelectorAll("[data-line-month]").forEach(function(b){
+b.addEventListener("click",function(){
+state.linePanelNext=b.getAttribute("data-line-month")==="next";
+render();
+var pm=linePanelMonth();
+loadLineRelay(pm.y,pm.m).then(render);
+});
+});
+document.querySelectorAll("[data-line-act]").forEach(function(b){
+b.addEventListener("click",function(){
+lineLeaderAction(b.getAttribute("data-line-act"),
+b.getAttribute("data-line-cls"));
+});
+});
+document.querySelectorAll("[data-line-days]").forEach(function(b){
+b.addEventListener("click",function(){
+lineSaveDays(b.getAttribute("data-line-days"));
+});
 });
 }
 
@@ -3376,6 +3996,21 @@ state.busy=false; render();
 toast(approve
 ?(rp?"已核准，調假與還假兩天勤休已對換":"已核准，兩人當天勤休已對換")
 :"已退回申請");
+/* LINE私訊申請人結果；失敗不擋核准流程，只跳提示 */
+if(r.fromId!==myId()){
+var wd=WD[weekday(p[0],p[1],p[2])];
+var text=approve
+? "你的調假申請已核准："+p[1]+"月"+p[2]+"日（週"+wd+"）與 "+r.toName+" 對換"+
+(rp?"，還假 "+rp[1]+"月"+rp[2]+"日（週"+WD[weekday(rp[0],rp[1],rp[2])]+
+"）一併對換":"")+"，班表已更新。"
+: "你的調假申請未核准："+p[1]+"月"+p[2]+"日（週"+wd+"）與 "+r.toName+
+" 對換，如有疑問請找分隊長。";
+botCall({action:"notifyPerson",personId:r.fromId,text:text})
+.then(function(){ toast("已LINE通知申請人 "+r.fromName);})
+.catch(function(err){
+toast("LINE通知申請人失敗（"+lineErrText(err)+"），請口頭告知 "+r.fromName);
+});
+}
 }).catch(function(err){
 state.busy=false; render();
 toast(err.message||"處理失敗，請再試一次");
@@ -3537,6 +4172,8 @@ var html='<section class="card sched-card"><h2>每月預定表 · '+roc+'年'+c.
 (state.schedPanel==="system")+'">制度帶入</button>'+
 '<button type="button" class="ghost-btn" id="schedBalanceBtn" aria-expanded="'+
 (state.schedPanel==="balance")+'"'+(entry.published?"":" disabled")+'>平均排班別</button>'+
+'<button type="button" class="ghost-btn" id="schedLineBtn" aria-expanded="'+
+(state.schedPanel==="line")+'">LINE接力</button>'+
 (state.schedUndo&&state.schedUndo.key===monthKey(c.y,c.m)
 ?'<button type="button" class="ghost-btn" id="schedUndoBtn">還原排班前</button>':"")+
 '<button type="button" class="ghost-btn" id="schedCalcBtn" aria-pressed="'+
@@ -3552,6 +4189,7 @@ state.schedShowCalc+'">計算欄位'+(state.schedShowCalc?"（收起）":"")+'</
 if(state.schedPanel==="system") html+=schedSystemPanelHtml(c,entry);
 if(state.schedPanel==="balance"&&entry.published)
 html+=schedBalancePanelHtml(c,entry);
+if(state.schedPanel==="line") html+=linePanelHtml();
 if(!entry.published){
 html+='<div class="empty">'+roc+'年'+c.m+'月預定表尚未建立<br>'+
 '<span style="font-size:15px">按上方「制度帶入」，依每人起始日帶入2勤2休底表'+
@@ -3937,6 +4575,15 @@ state.schedBalanceLoading=false;
 toast(err.message||"載入失敗，請確認網路"); render();
 });
 });
+var lineBtn=document.getElementById("schedLineBtn");
+if(lineBtn) lineBtn.addEventListener("click",function(){
+if(state.schedPanel==="line"){ state.schedPanel=null; render(); return;}
+state.schedPanel="line"; state.schedPreview=null;
+state.lineQuota=null; state.lineQuotaErr="";
+render();
+loadLinePanel().then(render);
+});
+if(state.schedPanel==="line") bindLinePanel();
 var cancel=document.getElementById("schedPanelCancel");
 if(cancel) cancel.addEventListener("click",function(){
 state.schedPanel=null; state.schedPreview=null; render();
