@@ -989,7 +989,7 @@ scheduleView: "team", /* 班表：team 全隊 / person 個人整月 */
 viewPersonId: null, /* 個人班表目前選的人（番號，含替代役81-84） */
 teamFocusDay: null, teamScrollDay: null,
 schedView: "matrix", schedPersonId: 1, schedDay: null,
-schedShowCalc: true, schedPanel: null, schedPreview: null,
+schedShowCalc: true, schedPanel: null, schedPreview: null, schedReloading: false,
 schedBalanceLoading: false, schedPrevNight: null, schedUndo: null,
 schedFocusNote: false, schedNoteSavedDay: null, schedNoteSavedKey: "",
 avoidPairs: [[7,8]],
@@ -1140,6 +1140,7 @@ state.auth=null; state.profile=null; state.swaps=null; state.users=null; state.m
 state.tab="mine"; state.scheduleView="team"; state.viewPersonId=null; state.teamFocusDay=null; state.teamScrollDay=null;
 state.schedView="matrix"; state.schedPersonId=1; state.schedDay=null;
 state.schedPanel=null; state.schedPreview=null; state.schedUndo=null;
+state.schedReloading=false;
 state.schedPrevNight=null; state.schedNoteSavedDay=null;
 state.chiefView="month"; state.dutyDate=null; state.dutyLocal=null;
 state.batchOpen=false; state.batchMonthKey=""; state.batchMessage="";
@@ -1520,18 +1521,29 @@ supportOut:supportOut,supportIn:supportIn,warnings:warnings,pending:pending
 }
 function schedDayCalc(personnel,monthObj,day){
 var comp=schedAnalyzeDay(personnel,monthObj.cells,day,monthObj);
+/* 照 Excel 每月預定表公式：預計格數 Z=COUNTBLANK(C:Q)，即1–15號
+   空白格數；APP 把主管／1–4號班填進格子裡，那些格在 Excel 仍是
+   空白上班格，所以一併計入。有人填假（或V、公假、16去支援）格子
+   不再空白，預計跟著變少；16號支援位置與替代役不在 C:Q 內不計。
+   預扣 AA 為手動填（預設0），真實 AB=預計−預扣，
+   可填假真實7→2、6→1、5→0（＝真實−5，最少0）。 */
+var planned=0;
+for(var pid=1;pid<=15;pid++){
+var v=monthObj.cells[day+":"+pid]||"";
+if(v===""||v==="主管"||["1","2","3","4"].indexOf(v)>=0) planned++;
+}
 var stored=monthObj.calc?monthObj.calc[String(day)]:undefined;
 var deductAuto=stored==null;
-var deduct=deductAuto?Math.max(0,comp.planned-comp.formalOnDuty):stored;
-var real=comp.planned-deduct;
-var fillable=real-5;
+var deduct=deductAuto?0:stored;
+var real=planned-deduct;
+var fillable=Math.max(0,real-5);
 /* A-/B-依上班班別歸屬：A班（2、4、5、6、7、8號）上班日記A-，
    B班（3、10、11、13、14、15號）上班日記B-。以A班2號起始日的
    2勤2休相位判斷實際日期，跨月連續，不因月份天數重置。 */
 var aPerson=personnel.find(function(p){ return p.id===2;});
 var isADay=!schedIsRestDay(schedAnchor(aPerson||{id:2}),
 schedIso(monthObj.rocYear,monthObj.month,day));
-return {planned:comp.planned,deduct:deduct,deductAuto:deductAuto,
+return {planned:planned,deduct:deduct,deductAuto:deductAuto,
 leaveCount:comp.leaveCount,real:real,fillable:fillable,
 aMinus:isADay?fillable:0,bMinus:isADay?0:fillable};
 }
@@ -2048,8 +2060,9 @@ if(personId===comp.firstShiftAuto) return "1";
 return schedDisplayCell(value);
 }
 
-/* 可填格數與排班分頁同一套計算：可填＝真實−5，真實＝預計−預扣，
-預計＝上班（含來支援16號）＋已填假−受訓公假 */
+/* 可填格數與排班分頁同一套計算（照 Excel 公式，見 schedDayCalc）：
+預計＝1–15號上班格數（空白＋主管＋1–4號班），預扣手動（預設0），
+真實＝預計−預扣，可填＝真實−5（最少0） */
 function dayQuota(entry,day){
 var c=curCursor();
 var personnel=schedPersonnel();
@@ -3474,7 +3487,9 @@ var html='<section class="card sched-card"><h2>每月預定表 · '+roc+'年'+c.
 ?'<button type="button" class="ghost-btn" id="schedUndoBtn">還原排班前</button>':"")+
 '<button type="button" class="ghost-btn" id="schedCalcBtn" aria-pressed="'+
 state.schedShowCalc+'">計算欄位'+(state.schedShowCalc?"（收起）":"")+'</button>'+
-'<button type="button" class="ghost-btn" id="schedReloadBtn">重新載入</button>'+
+'<button type="button" class="ghost-btn" id="schedReloadBtn"'+
+(state.schedReloading?" disabled":"")+'>'+
+(state.schedReloading?"重新載入中…":"重新載入")+'</button>'+
 (entry.published?'<button type="button" class="ghost-btn" id="schedMonthExport">匯出預定表 Excel</button>':"")+
 '</div>';
 if(state.schedPanel==="system") html+=schedSystemPanelHtml(c,entry);
@@ -3626,10 +3641,10 @@ html+='<td class="sched-num">'+calc.planned+'</td>'+
 '<button type="button" data-sched-deduct="-1:'+d+'" aria-label="'+
 c.m+'月'+d+'日預扣減少"'+(calc.deduct<=0?" disabled":"")+'>−</button>'+
 '<button type="button" class="sched-deduct-num'+
-(calc.deductAuto?"":" sched-deduct-manual")+'" data-sched-deduct="0:'+d+
+(calc.deduct>0?" sched-deduct-manual":"")+'" data-sched-deduct="0:'+d+
 '" aria-label="'+c.m+'月'+d+'日預扣'+calc.deduct+'人'+
-(calc.deductAuto?"（自動）":"，點選回復自動")+'" title="'+
-(calc.deductAuto?"自動（已填假人數）":"點選回復自動")+'">'+calc.deduct+'</button>'+
+(calc.deduct>0?"，點選歸零":"（手動預扣，預設0）")+'" title="'+
+(calc.deduct>0?"點選歸零":"手動預扣，預設0")+'">'+calc.deduct+'</button>'+
 '<button type="button" data-sched-deduct="1:'+d+'" aria-label="'+
 c.m+'月'+d+'日預扣增加"'+(calc.deduct>=30?" disabled":"")+'>＋</button>'+
 '</div></td>'+
@@ -3650,9 +3665,10 @@ return '<td class="sched-num">'+(order==null?"":order)+'</td>';
 '</td><td class="sched-num">'+bTotal+'</td>':"")+'<td></td></tr>';
 if(showCalc){
 html+='<tr class="sched-calc-note"><th class="sched-date-col"></th>'+
-'<td colspan="'+(personnel.length+7)+'">預計＝應上班人數（不含V）；'+
-'有特別勤務需要多留人，預扣按＋增加（真實＝預計−預扣，可填＝真實−5，跟著變少），'+
-'按−減少，點紅色數字回復自動（未改時自動以已填假人數計）；'+
+'<td colspan="'+(personnel.length+7)+'">預計＝1–15號上班格數（空白＋主管＋1–4號班，'+
+'等同 Excel 的 COUNTBLANK(C:Q)；有人填假空白變少，預計跟著變少，不含16號支援位置與替代役）；'+
+'預扣手動填、預設0，有特別勤務需要多留人按＋增加、按−減少，點紅色數字歸零；'+
+'真實＝預計−預扣，可填＝真實−5（真實7→2、6→1、5→0）；'+
 'A-為A班（2、4、5、6、7、8號）上班日的可填數，B-為B班（3、10、11、13、14、15號）上班日的可填數，依2勤2休相位跨月連續計算，表尾為本月合計。</td></tr>';
 }
 return html+'</tbody></table></div>';
@@ -3782,7 +3798,7 @@ html+='</p>';
 html+='<div class="sched-calc-line"><span class="sched-fillable-big '+
 (calc.fillable>0?"sched-fillable-ok":"sched-fillable-full")+
 '">可填假剩餘 '+calc.fillable+' 格</span><span>預計 '+calc.planned+
-' − 預扣 '+calc.deduct+(calc.deductAuto?"（自動）":"")+' ＝ 真實 '+
+' − 預扣 '+calc.deduct+' ＝ 真實 '+
 calc.real+'，可填＝真實−5'+
 (calc.aMinus?"，A- "+calc.aMinus:"")+
 (calc.bMinus?"，B- "+calc.bMinus:"")+'</span></div>';
@@ -3884,8 +3900,24 @@ state.schedShowCalc=!state.schedShowCalc; render();
 });
 var reloadBtn=document.getElementById("schedReloadBtn");
 if(reloadBtn) reloadBtn.addEventListener("click",function(){
+/* 直接強制重抓目前月份的雲端資料（不走快取），並顯示載入中／
+   完成提示；之前只呼叫 refreshAll，畫面毫無變化，看起來像沒功能 */
+if(state.schedReloading) return;
+state.schedReloading=true;
+state.schedPreview=null;
 state.batch2Loaded=false;
-refreshAll(true);
+render();
+Promise.all([loadMonth(c.y,c.m,true),loadStaff(),
+loadBalanceSettings(),loadBatch2(true)])
+.then(function(){
+state.schedReloading=false;
+render();
+toast("已重新載入"+(c.y-1911)+"年"+c.m+"月預定表");
+}).catch(function(err){
+state.schedReloading=false;
+render();
+toast("重新載入失敗："+(err.message||"請確認網路後再試"));
+});
 });
 var monthExportBtn=document.getElementById("schedMonthExport");
 if(monthExportBtn) monthExportBtn.addEventListener("click",function(){
@@ -3975,10 +4007,11 @@ var key=monthKey(c.y,c.m);
 var prev=entry.deducts[day];
 var next;
 if(delta===0){
-if(calc.deductAuto) return;
+if(calc.deduct<=0) return;
 next=null;
 }else{
 next=Math.min(30,Math.max(0,calc.deduct+delta));
+if(next===0) next=null;
 }
 if(next==null) delete entry.deducts[day];
 else entry.deducts[day]=next;
