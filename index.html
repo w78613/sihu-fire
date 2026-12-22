@@ -1492,6 +1492,10 @@ missingRoles.forEach(function(r){ warnings.push("缺"+r);});
 }
 }
 shiftDup.forEach(function(w){ warnings.push(w);});
+/* 替代役整天空白＝制度帶入後尚未編排9/10/11勤務，平均排班別時再排；
+   替代役不納入可填假格數（見 schedDayCalc，只數1-15號） */
+if(yinan.length&&yinan.every(function(p){ return valueOf(p.id)==="";}))
+pending.push("替代役尚未編排9/10/11勤務（制度帶入維持空白，平均排班別時再排）");
 if(cadreOnDuty.length>=2&&!(roles&&roles.firstShift!=null)&&!supportIn){
 var second=cadreOnDuty.find(function(pid){ return pid!==determinedSupervisor;});
 if(second!=null&&valueOf(second)!=="1"&&valueOf(second)!=="")
@@ -1656,6 +1660,40 @@ if(d){ st.dutyHours+=d.hours; if(d.late) st.lateDays+=1;}
 });
 }
 return Array.from(stats.values());
+}
+/* 替代役預設輪替（每日2人上班）：與 computeYinanCells 未設定月份的
+   預設相同。制度帶入後替代役維持空白，平均排班別時依此決定上班／V，
+   再平衡9/10/11代號。 */
+var SCHED_YINAN_PAIRS=[[81,82],[83,84],[81,83],[82,84],[81,84],[82,83]];
+function schedDefaultYinanPair(y,m,day){
+var base=Math.round(Date.parse(isoOf(y,m,1)+"T00:00:00Z")/86400000);
+return SCHED_YINAN_PAIRS[((base+day)%SCHED_YINAN_PAIRS.length+
+SCHED_YINAN_PAIRS.length)%SCHED_YINAN_PAIRS.length];
+}
+/* 平均排班別編排替代役勤務前，先補空白日：
+   整天四人皆空白＝制度帶入後尚未排，依預設輪替決定上班（先填9）／V；
+   已有代號的日子不動上班名單（只平衡代號）；
+   部分空白、部分V／假別＝手動調整過，空白者視為上班。 */
+function schedFillYinanBlankDays(personnel,monthObj,cells){
+var dim=schedDim(monthObj.rocYear,monthObj.month);
+var yinan=personnel.filter(function(p){
+return p.kind==="yinan"&&p.name.trim()!=="";
+});
+if(!yinan.length) return;
+for(var day=1;day<=dim;day++){
+var vals=yinan.map(function(p){ return cells[day+":"+p.id]||"";});
+if(vals.some(function(v){ return schedCellKind(v)==="yinan";})) continue;
+var blanks=yinan.filter(function(p,i){ return vals[i]==="";});
+if(!blanks.length) continue;
+if(blanks.length===yinan.length){
+var pair=schedDefaultYinanPair(monthObj.rocYear+1911,monthObj.month,day);
+yinan.forEach(function(p){
+cells[day+":"+p.id]=pair.indexOf(p.id)>=0?"9":"V";
+});
+}else{
+blanks.forEach(function(p){ cells[day+":"+p.id]="9";});
+}
+}
 }
 function schedBalanceYinanCodes(personnel,monthObj,cells){
 var dim=schedDim(monthObj.rocYear,monthObj.month);
@@ -1832,7 +1870,17 @@ cells[key]="公假"+n;
 }
 });
 }
-schedBalanceYinanCodes(personnel,monthObj,cells);
+/* 替代役比照主管／1-4號班：制度帶入維持空白，清掉9-13代號與V，
+   9/10/11勤務等平均排班別再編排；手動填的假別保留。
+   替代役不納入可填假格數（schedDayCalc 只數1-15號上班格）。 */
+personnel.filter(function(p){ return p.kind==="yinan";})
+.forEach(function(p){
+for(var yday=1;yday<=dim;yday++){
+var ykey=yday+":"+p.id;
+var ykind=schedCellKind(cells[ykey]||"");
+if(ykind==="yinan"||ykind==="rest") delete cells[ykey];
+}
+});
 var changed=0;
 var keys=new Set(Object.keys(monthObj.cells).concat(Object.keys(cells)));
 keys.forEach(function(k){
@@ -2046,6 +2094,8 @@ else if(v==="3") st.three+=1;
 }
 });
 }
+/* 替代役9/10/11勤務在平均排班別時才編排（制度帶入維持空白） */
+schedFillYinanBlankDays(personnel,monthObj,cells);
 var yinanStats=schedBalanceYinanCodes(personnel,monthObj,cells);
 var changed=0;
 var keys=new Set(Object.keys(monthObj.cells).concat(Object.keys(cells)));
@@ -2121,10 +2171,8 @@ else cells[day+":"+p.id]="V";
 }
 return cells;
 }
-var pairs=[[81,82],[83,84],[81,83],[82,84],[81,84],[82,83]];
-var base=Math.round(Date.parse(isoOf(y,m,1)+"T00:00:00Z")/86400000);
 for(var d2=1;d2<=dim;d2++){
-var pair=pairs[((base+d2)%pairs.length+pairs.length)%pairs.length];
+var pair=schedDefaultYinanPair(y,m,d2);
 YINAN_STAFF.forEach(function(p){
 cells[d2+":"+p.id]=pair.indexOf(p.id)>=0?"9":"V";
 });
@@ -2932,7 +2980,7 @@ state.teamScrollDay=todayParts().d; scrollToTeamDay();
 });
 var re=document.getElementById("republishBtn");
 if(re) re.addEventListener("click",function(){
-openConfirm("重新發布","會依制度重新帶入本月輪休V、公假與空白上班，原已排的主管／1–4號班會清掉、等平均排班別再排，已填假別會保留。確定嗎？",
+openConfirm("重新發布","會依制度重新帶入本月輪休V、公假與空白上班，原已排的主管／1–4號班與替代役9/10/11勤務會清掉（替代役維持空白）、等平均排班別再排，已填假別會保留。確定嗎？",
 "確定覆寫",function(){ publishMonth(true);});
 });
 if(state.teamScrollDay) scrollToTeamDay();
@@ -2945,7 +2993,8 @@ el.scrollIntoView({block:"center",behavior:"smooth"});
 });
 }
 /* 制度帶入發布（班表頁按鈕）：與排班分頁同一套邏輯，
-只重帶輪休V、公假與空白上班，主管／1–4號班清掉等平均排班別，已填假別保留 */
+只重帶輪休V、公假與空白上班，主管／1–4號班與替代役9/10/11勤務清掉
+（替代役維持空白）等平均排班別，已填假別保留 */
 function publishMonth(overwrite){
 if(state.busy) return;
 var c=curCursor();
@@ -3495,14 +3544,15 @@ if(!entry.published){
 html+='<div class="empty">'+roc+'年'+c.m+'月預定表尚未建立<br>'+
 '<span style="font-size:15px">按上方「制度帶入」，依每人起始日帶入2勤2休底表'+
 '（受訓者平日公假、假日輪休；116年1月起9號與1號對訂），只帶入輪休V、'+
-'公假與空白上班，主管與1–4號班等填假後按「平均排班別」再排。'+
+'公假與空白上班，主管與1–4號班、替代役9/10/11勤務等填假後按「平均排班別」再排'+
+'（替代役制度帶入維持空白，也不納入可填假格數）。'+
 '確認後建立本月，同仁就能在填假頁填假。</span></div></section>';
 return html;
 }
 html+='<p class="hint">點格子選主管／1／2／3／4／V／假別，V與假別自動編號不重複。'+
 '去支援其他單位格填16，來支援者點16號格選支援隊員（1號班）或支援幹部（主管），'+
 '姓名填當天備註（格式：單位支援/姓名）。點日期格選日期，點備註格跳到最下面編輯備註。'+
-'日期下紅字⚠是違規，黃字「待排」是尚未排主管／班別。</p>';
+'日期下紅字⚠是違規，黃字「待排」是尚未排主管／班別／替代役勤務。</p>';
 if(state.schedView==="person") html+=schedPersonHtml(c,entry);
 else html+=schedMatrixHtml(c,entry);
 html+='</section>';
@@ -3517,7 +3567,8 @@ return '<div class="sched-panel"><p>依名單起始日推<b>工作2天、休息2
 '受訓者平日公假、假日V。116年1月起14人分兩班，9號與1號對訂（相位互補）。'+
 '只帶入輪休V、公假與空白上班，不排主管與1–4號班（原已排的主管／'+
 '1–4號班會清回空白上班或依制度V／公假）；已填的其他假別保留，'+
-'替代役代號依值班時數平衡。填假完成後按「平均排班別」再排主管與1–4號班。'+
+'替代役維持空白（原已排的9/10/11代號與V會清掉，手動假別保留），不納入可填假格數。'+
+'填假完成後按「平均排班別」再排主管、1–4號班與替代役9/10/11勤務。'+
 '本次將異動 <b>'+preview.changed+'</b> 格。</p>'+
 '<div class="sched-panel-acts">'+
 '<button type="button" class="big-btn blue sched-confirm" id="schedSystemConfirm"'+
@@ -3533,7 +3584,8 @@ var personnel=schedPersonnel();
 var html='<div class="sched-panel"><p>依'+(c.y-1911)+'年'+c.m+
 '月每天上班人員指派<b>主管與1/2/3/4號班</b>：主管依幹部規則（雙幹部時另一位固定1號班），'+
 '每人1號班次數、2+4號班（夜救）次數盡量平均；'+
-'連續兩天上班不要兩天都是夜救；替代役依當月累計值班時數分配代號平衡時數，'+
+'連續兩天上班不要兩天都是夜救；替代役空白日依預設輪替（每日2人）決定上班／V，'+
+'再依當月累計值班時數分配9/10/11代號平衡時數，'+
 '連續上班避免連續值班到22點。休假、公假、V不動。'+
 '本次將異動 <b>'+preview.changed+'</b> 格，寫入後可按「還原排班前」回復。</p>'+
 '<div class="sched-stats-wrap"><table class="sched-stats"><thead><tr>'+
@@ -4042,7 +4094,7 @@ return schedWriteWholeMonth(c,entry,result.cells);
 }).then(function(){
 state.busy=false; state.schedPanel=null; state.schedPreview=null;
 render();
-toast("制度帶入完成：已帶入輪休V、公假與空白上班，主管與1–4號班尚未排，填假後按平均排班別");
+toast("制度帶入完成：已帶入輪休V、公假與空白上班，主管、1–4號班與替代役勤務尚未排（替代役維持空白），填假後按平均排班別");
 }).catch(function(err){
 state.busy=false; render();
 toast("制度帶入失敗："+(err.message||"請確認網路後再試"));
@@ -4065,7 +4117,7 @@ state.busy=false; state.schedPanel=null; state.schedPreview=null;
 state.schedUndo={key:monthKey(c.y,c.m),cells:undoCells};
 render();
 toast("平均排班別完成：已指派"+(c.y-1911)+"年"+c.m+
-"月主管與1/2/3/4號班，可再點格子微調，或按「還原排班前」回復");
+"月主管、1/2/3/4號班與替代役9/10/11勤務，可再點格子微調，或按「還原排班前」回復");
 }).catch(function(err){
 state.busy=false; render();
 toast("平均排班別失敗："+(err.message||"請確認網路後再試"));
