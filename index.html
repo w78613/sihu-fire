@@ -297,6 +297,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-toolbar .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
 .sched-toolbar .ghost-btn{min-height:46px}
 .sched-toolbar .ghost-btn:disabled{opacity:.45;cursor:not-allowed}
+.sched-toolbar .sched-clear-btn{color:var(--full-ink);border-color:var(--full-ink)}
 .sched-panel{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--bg)}
 .sched-panel p{margin:0 0 10px}
 .sched-panel-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -989,7 +990,7 @@ scheduleView: "team", /* 班表：team 全隊 / person 個人整月 */
 viewPersonId: null, /* 個人班表目前選的人（番號，含替代役81-84） */
 teamFocusDay: null, teamScrollDay: null,
 schedView: "matrix", schedPersonId: 1, schedDay: null,
-schedShowCalc: true, schedPanel: null, schedPreview: null, schedReloading: false,
+schedShowCalc: true, schedPanel: null, schedPreview: null, schedClearing: false,
 schedBalanceLoading: false, schedPrevNight: null, schedUndo: null,
 schedFocusNote: false, schedNoteSavedDay: null, schedNoteSavedKey: "",
 avoidPairs: [[7,8]],
@@ -1140,7 +1141,7 @@ state.auth=null; state.profile=null; state.swaps=null; state.users=null; state.m
 state.tab="mine"; state.scheduleView="team"; state.viewPersonId=null; state.teamFocusDay=null; state.teamScrollDay=null;
 state.schedView="matrix"; state.schedPersonId=1; state.schedDay=null;
 state.schedPanel=null; state.schedPreview=null; state.schedUndo=null;
-state.schedReloading=false;
+state.schedClearing=false;
 state.schedPrevNight=null; state.schedNoteSavedDay=null;
 state.chiefView="month"; state.dutyDate=null; state.dutyLocal=null;
 state.batchOpen=false; state.batchMonthKey=""; state.batchMessage="";
@@ -1169,7 +1170,7 @@ return refreshToken().then(function(){ return fbFetch(path,opts,true);});
 if(!r.ok){
 return r.text().then(function(){
 throw new Error(r.status===401||r.status===403
-? "權限不足（"+r.status+"）：請分隊長到 Firebase → Realtime Database → 規則，確認已發布並開放登入者讀寫（auth != null），發布後回來按「重新載入」。"
+? "權限不足（"+r.status+"）：請分隊長到 Firebase → Realtime Database → 規則，確認已發布並開放登入者讀寫（auth != null），發布後回來重新整理頁面再試。"
 : "連線失敗（"+r.status+"），請確認網路後再試。");
 });
 }
@@ -3487,9 +3488,10 @@ var html='<section class="card sched-card"><h2>每月預定表 · '+roc+'年'+c.
 ?'<button type="button" class="ghost-btn" id="schedUndoBtn">還原排班前</button>':"")+
 '<button type="button" class="ghost-btn" id="schedCalcBtn" aria-pressed="'+
 state.schedShowCalc+'">計算欄位'+(state.schedShowCalc?"（收起）":"")+'</button>'+
-'<button type="button" class="ghost-btn" id="schedReloadBtn"'+
-(state.schedReloading?" disabled":"")+'>'+
-(state.schedReloading?"重新載入中…":"重新載入")+'</button>'+
+'<button type="button" class="ghost-btn sched-clear-btn" id="schedClearBtn"'+
+((!entry.published||state.busy||state.schedClearing)?" disabled":"")+
+' aria-label="清空'+roc+'年'+c.m+'月每月預定表">'+
+(state.schedClearing?"清空中…":"清空當月每月勤務表")+'</button>'+
 (entry.published?'<button type="button" class="ghost-btn" id="schedMonthExport">匯出預定表 Excel</button>':"")+
 '</div>';
 if(state.schedPanel==="system") html+=schedSystemPanelHtml(c,entry);
@@ -3898,26 +3900,15 @@ var calcBtn=document.getElementById("schedCalcBtn");
 if(calcBtn) calcBtn.addEventListener("click",function(){
 state.schedShowCalc=!state.schedShowCalc; render();
 });
-var reloadBtn=document.getElementById("schedReloadBtn");
-if(reloadBtn) reloadBtn.addEventListener("click",function(){
-/* 直接強制重抓目前月份的雲端資料（不走快取），並顯示載入中／
-   完成提示；之前只呼叫 refreshAll，畫面毫無變化，看起來像沒功能 */
-if(state.schedReloading) return;
-state.schedReloading=true;
-state.schedPreview=null;
-state.batch2Loaded=false;
-render();
-Promise.all([loadMonth(c.y,c.m,true),loadStaff(),
-loadBalanceSettings(),loadBatch2(true)])
-.then(function(){
-state.schedReloading=false;
-render();
-toast("已重新載入"+(c.y-1911)+"年"+c.m+"月預定表");
-}).catch(function(err){
-state.schedReloading=false;
-render();
-toast("重新載入失敗："+(err.message||"請確認網路後再試"));
-});
+var clearBtn=document.getElementById("schedClearBtn");
+if(clearBtn) clearBtn.addEventListener("click",function(){
+if(state.busy||state.schedClearing||!entry.published) return;
+/* 清空是刪整月資料，先跳確認並講清楚會刪什麼，避免誤按 */
+openConfirm("清空"+(c.y-1911)+"年"+c.m+"月每月預定表",
+"整月會全部清掉：主管／1–4號班、輪休V、同仁已填的假、備註、預扣，"+
+"和替代役81–84出勤都會刪除，無法還原。清完本月回到「尚未建立」，"+
+"要按「制度帶入」重新建立，同仁才能再填假。確定清空嗎？",
+"確定清空",function(){ schedClearMonth(c);});
 });
 var monthExportBtn=document.getElementById("schedMonthExport");
 if(monthExportBtn) monthExportBtn.addEventListener("click",function(){
@@ -4099,6 +4090,48 @@ toast("已還原平均排班別前的班別");
 }).catch(function(err){
 state.busy=false; render();
 toast("還原失敗："+(err.message||"請確認網路後再試"));
+});
+}
+/* 清空當月每月預定表：正式格＋備註（content）、預扣（dayDeducts）、
+   替代役出勤（webapp/yinan）用同一次多路徑 PATCH 全刪，不會清一半；
+   刪完本月回到尚未建立（published=false），按制度帶入重新建立。
+   調假申請與填假紀錄是紀錄，不在清空範圍。 */
+function schedClearMonth(c){
+if(state.busy||state.schedClearing) return;
+state.busy=true; state.schedClearing=true;
+state.schedPanel=null; state.schedPreview=null;
+render();
+var key=monthKey(c.y,c.m),deleted=false;
+var updates={};
+updates["duty_system/"+key+"/content"]=null;
+updates["duty_system/"+key+"/settings/dayDeducts"]=null;
+updates["webapp/yinan/"+key]=null;
+fbPatch("",updates).then(function(){
+deleted=true;
+return loadMonth(c.y,c.m,true);
+}).then(function(entry){
+state.busy=false; state.schedClearing=false;
+if(state.schedUndo&&state.schedUndo.key===key) state.schedUndo=null;
+state.schedNoteSavedDay=null;
+render();
+if(entry.published)
+toast("清空後仍讀到"+(c.y-1911)+"年"+c.m+"月預定表，請確認網路後再試");
+else
+toast("已清空"+(c.y-1911)+"年"+c.m+"月每月預定表，按「制度帶入」可重新建立");
+}).catch(function(err){
+state.busy=false; state.schedClearing=false;
+if(deleted){
+/* 已刪掉、只是重讀失敗：本地直接標成尚未建立，不顯示已刪的舊表 */
+state.months[key]={published:false,cells:{},notes:{},deducts:{},
+yinanStored:false,yinanCells:computeYinanCells(c.y,c.m,null)};
+if(state.schedUndo&&state.schedUndo.key===key) state.schedUndo=null;
+state.schedNoteSavedDay=null;
+render();
+toast("已清空"+(c.y-1911)+"年"+c.m+"月每月預定表，按「制度帶入」可重新建立");
+}else{
+render();
+toast("清空失敗："+(err.message||"請確認網路後再試"));
+}
 });
 }
 function openSchedCellPicker(day,pid){
