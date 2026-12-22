@@ -338,7 +338,6 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-c-leave{background:var(--support);color:var(--support-ink);font-weight:600;font-size:14px}
 .sched-c-support{background:var(--work);color:var(--work-ink);font-weight:900}
 .sched-c-blank{color:var(--sub)}
-.sched-determined{opacity:.55}
 .sched-note-cell{text-align:left;font-size:14px}
 .sched-note-btn{display:block;width:100%;min-height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;padding:4px 6px;word-break:break-all}
 .sched-note-empty{color:var(--sub)}
@@ -1390,38 +1389,30 @@ return p.id!==16&&(valueOf(p.id)==="16"||(valueOf(p.id)==="15"&&supportIn));
 }).map(function(p){ return p.id;});
 var supervisors=formal.filter(function(p){ return valueOf(p.id)==="主管";})
 .map(function(p){ return p.id;});
+/* 主管與1-4號班只認已寫入格子的值：制度帶入後上班格是空白，
+   不自動判定誰是主管／1號班，等「平均排班別」才寫入。
+   roles 只用來檢查已填值是否違反主管規則、及2/3號調假無法判定。 */
 var supervisor=supervisors.length?supervisors[0]:null;
 var roleWarnings=[];
 var roles=monthObj?schedDetermineCadreRoles(personnel,cells,day,monthObj.rocYear,monthObj.month):null;
-if(roles&&roles.supervisor!=null){
-if(supervisor!=null&&supervisor>3&&supervisor!==16){
+var determinedSupervisor=roles&&roles.supervisor!=null?roles.supervisor:supervisor;
+if(roles&&roles.supervisor!=null&&
+supervisor!=null&&supervisor>3&&supervisor!==16){
 roleWarnings.push("依主管規則帶班幹部是"+roles.supervisor+"號（"+roles.reason+
 "），預定表主管填在"+supervisor+"號，請修正");
-}
-supervisor=roles.supervisor;
 }
 var shifts={},shiftDup=[];
 ["1","2","3","4"].forEach(function(s){
 var holders=formal.filter(function(p){ return valueOf(p.id)===s;})
 .map(function(p){ return p.id;});
-if(s==="1"&&roles&&roles.supervisor!=null)
-holders=holders.filter(function(pid){ return pid!==roles.supervisor;});
 shifts[s]=holders.length?holders[0]:null;
 if(holders.length>1)
 shiftDup.push(s+"號班有"+holders.length+"人（"+holders.join("、")+"）");
 });
-if(roles&&roles.firstShift!=null){
-if(shifts["1"]!=null&&shifts["1"]>3){
+if(roles&&roles.firstShift!=null&&
+shifts["1"]!=null&&shifts["1"]>3){
 roleWarnings.push("雙幹部另一位幹部"+roles.firstShift+
 "號應為一號勤務，預定表1號班填在"+shifts["1"]+"號，請修正");
-}
-shifts["1"]=roles.firstShift;
-}
-var firstShiftAuto=null;
-if(shifts["1"]==null&&supervisor!=null){
-var dim=monthObj?schedDim(monthObj.rocYear,monthObj.month):31;
-firstShiftAuto=schedPickAutoFirstShift(personnel,cells,day,dim);
-if(firstShiftAuto!=null) shifts["1"]=firstShiftAuto;
 }
 var yinanOnDuty=yinan.filter(function(p){
 return schedCellKind(valueOf(p.id))==="yinan";
@@ -1467,7 +1458,7 @@ pending.push("2、3號上班無法判定誰跟1號調假，請選帶班幹部");
 }else if(!supervisors.length&&!cadreOnDuty.length){
 warnings.push("沒有幹部上班：幹部1、2、3號每天至少1人上班擔任主管");
 }
-if(supervisors.length>1&&!(roles&&roles.supervisor!=null))
+if(supervisors.length>1)
 warnings.push("主管有"+supervisors.length+"人（"+supervisors.join("、")+"），應只有1人");
 if(supervisor!=null&&[1,2,3].indexOf(supervisor)<0&&supervisor!==16)
 warnings.push("主管是"+supervisor+"號，主管應由幹部1、2、3號擔任");
@@ -1477,7 +1468,7 @@ if(supportIn&&!supportOut.length)
 pending.push("有來支援"+(supportIn.kind==="cadre"?"幹部（主管）":"隊員（1號班）")+
 "，但未填去支援者（去支援的人格填16）");
 if(supportIn&&supportIn.kind==="member"&&cadreOnDuty.length>=2){
-var extra1=cadreOnDuty.find(function(pid){ return pid!==supervisor;});
+var extra1=cadreOnDuty.find(function(pid){ return pid!==determinedSupervisor;});
 warnings.push("支援隊員排1號班，另一位幹部"+extra1+"號未排班別，請確認當天組成");
 }
 if(supportIn&&supportIn.kind==="cadre"&&cadreOnDuty.length>=2){
@@ -1486,19 +1477,23 @@ return pid!==(roles?roles.firstShift:null);
 });
 warnings.push("支援幹部當主管，幹部"+extra2+"號未排班別，請確認當天組成");
 }
-var missingShifts=["1","2","3","4"].filter(function(s){ return shifts[s]==null;});
-if(missingShifts.length){
+var missingRoles=[];
+if(supervisor==null&&cadreOnDuty.length&&!(roles&&roles.undetermined))
+missingRoles.push("主管");
+["1","2","3","4"].forEach(function(s){
+if(shifts[s]==null) missingRoles.push(s+"號班");
+});
+if(missingRoles.length){
 if(formalBlank>0){
-pending.push("尚未排班別：空白上班"+formalBlank+"人，"+
-missingShifts.map(function(s){ return s+"號班";}).join("、")+
-"待指派（可用平均排班別）");
+pending.push("尚未排主管／班別：空白上班"+formalBlank+"人，"+
+missingRoles.join("、")+"待指派（填假後按平均排班別）");
 }else{
-missingShifts.forEach(function(s){ warnings.push("缺"+s+"號班");});
+missingRoles.forEach(function(r){ warnings.push("缺"+r);});
 }
 }
 shiftDup.forEach(function(w){ warnings.push(w);});
 if(cadreOnDuty.length>=2&&!(roles&&roles.firstShift!=null)&&!supportIn){
-var second=cadreOnDuty.find(function(pid){ return pid!==supervisor;});
+var second=cadreOnDuty.find(function(pid){ return pid!==determinedSupervisor;});
 if(second!=null&&valueOf(second)!=="1"&&valueOf(second)!=="")
 warnings.push("幹部"+second+"號上班但不是1號班（雙主管時另一位幹部應排1號班）");
 }
@@ -1509,10 +1504,9 @@ if(new Set(yinanCodes).size!==yinanCodes.length)
 warnings.push("役男代號重複，請檢查9/10/11/12/13是否填重");
 return {
 supervisor:supervisor,
-supervisorReason:roles?roles.reason:null,
+supervisorReason:(supervisor!=null&&roles&&roles.supervisor===supervisor)
+?roles.reason:null,
 supervisorUndetermined:roles?!!roles.undetermined:false,
-firstShiftCadre:roles?roles.firstShift:null,
-firstShiftAuto:firstShiftAuto,
 shifts:shifts,yinanOnDuty:yinanOnDuty,cadreOnDuty:cadreOnDuty,
 cadreMode:cadreMode,formalOnDuty:formalOnDuty,leaveCount:formalLeave,
 leaveQuota:leaveQuota,formalBlank:formalBlank,planned:planned,
@@ -1799,7 +1793,10 @@ formal.forEach(function(p){
 var key=day+":"+p.id;
 var current=cells[key]||"";
 var kind=schedCellKind(current);
+/* 主管／1-4號班一併覆寫：制度帶入只載入輪休V、公假與空白上班，
+   主管與班別等平均排班別再排；其他假別與去支援16保留 */
 var overwritable=current===""||kind==="rest"||
+kind==="supervisor"||kind==="shift"||
 schedCellBase(current)==="公假A"||
 (schedTraining(p)&&schedIsPublicLeaveBase(schedCellBase(current)));
 if(!overwritable) return;
@@ -1836,7 +1833,6 @@ cells[key]="公假"+n;
 });
 }
 schedBalanceYinanCodes(personnel,monthObj,cells);
-schedApplyCadreRoles(personnel,monthObj,cells);
 var changed=0;
 var keys=new Set(Object.keys(monthObj.cells).concat(Object.keys(cells)));
 keys.forEach(function(k){
@@ -2010,6 +2006,11 @@ else cells[key]=slot;
 if(slot) assignedSlots.add(slot);
 if(slot==="2"||slot==="4") nightToday.add(id);
 });
+var hasSupervisor=cells[d.day+":16"]==="主管"||formal.some(function(p){
+return cells[d.day+":"+p.id]==="主管";
+});
+if(!hasSupervisor&&undeterminedDays.indexOf(d.day)<0)
+violations.push(monthObj.month+"月"+d.day+"日沒有幹部上班，主管未排");
 ["1","2","3","4"].forEach(function(slot){
 if(!assignedSlots.has(slot))
 violations.push(monthObj.month+"月"+d.day+"日上班人數不足，"+slot+"號班未排");
@@ -2054,13 +2055,6 @@ if((monthObj.cells[k]||"")!==(cells[k]||"")) changed+=1;
 return {cells:cells,changed:changed,stats:Array.from(stats.values()),
 yinanStats:yinanStats,violations:violations};
 }
-function schedDeterminedLabel(comp,personId,value){
-if(personId===comp.supervisor) return "主管";
-if(personId===comp.firstShiftCadre) return "1";
-if(personId===comp.firstShiftAuto) return "1";
-return schedDisplayCell(value);
-}
-
 /* 可填格數與排班分頁同一套計算（照 Excel 公式，見 schedDayCalc）：
 預計＝1–15號上班格數（空白＋主管＋1–4號班），預扣手動（預設0），
 真實＝預計−預扣，可填＝真實−5（最少0） */
@@ -2938,7 +2932,7 @@ state.teamScrollDay=todayParts().d; scrollToTeamDay();
 });
 var re=document.getElementById("republishBtn");
 if(re) re.addEventListener("click",function(){
-openConfirm("重新發布","會依制度重新帶入本月輪休與受訓公假底表，已填的主管／班別／假別會保留。確定嗎？",
+openConfirm("重新發布","會依制度重新帶入本月輪休V、公假與空白上班，原已排的主管／1–4號班會清掉、等平均排班別再排，已填假別會保留。確定嗎？",
 "確定覆寫",function(){ publishMonth(true);});
 });
 if(state.teamScrollDay) scrollToTeamDay();
@@ -2951,7 +2945,7 @@ el.scrollIntoView({block:"center",behavior:"smooth"});
 });
 }
 /* 制度帶入發布（班表頁按鈕）：與排班分頁同一套邏輯，
-已填的主管／班別／假別保留，只重帶輪休與受訓公假底表 */
+只重帶輪休V、公假與空白上班，主管／1–4號班清掉等平均排班別，已填假別保留 */
 function publishMonth(overwrite){
 if(state.busy) return;
 var c=curCursor();
@@ -3500,8 +3494,9 @@ html+=schedBalancePanelHtml(c,entry);
 if(!entry.published){
 html+='<div class="empty">'+roc+'年'+c.m+'月預定表尚未建立<br>'+
 '<span style="font-size:15px">按上方「制度帶入」，依每人起始日帶入2勤2休底表'+
-'（受訓者平日公假、假日輪休；116年1月起9號與1號對訂），確認後建立本月，'+
-'同仁就能在填假頁填假。</span></div></section>';
+'（受訓者平日公假、假日輪休；116年1月起9號與1號對訂），只帶入輪休V、'+
+'公假與空白上班，主管與1–4號班等填假後按「平均排班別」再排。'+
+'確認後建立本月，同仁就能在填假頁填假。</span></div></section>';
 return html;
 }
 html+='<p class="hint">點格子選主管／1／2／3／4／V／假別，V與假別自動編號不重複。'+
@@ -3520,7 +3515,9 @@ var preview=schedSystemPreview(c,entry);
 return '<div class="sched-panel"><p>依名單起始日推<b>工作2天、休息2天</b>帶入'+
 (c.y-1911)+'年'+c.m+'月勤休底表：休日填V並編號、勤日空白（上班）、'+
 '受訓者平日公假、假日V。116年1月起14人分兩班，9號與1號對訂（相位互補）。'+
-'已填的主管／1–4號班與其他假別保留，替代役代號依值班時數平衡。'+
+'只帶入輪休V、公假與空白上班，不排主管與1–4號班（原已排的主管／'+
+'1–4號班會清回空白上班或依制度V／公假）；已填的其他假別保留，'+
+'替代役代號依值班時數平衡。填假完成後按「平均排班別」再排主管與1–4號班。'+
 '本次將異動 <b>'+preview.changed+'</b> 格。</p>'+
 '<div class="sched-panel-acts">'+
 '<button type="button" class="big-btn blue sched-confirm" id="schedSystemConfirm"'+
@@ -3534,9 +3531,10 @@ return '<div class="sched-panel"><p>載入上月班表並計算平均排班別�
 var preview=schedBalancePreview(c,entry);
 var personnel=schedPersonnel();
 var html='<div class="sched-panel"><p>依'+(c.y-1911)+'年'+c.m+
-'月每天上班人員平均指派<b>1/2/3/4號班</b>：每人1號班次數、2+4號班（夜救）次數盡量平均；'+
+'月每天上班人員指派<b>主管與1/2/3/4號班</b>：主管依幹部規則（雙幹部時另一位固定1號班），'+
+'每人1號班次數、2+4號班（夜救）次數盡量平均；'+
 '連續兩天上班不要兩天都是夜救；替代役依當月累計值班時數分配代號平衡時數，'+
-'連續上班避免連續值班到22點。主管、休假、公假、V不動，雙主管時另一幹部固定1號班。'+
+'連續上班避免連續值班到22點。休假、公假、V不動。'+
 '本次將異動 <b>'+preview.changed+'</b> 格，寫入後可按「還原排班前」回復。</p>'+
 '<div class="sched-stats-wrap"><table class="sched-stats"><thead><tr>'+
 ["人員","上班","主管","1號班（原）","夜救2+4（原）","3號班"].map(function(h){
@@ -3622,15 +3620,12 @@ d+'<span class="sched-wd">'+WD[wd]+'</span>'+
 '</button></th>';
 personnel.forEach(function(p){
 var v=cells[d+":"+p.id]||"";
-var determined=schedDeterminedLabel(comp,p.id,v);
-var isDetermined=determined!==schedDisplayCell(v);
-var display=isDetermined?determined:
-(publicLabels[p.id]||determined);
+var display=publicLabels[p.id]||schedDisplayCell(v);
 html+='<td><button type="button" class="sched-cell '+
-schedCellClass(display,p.id)+(isDetermined?" sched-determined":"")+
+schedCellClass(display,p.id)+
 '" data-sched-cell="'+d+':'+p.id+'" aria-label="'+c.m+'月'+d+'日 '+
 p.id+'號'+esc(p.name||(p.id===16?"支援人員":""))+' 目前'+
-esc(isDetermined?display+"（主管規則判定）":display||"空白")+
+esc(display||"空白上班")+
 '，點選修改">'+esc(display)+'</button></td>';
 });
 html+='<td class="sched-note-cell"><button type="button" class="sched-note-btn" '+
@@ -3676,9 +3671,7 @@ html+='<tr class="sched-calc-note"><th class="sched-date-col"></th>'+
 return html+'</tbody></table></div>';
 }
 function schedPersonStatus(pid,value,comp){
-var determined=schedDeterminedLabel(comp,pid,value);
-if(determined==="主管") return {label:"主管",style:"主管",work:true};
-if(determined==="1"&&value!=="1") return {label:"1號班",style:"1",work:true};
+if(value==="主管") return {label:"主管",style:"主管",work:true};
 if(value==="")
 return isYinanId(pid)?{label:"空白",style:"",work:false}
 :{label:"上班",style:"1",work:true};
@@ -4049,7 +4042,7 @@ return schedWriteWholeMonth(c,entry,result.cells);
 }).then(function(){
 state.busy=false; state.schedPanel=null; state.schedPreview=null;
 render();
-toast("制度帶入完成：已依起始日帶入2勤2休底表，可再點格子填假");
+toast("制度帶入完成：已帶入輪休V、公假與空白上班，主管與1–4號班尚未排，填假後按平均排班別");
 }).catch(function(err){
 state.busy=false; render();
 toast("制度帶入失敗："+(err.message||"請確認網路後再試"));
@@ -4072,7 +4065,7 @@ state.busy=false; state.schedPanel=null; state.schedPreview=null;
 state.schedUndo={key:monthKey(c.y,c.m),cells:undoCells};
 render();
 toast("平均排班別完成：已指派"+(c.y-1911)+"年"+c.m+
-"月1/2/3/4號班，可再點格子微調，或按「還原排班前」回復");
+"月主管與1/2/3/4號班，可再點格子微調，或按「還原排班前」回復");
 }).catch(function(err){
 state.busy=false; render();
 toast("平均排班別失敗："+(err.message||"請確認網路後再試"));
