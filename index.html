@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261223-1027：換休/外宿番號放標籤下方、備考去掉「時數 小時」 -->
-<html lang="zh-Hant" data-version="20261223-1027">
+<!-- 四湖分隊班表 版本 20261223-1212：填假接力彈窗確認「我填完了，通知下一個人？」是/否（填滿這次天數自動跳、按接力卡按鈕也先確認）；含勤務模組平衡、備勤遞補不留空洞 -->
+<html lang="zh-Hant" data-version="20261223-1212">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -550,7 +550,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1027</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1212</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -1034,7 +1034,7 @@ moduleOutHours: {"1":0,"2":0,"3":0,"4":0}, printPreview: false,
 pollTimer: null, lastPollAt: 0,
 lineConfig: null, lineConfigLoaded: false, lineRelayByMonth: {}, lineDaysByMonth: {},
 lineBindings: null, lineQuota: null, lineQuotaErr: "",
-lineBusy: false, linePanelNext: true,
+lineBusy: false, linePanelNext: true, lineAutoPrompted: {},
 swapAlertBootDone: false, audioCtx: null,
 restoring: false, restoreErr: "", profileErr: "", savedAuth: null
 };
@@ -3178,9 +3178,11 @@ type:type||"清除",uid:state.auth.uid,at:new Date().toISOString()
 }).catch(function(){});
 }).then(function(){
 return loadMonth(c.y,c.m,true);
-}).then(function(){
+}).then(function(entry){
 state.busy=false; closeSheet(); render();
 toast(type?("已填 "+c.m+"月"+day+"日 "+type):("已清除 "+c.m+"月"+day+"日假別"));
+/* 填滿這次應填天數才跳接力確認，不會每填一格就彈 */
+if(type) lineMaybeAutoPrompt(c,pid,entry);
 }).catch(function(err){
 state.busy=false; closeSheet(); render();
 toast(err.message||"儲存失敗，請再試一次");
@@ -3409,7 +3411,8 @@ return "自"+(d.getMonth()+1)+"月"+d.getDate()+"日 "+
 pad2(d.getHours())+":"+pad2(d.getMinutes())+"開始等（已等約"+hrs+"小時"+
 (hrs>=24?"，機器人已在逾時提醒":"，超過24小時機器人會自動提醒")+"）";
 }
-/* 填假頁接力卡片：只按一次「我填完了，通知下一個人」，不跳確認視窗 */
+/* 填假頁接力卡片：填滿這次應填天數自動跳確認視窗，按「我填完了，
+通知下一個人」也先跳同樣確認，選「是」才推進接力並LINE私訊下一位 */
 function viewLineLeaveCard(){
 var c=curCursor(),pid=fillTargetId();
 var info=lineClassOf(pid,c.y,c.m);
@@ -3446,12 +3449,88 @@ steps[cur].pid!==pid;
 html+='<button type="button" class="big-btn blue" id="lineNextBtn"'+
 (state.lineBusy||cur>=steps.length?" disabled":"")+'>'+
 (state.lineBusy?"通知中…":"我填完了，通知下一個人")+'</button>'+
-'<p class="hint" style="margin-top:10px">填完假按一次就好，機器人會LINE私訊下一個人'+
-'並寫明這次填幾天；輪到的人超過24小時還沒填完，之後每天自動提醒一次。'+
+'<p class="hint" style="margin-top:10px">填滿這次天數會跳出確認視窗，選「是」機器人才會'+
+'LINE私訊下一個人並寫明這次填幾天；選「否」不通知，之後再按上方按鈕一樣會先確認。'+
+'輪到的人超過24小時還沒填完，之後每天自動提醒一次。'+
 (alreadyDone?"你已經通知過了，不用重複按。":"")+'</p></section>';
 return html;
 }
-function lineNotifyNext(){
+/* 接力確認彈窗：選「是」才推進接力並LINE私訊下一位，選「否」不推進，
+之後可再按接力卡按鈕。先重讀接力狀態，確認真的輪到自己才跳視窗
+並寫明下一位是誰；還沒輪到／已完成就直接提示，不跳確認。 */
+function lineConfirmNotifyNext(){
+if(state.lineBusy||isYinan()) return;
+var c=curCursor(),pid=fillTargetId();
+var info=lineClassOf(pid,c.y,c.m);
+if(!info){ toast(person(pid).name+"不在填假順序內，不用通知"); return;}
+loadLineRelay(c.y,c.m).then(function(){
+var steps=lineStepsFor(c.y,c.m,info.cls);
+var s=lineRelayState(c.y,c.m,info.cls);
+var cur=lineCurrentStep(s,c.y,c.m,info.cls,steps);
+if(cur>=steps.length){
+toast("本月"+info.cls+"班填假接力已全部完成"); return;
+}
+var eff=cur<0?0:cur;
+if(steps[eff].pid!==pid){
+if(eff>0&&steps[eff-1].pid===pid)
+toast("已通知 "+steps[eff].pid+"號"+person(steps[eff].pid).name+"，不用重複按");
+else
+toast("現在輪到 "+steps[eff].pid+"號"+person(steps[eff].pid).name+
+" 填"+lineStepDaysText(steps[eff])+"，等他填完通知後才輪到你");
+return;
+}
+var next=steps[eff+1]||null;
+openSheet("我填完了，通知下一個人？",
+"<p>你這次填"+lineStepDaysText(steps[eff])+"。選「是」就結束這一步，"+
+(next?("機器人會LINE私訊下一位 <b>"+next.pid+"號"+esc(person(next.pid).name)+
+"</b>，請他填"+lineStepDaysText(next)+"。")
+:"這是最後一步，接力會全部完成並通知分隊長。")+
+"選「否」不通知，可以繼續修改，填好再按「我填完了，通知下一個人」。</p>"+
+'<div class="opts">'+
+'<button type="button" class="primary" id="lineConfirmYes">是</button>'+
+'<button type="button" id="lineConfirmNo">否</button></div>');
+document.getElementById("sheetCancel").hidden=true;
+document.getElementById("lineConfirmYes").addEventListener("click",function(){
+closeSheet(); lineDoNotifyNext();
+});
+document.getElementById("lineConfirmNo").addEventListener("click",function(){
+closeSheet();
+toast("好，還沒通知。填好再按「我填完了，通知下一個人」");
+});
+}).catch(function(err){
+toast(err.message||"操作失敗，請再試一次");
+});
+}
+/* 接力卡按鈕：先彈確認，選是才真的通知 */
+function lineNotifyNext(){ lineConfirmNotifyNext();}
+/* 自動彈窗時機：目前輪到的人存好一格假別後，若他本月已填假天數
+已達到「到這一步為止應填的累計天數」（含折返點連填2天），就跳確認；
+還沒填滿不彈，不干擾填寫。同一步在這次開啟APP期間只自動跳一次，
+選否後不再打擾，改由接力卡按鈕手動觸發。 */
+function lineMaybeAutoPrompt(c,pid,entry){
+if(!entry||state.lineBusy||isYinan()) return;
+var info=lineClassOf(pid,c.y,c.m);
+if(!info) return;
+loadLineRelay(c.y,c.m).then(function(){
+var steps=lineStepsFor(c.y,c.m,info.cls);
+var cur=lineCurrentStep(lineRelayState(c.y,c.m,info.cls),c.y,c.m,info.cls,steps);
+if(cur>=steps.length) return;
+var eff=cur<0?0:cur;
+if(steps[eff].pid!==pid) return;
+var need=0,i;
+for(i=0;i<=eff;i++) if(steps[i].pid===pid) need+=steps[i].days.length;
+var filled=0,dim=daysInMonth(c.y,c.m);
+for(i=1;i<=dim;i++)
+if(cellKind(entry.cells[i+":"+pid]||"")==="leave") filled++;
+if(filled<need) return;
+var key=lineYm(c.y,c.m)+"/"+info.cls+"/"+eff+"/"+pid;
+if(state.lineAutoPrompted[key]) return;
+state.lineAutoPrompted[key]=true;
+lineConfirmNotifyNext();
+}).catch(function(){});
+}
+/* 真正推進接力（確認選「是」後才呼叫）：重讀狀態再驗一次輪次 */
+function lineDoNotifyNext(){
 if(state.lineBusy||isYinan()) return;
 var c=curCursor(),pid=fillTargetId();
 var info=lineClassOf(pid,c.y,c.m);
@@ -3531,7 +3610,7 @@ var pm=linePanelMonth();
 var cfg=state.lineConfig||{};
 var t=todayParts(),nm=nextMonthParts();
 var html='<div class="sched-panel"><p><b>LINE機器人（四湖分隊小幫手機器人 '+
-LINE_OA_ID+'）</b>：同仁填完假按一次，機器人私訊下一個人；'+
+LINE_OA_ID+'）</b>：同仁填滿這次天數會跳確認視窗，選「是」機器人才私訊下一個人；'+
 '逾時24小時、之後每天自動提醒；每月免費200則，後台自動檢查額度'+
 '（用到150、180則會私訊分隊長）。</p>'+
 '<label class="f" for="lineCfgUrl">機器人後台網址（Apps Script部署網址）</label>'+
@@ -5290,6 +5369,353 @@ if(blankAt>=0) row.standby[blankAt]=id;
 });
 return generated;
 }
+/* 勤務模組平衡＋備勤遞補（2026-12-23 規則，取代先前「照Excel原樣不遞補」）：
+   白天08-22「第1、2備勤＋外勤（消防查察/水源查察/消防宣導/其他勤務）」次數：
+   3號班最多、1號班居中、2號班與4號班最少（2、4相差至多1次）。
+   有相關勤務移出番號時，備勤(1)-(13)往前遞補靠左排滿、不留空洞，主管維持備勤(14)
+   （主管休息/外出時該格空白）；遞補同時把外勤時數計入上列次數重新平衡，
+   已指定番號的外勤不改人，靠備勤(1)(2)分配補償；系統自動指派的消防宣導
+   仍優先3號班、其次1號班、再2/4號班（核心 generateDay 既有順序）。
+   夜間22-08順序不變（1號班值班、2/4號班第一/二出勤、3號班第三），只遞補空洞。
+   每人（主管/1-4號班）白天休息2小時；外勤撞到休息時段時另排休息時段補滿；
+   替代役不排休息，回到備勤遞補序。模組範本（含雲端儲存的修改）與每日生成共用同一邏輯。 */
+var BAN_SHIFT_CODES=["1","2","3","4"];
+function banCodeClass(code){
+if(BAN_SHIFT_CODES.indexOf(code)>=0) return 0;
+if(code==="9"||code==="10"||code==="11"||code==="12") return 2;
+return 1;
+}
+function banStableClassSort(list){
+return list.map(function(c,i){ return {c:c,i:i}; })
+.sort(function(a,b){
+return banCodeClass(a.c)-banCodeClass(b.c)||a.i-b.i;
+}).map(function(x){ return x.c; });
+}
+function banBalanceTop2(hours,present){
+var outCount={"1":0,"2":0,"3":0,"4":0};
+var formalSlots=0;
+var options=hours.map(function(h){
+var formal=h.pool.filter(function(c){
+return BAN_SHIFT_CODES.indexOf(c)>=0;
+});
+var seen={};
+h.out.forEach(function(c){
+if(BAN_SHIFT_CODES.indexOf(c)>=0&&!seen[c]){
+seen[c]=1; outCount[c]+=1;
+}
+});
+var opts=[];
+if(formal.length>=2){
+formal.forEach(function(a){
+formal.forEach(function(b){ if(a!==b) opts.push([a,b]); });
+});
+formalSlots+=2;
+}else if(formal.length===1){
+var other=h.pool.filter(function(c){ return c!==formal[0]; })[0];
+opts.push(other?[formal[0],other]:[formal[0]]);
+formalSlots+=1;
+}else{
+opts.push(h.pool.slice(0,2));
+}
+return opts;
+});
+var presentCodes=BAN_SHIFT_CODES.filter(function(c){ return present[c]; });
+var share={"3":0.36,"1":0.29,"2":0.175,"4":0.175};
+var shareSum=presentCodes.reduce(function(s,c){ return s+share[c]; },0)||1;
+var total=formalSlots+presentCodes.reduce(function(s,c){
+return s+outCount[c];
+},0);
+var ideal={};
+presentCodes.forEach(function(c){ ideal[c]=total*share[c]/shareSum; });
+var dp=new Map();
+dp.set(0,{cost:0,counts:[0,0,0,0],prev:null,opt:null});
+hours.forEach(function(h,hi){
+var orig=h.pool.slice(0,2);
+var ndp=new Map();
+dp.forEach(function(st){
+options[hi].forEach(function(opt){
+var nc=st.counts.slice();
+opt.forEach(function(c){
+var i=BAN_SHIFT_CODES.indexOf(c);
+if(i>=0) nc[i]+=1;
+});
+var move=(opt[0]!==orig[0]?0.35:0)+(opt[1]!==orig[1]?0.35:0);
+var key=((nc[0]*32+nc[1])*32+nc[2])*32+nc[3];
+var cost=st.cost+move;
+var ex=ndp.get(key);
+if(!ex||cost<ex.cost)
+ndp.set(key,{cost:cost,counts:nc,prev:st,opt:opt});
+});
+});
+dp=ndp;
+});
+var best=null;
+dp.forEach(function(st){
+var t={};
+BAN_SHIFT_CODES.forEach(function(c,i){ t[c]=st.counts[i]+outCount[c]; });
+var cost=st.cost;
+presentCodes.forEach(function(c){ cost+=2*Math.abs(t[c]-ideal[c]); });
+var groups=[["3"],["1"],["2","4"]].map(function(g){
+return g.filter(function(c){ return present[c]; });
+}).filter(function(g){ return g.length; });
+for(var gi=0;gi+1<groups.length;gi++){
+var hiMin=Math.min.apply(null,groups[gi].map(function(c){ return t[c]; }));
+var loMax=Math.max.apply(null,groups[gi+1].map(function(c){ return t[c]; }));
+if(hiMin<=loMax) cost+=100*(loMax-hiMin+1);
+}
+if(present["2"]&&present["4"]&&Math.abs(t["2"]-t["4"])>1)
+cost+=50*(Math.abs(t["2"]-t["4"])-1);
+if(!best||cost<best.cost) best={cost:cost,state:st};
+});
+var path=[];
+var cur=best?best.state:null;
+while(cur&&cur.opt){ path.unshift(cur.opt.slice()); cur=cur.prev; }
+while(path.length<hours.length) path.unshift([]);
+var firstShare={"3":0.40,"1":0.27,"2":0.165,"4":0.165};
+var firstSlots=path.filter(function(p){
+return BAN_SHIFT_CODES.indexOf(p[0])>=0;
+}).length;
+var fShareSum=presentCodes.reduce(function(s,c){
+return s+firstShare[c];
+},0)||1;
+var fIdeal={};
+presentCodes.forEach(function(c){
+fIdeal[c]=firstSlots*firstShare[c]/fShareSum;
+});
+function firstCost(){
+var f={"1":0,"2":0,"3":0,"4":0};
+path.forEach(function(p){ if(f[p[0]]!=null) f[p[0]]+=1; });
+return presentCodes.reduce(function(s,c){
+return s+Math.abs(f[c]-fIdeal[c]);
+},0);
+}
+var improved=true;
+while(improved){
+improved=false;
+var base=firstCost();
+for(var i=0;i<path.length;i++){
+var p=path[i];
+if(p.length<2||BAN_SHIFT_CODES.indexOf(p[0])<0||
+BAN_SHIFT_CODES.indexOf(p[1])<0) continue;
+path[i]=[p[1],p[0]];
+if(firstCost()<base-0.01){ improved=true; break; }
+path[i]=p;
+}
+}
+return path;
+}
+function banRebalanceHours(hours,present){
+hours.forEach(function(h,idx){
+var blocked={};
+if(h.duty) blocked[h.duty]=1;
+h.out.forEach(function(c){ blocked[c]=1; });
+h.rest=h.rest.map(function(c){ return c&&!blocked[c]?c:""; });
+h.rest.forEach(function(c){ if(c) blocked[c]=1; });
+if(h.sup&&blocked["主管"]) h.sup=false;
+var seen={};
+h.pool=h.pool.filter(function(c){
+if(!c||c==="主管"||blocked[c]||seen[c]) return false;
+seen[c]=1; return true;
+});
+h.rest=h.rest.map(function(c){
+if(c&&banCodeClass(c)===2){ h.pool.push(c); return ""; }
+return c;
+});
+if(idx>=14){
+h.rest=h.rest.map(function(c){
+if(!c) return "";
+if(c==="主管") h.sup=true;
+else h.pool.push(c);
+return "";
+});
+}
+});
+["主管","1","2","3","4"].forEach(function(code){
+function restHours(){
+var list=[];
+hours.forEach(function(h,i){
+if(i<14&&h.rest.indexOf(code)>=0) list.push(i);
+});
+return list;
+}
+var presentDay=hours.some(function(h,i){
+return i<14&&(h.pool.indexOf(code)>=0||h.duty===code||
+h.rest.indexOf(code)>=0||h.out.indexOf(code)>=0||
+(code==="主管"&&h.sup));
+});
+if(!presentDay) return;
+if(code!=="主管"&&!present[code]) return;
+var list=restHours();
+while(list.length>2){
+var idx=list.pop();
+var h=hours[idx];
+h.rest=h.rest.map(function(c){ return c===code?"":c; });
+if(code==="主管") h.sup=true;
+else h.pool.push(code);
+}
+while(restHours().length<2){
+var bestIdx=-1,bestScore=1e9;
+hours.forEach(function(h,i){
+if(i>=14) return;
+var inPool=code==="主管"?h.sup:h.pool.indexOf(code)>=0;
+if(!inPool) return;
+if(h.rest[0]!==""&&h.rest[1]!=="") return;
+var formalInPool=h.pool.filter(function(c){
+return BAN_SHIFT_CODES.indexOf(c)>=0;
+}).length;
+var score=0;
+if(code!=="主管"&&formalInPool<=2) score+=100;
+if(code!=="主管"&&h.pool.indexOf(code)<2) score+=4;
+if(i===8||i===9) score+=1;
+var cur=restHours();
+if(cur.indexOf(i-1)>=0||cur.indexOf(i+1)>=0) score-=3;
+if(score<bestScore){ bestScore=score; bestIdx=i; }
+});
+if(bestIdx<0) break;
+var bh=hours[bestIdx];
+if(code==="主管"){
+bh.sup=false;
+bh.rest[bh.rest[0]===""?0:1]=code;
+}else{
+bh.pool=bh.pool.filter(function(c){ return c!==code; });
+bh.rest[bh.rest[1]===""?1:0]=code;
+}
+}
+});
+var top2=banBalanceTop2(hours.slice(0,14),present);
+return hours.map(function(h,i){
+var ordered;
+if(i<14){
+var chosen=top2[i]||[];
+var restPool=h.pool.filter(function(c){
+return chosen.indexOf(c)<0;
+});
+ordered=chosen.concat(banStableClassSort(restPool));
+}else{
+ordered=banStableClassSort(h.pool.slice());
+}
+var standby=ordered.slice(0,13);
+while(standby.length<13) standby.push("");
+standby.push(h.sup?"主管":"");
+return {standby:standby,rest:[h.rest[0]||"",h.rest[1]||""]};
+});
+}
+var banModuleRowsCache=new Map();
+function banBalanceModuleRows(rows){
+var key=JSON.stringify(rows);
+var cached=banModuleRowsCache.get(key);
+if(cached) return cached.map(function(r){ return r.slice(); });
+var hours=rows.map(function(r){
+var pool=[],sup=false;
+for(var col=2;col<=15;col++){
+var v=r[col];
+if(v==null||v==="") continue;
+if(String(v)==="主管") sup=true;
+else pool.push(String(v));
+}
+return {pool:pool,sup:sup,
+rest:[r[16]==null?"":String(r[16]),r[17]==null?"":String(r[17])],
+out:[],duty:r[1]==null?"":String(r[1])};
+});
+var present={"1":true,"2":true,"3":true,"4":true};
+var done=banRebalanceHours(hours,present);
+function conv(c){
+return c===""?null:(c==="主管"?"主管":(/^\d+$/.test(c)?Number(c):c));
+}
+var balanced=rows.map(function(r,i){
+return [r[0],r[1]].concat(done[i].standby.map(conv),
+[conv(done[i].rest[0]),conv(done[i].rest[1])]);
+});
+if(banModuleRowsCache.size>=64) banModuleRowsCache.clear();
+banModuleRowsCache.set(key,balanced);
+return balanced.map(function(r){ return r.slice(); });
+}
+BAN.balanceModule=function(module){
+return Object.assign({},module,{
+rows:banBalanceModuleRows(module.rows),
+drivers:(module.drivers||[]).slice()});
+};
+BAN.DUTY_MODULES.forEach(function(m){
+m.rows=banBalanceModuleRows(m.rows);
+});
+var banEffectiveModulesOrig=BAN.effectiveModules;
+BAN.effectiveModules=function(overrides){
+return banEffectiveModulesOrig(overrides).map(function(m){
+return BAN.balanceModule(m);
+});
+};
+function banBalanceGenerated(generated,comp,isThursday){
+var codeOf={},idOf={};
+if(comp.supervisor!=null){
+codeOf[String(comp.supervisor)]="主管";
+idOf["主管"]=String(comp.supervisor);
+}
+BAN_SHIFT_CODES.forEach(function(c){
+var pid=comp.shifts?comp.shifts[c]:null;
+if(pid!=null){ codeOf[String(pid)]=c; idOf[c]=String(pid); }
+});
+(comp.yinanOnDuty||[]).forEach(function(y){
+if(!y||y.personId==null||y.code==null) return;
+if(codeOf[String(y.personId)]) return;
+if(idOf[String(y.code)]&&idOf[String(y.code)]!==String(y.personId)){
+codeOf[String(y.personId)]="x"+y.personId;
+return;
+}
+codeOf[String(y.personId)]=String(y.code);
+idOf[String(y.code)]=String(y.personId);
+});
+function toCode(id){
+if(!id) return "";
+return codeOf[String(id)]||("x"+id);
+}
+function toId(code){
+if(!code) return "";
+return idOf[code]||code.replace(/^x/,"");
+}
+var hours=generated.rows.map(function(row){
+var pool=[],sup=false;
+row.standby.forEach(function(id){
+if(!id) return;
+var code=toCode(id);
+if(code==="主管") sup=true;
+else pool.push(code);
+});
+var out=[];
+[row.fire,row.water,row.other].forEach(function(list){
+(list||[]).forEach(function(id){
+if(id&&id!=="0") out.push(toCode(id));
+});
+});
+return {pool:pool,sup:sup,
+rest:[toCode(row.rest[0]),toCode(row.rest[1])],
+out:out,
+duty:toCode(String(row.duty||"").replace(/[【】]/g,""))};
+});
+var present={};
+BAN_SHIFT_CODES.forEach(function(c){
+present[c]=!!(comp.shifts&&comp.shifts[c]!=null);
+});
+var done=banRebalanceHours(hours,present);
+generated.rows.forEach(function(row,i){
+row.standby=done[i].standby.map(toId);
+row.rest=done[i].rest.map(toId);
+});
+if(isThursday&&generated.rescue&&generated.rows[0]){
+var first=generated.rows[0].standby[0];
+var second=generated.rows[0].standby[1];
+if(first) generated.rescue.drivers[2]=first;
+if(second){
+generated.rescue.drivers[3]=second;
+generated.rescue.drivers[4]=second;
+}
+}
+return generated;
+}
+var banGenerateDayBalancedOrig=BAN.generateDay;
+BAN.generateDay=function(comp){
+var generated=banGenerateDayBalancedOrig.apply(null,arguments);
+return banBalanceGenerated(generated,comp,arguments[5]);
+};
 var banAnalyzeDayOrig=BAN.analyzeDay;
 BAN.analyzeDay=function(personnel,cells,day,month){
 var comp=banAnalyzeDayOrig(personnel,cells,day,month);
@@ -7081,8 +7507,10 @@ return modules.find(function(m){return m.id===moduleId;})||modules[7];
 }
 function moduleCurrent(){
 var saved=moduleSaved(state.moduleId);
-return state.moduleDraft&&state.moduleDraft.id===state.moduleId?
+var current=state.moduleDraft&&state.moduleDraft.id===state.moduleId?
 state.moduleDraft:saved;
+/* 顯示與工作量都以平衡＋遞補後的模組為準（同生成勤務表的結果） */
+return BAN.balanceModule(current);
 }
 function viewModulesTab(entry){
 if(!entry||!state.batch2Loaded) return chiefLoadingHtml();
@@ -7093,14 +7521,9 @@ var current=moduleCurrent();
 var dirty=JSON.stringify({rows:current.rows,drivers:current.drivers})!==
 JSON.stringify({rows:saved.rows,drivers:saved.drivers});
 var workload=BAN.moduleWorkload(current,state.moduleOutHours);
-var dual=BAN.isDualModule(state.moduleId);
-var ruleOk=dual?
-workload["3"].work>=workload["2"].work&&
-workload["3"].work>=workload["4"].work&&
-Math.abs(workload["2"].work-workload["4"].work)<=1:
-workload["3"].work>=workload["1"].work&&
-workload["1"].work>=workload["2"].work&&
-workload["1"].work>=workload["4"].work&&
+var ruleOk=workload["3"].work>workload["1"].work&&
+workload["1"].work>workload["2"].work&&
+workload["1"].work>workload["4"].work&&
 Math.abs(workload["2"].work-workload["4"].work)<=1;
 function colLabel(col){
 return col===1?"值班":col>=2&&col<=15?"備勤("+(col-1)+")":
@@ -7114,7 +7537,7 @@ var html='<section class="card chief-card"><div class="chief-actions" style="mar
 (state.moduleConfirmRestore?"確認還原預設？":"還原預設範本")+'</button>'+
 '<button type="button" class="chief-primary" id="moduleSave" '+
 (!dirty||state.moduleBusy?"disabled":"")+'>儲存模組</button></span></div>'+
- '<p class="hint">以下8個模組照Excel「勤務模組1-8」原樣：值班、備勤(1)-(14)、休息、救災司機逐格相同，生成每日勤務表時直接套用，不另外平衡工作量、不遞補備勤順序。外出勤務（消防查察/水源查察/消防宣導/其他勤務）的人，該時段備勤與休息空白，其餘位置不動（同Excel勤務表對照公式）。點格子可改代號（主管/1/2/3/4號班/役男9/10/11/12），儲存後生成勤務表套用修改後的模組；按「還原預設範本」回到Excel原樣。工作量表僅供參考（白天08-22第一出勤+第二出勤+外出預估）。</p><div class="module-picker">'+modules.map(function(m){
+ '<p class="hint">以下8個模組已依平衡規則重新檢視：白天08-22「第1、2備勤＋外勤」次數，3號班最多、1號班居中、2號班與4號班最少。生成每日勤務表時，有相關勤務（消防查察/水源查察/消防宣導/其他勤務）移出番號，備勤(1)-(13)往前遞補靠左排滿、不留空洞，主管維持備勤(14)，並把外勤時數計入次數重新平衡（已指定番號的外勤不改人，靠備勤分配補償；自動指派的消防宣導優先3號班、其次1號班）。夜間22-08順序不變，只遞補空洞；每人白天休息2小時，替代役不排休息。點格子可改代號（主管/1/2/3/4號班/役男9/10/11/12），儲存後生成勤務表套用，並自動依上列規則平衡遞補；按「還原預設範本」回到預設模組。工作量表為白天08-22第一出勤+第二出勤+外出預估。</p><div class="module-picker">'+modules.map(function(m){
 return '<button type="button" data-module-id="'+m.id+'" aria-pressed="'+
 (state.moduleId===m.id)+'">模組'+m.id+' '+esc(m.name)+'</button>';
 }).join("")+'</div>';
@@ -7167,7 +7590,14 @@ return '<tr><td><b>'+code+'號班</b></td>'+
 '<td>'+workload[code].duty+'小時</td><td>'+workload[code].out+'小時</td>'+
 '<td>'+workload[code].rest+'小時</td></tr>';
 }).join("")+'</tbody></table></div>'+
-'<p class="chief-ok">模組'+state.moduleId+'照Excel原樣套用，不自動平衡、不遞補。</p>';
+(ruleOk?
+'<p class="chief-ok">模組'+state.moduleId+'符合平衡規則：3號班'+
+workload["3"].work+'次最多、1號班'+workload["1"].work+
+'次居中、2號班'+workload["2"].work+'次與4號班'+workload["4"].work+
+'次最少。生成勤務表時有相關勤務也會遞補平衡、備勤不留空洞。</p>':
+'<p class="chief-warn">依目前填的外出預估時數，模組'+state.moduleId+
+'合計次數會偏離平衡規則；實際生成勤務表時，系統會把當天外勤時數計入，'+
+'再用備勤(1)(2)遞補平衡（已指定番號的外勤不改人）。</p>');
 if(state.moduleSelected){
 var sel=state.moduleSelected;
 var label=sel.driver!=null?
