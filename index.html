@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261223-1301：排班表頭改低亮度深藍灰／深灰紫（替代役欄仍可區分、不刺眼），格線明顯保留；填假接力彈窗確認「我填完了，通知下一個人？」是/否；含勤務模組平衡、備勤遞補不留空洞 -->
-<html lang="zh-Hant" data-version="20261223-1301">
+<!-- 四湖分隊班表 版本 20261223-1311：填假逾期12小時第一次LINE提醒、之後每24小時再提醒（後台Code.gs須同步更新重新部署）；排班表頭低亮度深藍灰／深灰紫、格線明顯；填假接力彈窗確認「我填完了，通知下一個人？」是/否；含勤務模組平衡、備勤遞補不留空洞 -->
+<html lang="zh-Hant" data-version="20261223-1311">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -565,7 +565,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1301</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1311</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -3214,9 +3214,10 @@ LINE權杖只放在後台指令碼屬性，不進這個網頁。APP呼叫後台�
 頭尾在折返點一次填兩天，中間每次一天，最後一輪不多填超過設定天數。
 接力狀態 lineBot/relay/<yyyy-mm>/<A|B>：APP推進時同步寫
 currentId/since/lastRemind/done/step（目前第幾步），再用後台 notifyPerson
-帶客製文字私訊下一位（寫明這次填幾天）；逾時24小時、之後每天提醒一次由
-後台每小時觸發器讀 currentId/since/lastRemind 處理，APP不用開著。
-每月200則額度由後台檢查，用到150/180則私訊分隊長。後台程式不用改。 */
+帶客製文字私訊下一位（寫明這次填幾天）；輪到後逾時12小時第一次提醒、
+之後每24小時再提醒一次，由後台每小時觸發器讀 currentId/since/lastRemind
+處理（lastRemind==since表示尚未提醒過），APP不用開著。
+每月200則額度由後台檢查，用到150/180則私訊分隊長。 */
 var LINE_BOT_URL="https://script.google.com/macros/s/AKfycbwZP1aTzcjQEkNNaNq1VyMzatxAUAdSm5mavAPavEQ8vKdJeB6MmlOIKcPOFhwHoTEM/exec";
 var LINE_OA_ID="@614ynmeu";
 var LINE_APP_URL="https://w78613.github.io/sihu-fire/";
@@ -3424,7 +3425,7 @@ var d=new Date(s.since);
 var hrs=Math.floor((Date.now()-s.since)/3600000);
 return "自"+(d.getMonth()+1)+"月"+d.getDate()+"日 "+
 pad2(d.getHours())+":"+pad2(d.getMinutes())+"開始等（已等約"+hrs+"小時"+
-(hrs>=24?"，機器人已在逾時提醒":"，超過24小時機器人會自動提醒")+"）";
+(hrs>=12?"，機器人已在逾時提醒":"，超過12小時機器人會自動提醒")+"）";
 }
 /* 填假頁接力卡片：填滿這次應填天數自動跳確認視窗，按「我填完了，
 通知下一個人」也先跳同樣確認，選「是」才推進接力並LINE私訊下一位 */
@@ -3466,7 +3467,7 @@ html+='<button type="button" class="big-btn blue" id="lineNextBtn"'+
 (state.lineBusy?"通知中…":"我填完了，通知下一個人")+'</button>'+
 '<p class="hint" style="margin-top:10px">填滿這次天數會跳出確認視窗，選「是」機器人才會'+
 'LINE私訊下一個人並寫明這次填幾天；選「否」不通知，之後再按上方按鈕一樣會先確認。'+
-'輪到的人超過24小時還沒填完，之後每天自動提醒一次。'+
+'輪到的人超過12小時還沒填完，機器人會提醒，之後每24小時再提醒一次。'+
 (alreadyDone?"你已經通知過了，不用重複按。":"")+'</p></section>';
 return html;
 }
@@ -3626,7 +3627,7 @@ var cfg=state.lineConfig||{};
 var t=todayParts(),nm=nextMonthParts();
 var html='<div class="sched-panel"><p><b>LINE機器人（四湖分隊小幫手機器人 '+
 LINE_OA_ID+'）</b>：同仁填滿這次天數會跳確認視窗，選「是」機器人才私訊下一個人；'+
-'逾時24小時、之後每天自動提醒；每月免費200則，後台自動檢查額度'+
+'逾時12小時第一次提醒、之後每24小時再提醒；每月免費200則，後台自動檢查額度'+
 '（用到150、180則會私訊分隊長）。</p>'+
 '<label class="f" for="lineCfgUrl">機器人後台網址（Apps Script部署網址）</label>'+
 '<input type="text" id="lineCfgUrl" value="'+esc(cfg.url||LINE_BOT_URL)+
