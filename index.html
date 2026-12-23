@@ -5452,7 +5452,7 @@ return overrides[key]!=null?overrides[key]:fallback;
 }});
 return BAN.buildDutyExcel(grid).then(function(blob){
 return {filename:monthData.rocYear+pad2(monthData.month)+pad2(day)+
-"勤務表.xlsx",blob:blob};
+"三大四湖勤務表.xlsx",blob:blob};
 });
 }
 /* 消防署 CSV：依消防局系統下載的 20261221.csv 格式（Big5、20列×28欄） */
@@ -5572,8 +5572,8 @@ v=String(v==null?"":v);
 return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
 }).join(",");
 }).join("\n");
-return {filename:(monthData.rocYear+1911)+pad2(monthData.month)+pad2(day)+
-".csv",blob:new Blob([encodeBig5(text)],{type:"text/csv"})};
+return {filename:monthData.rocYear+pad2(monthData.month)+pad2(day)+
+"三大四湖勤務表.csv",blob:new Blob([encodeBig5(text)],{type:"text/csv"})};
 }
 /* 匯出每月預定表 Excel：先等尚未存完的格子／備註／預扣寫入雲端，
 再強制重抓雲端最新月份與名單才產生檔案，畫面也同步更新；
@@ -5730,7 +5730,7 @@ state.batchOpen+'" '+(state.batchBusy?"disabled":"")+'>'+
 '<span>批次匯出（消防局 Excel＋消防署 CSV）</span><span>'+
 (state.batchOpen?"收起 ▲":"展開 ▼")+'</span></button>';
 if(state.batchOpen){
-html+='<div class="batch-body"><p class="hint">選起始～結束日期，按「批次匯出 ZIP」一次下載，每一天一份消防局 Excel（1151223勤務表.xlsx）加一份消防署 CSV（20261223.csv），解壓縮後分別匯入兩個系統，不必再從消防局系統下載轉檔。</p>'+
+html+='<div class="batch-body"><p class="hint">選起始～結束日期，按「批次匯出 ZIP」一次下載，每一天一份消防局 Excel（1151223三大四湖勤務表.xlsx）加一份消防署 CSV（1151223三大四湖勤務表.csv），解壓縮後分別匯入兩個系統，不必再從消防局系統下載轉檔。</p>'+
 '<div class="chief-actions">'+
 '<label class="form-field">起始日期<input type="date" id="batchStart" value="'+
 esc(state.batchStart)+'" '+(state.batchBusy?"disabled":"")+'></label>'+
@@ -5749,7 +5749,7 @@ html+='<p>將匯出 <b>'+info.valid.length+'</b> 天'+
 '，每一天 Excel＋CSV 共兩份打包成 ZIP。</p><ul class="batch-list" aria-label="批次匯出日期清單">'+
 info.rows.map(function(r){
 return '<li class="'+(r.hasMonth?"":"skip")+'">'+esc(rocDateLabel(r.iso))+
-(r.hasMonth?' · '+rocCompact(r.iso)+'勤務表.xlsx＋'+r.iso.replace(/-/g,"")+'.csv':
+(r.hasMonth?' · '+rocCompact(r.iso)+'三大四湖勤務表.xlsx＋'+rocCompact(r.iso)+'三大四湖勤務表.csv':
 r.loaded?' · ⚠ 還沒有'+(r.y-1911)+'年'+r.m+'月預定表，跳過':' · 載入月份中…')+
 '</li>';
 }).join("")+'</ul>';
