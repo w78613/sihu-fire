@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261223-1212：填假接力彈窗確認「我填完了，通知下一個人？」是/否（填滿這次天數自動跳、按接力卡按鈕也先確認）；含勤務模組平衡、備勤遞補不留空洞 -->
-<html lang="zh-Hant" data-version="20261223-1212">
+<!-- 四湖分隊班表 版本 20261223-1255：排班矩陣格線加粗加亮（直線橫線＋隔列底色＋粗分隔線）；填假接力彈窗確認「我填完了，通知下一個人？」是/否（填滿這次天數自動跳、按接力卡按鈕也先確認）；含勤務模組平衡、備勤遞補不留空洞 -->
+<html lang="zh-Hant" data-version="20261223-1255">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +10,7 @@
 <style>
 :root{
 --bg:#eef1f6; --card:#ffffff; --ink:#17202e; --sub:#5b6a7f; --line:#d9e0ea;
+--grid:#9db0c6; --grid-strong:#5b718c; --row-alt:#eef3f9;
 --brand:#b91c1c; --accent:#1d4ed8;
 --work:#dbeafe; --work-ink:#1e40af;
 --boss:#fee2e2; --boss-ink:#991b1b;
@@ -25,6 +26,7 @@
 @media (prefers-color-scheme: dark){
 :root{
 --bg:#0d1320; --card:#182233; --ink:#e8eef7; --sub:#9fb0c6; --line:#2a3a52;
+--grid:#4d688f; --grid-strong:#8fb0d8; --row-alt:#1f2d45;
 --brand:#dc2626; --accent:#60a5fa;
 --work:#1e3a5f; --work-ink:#bfdbfe;
 --boss:#5b1d1d; --boss-ink:#fecaca;
@@ -315,21 +317,32 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-warn p{margin:0 0 6px}
 .sched-warn ul{margin:0;padding-left:22px}
 .sched-pending{background:var(--support);color:var(--support-ink);border-radius:10px;padding:8px 12px;font-weight:700}
-.sched-scroll{overflow:auto;max-height:76vh;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.sched-scroll{overflow:auto;max-height:76vh;border:2px solid var(--grid-strong);border-radius:12px;background:var(--card)}
 .sched-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;text-align:center}
-.sched-table thead th{position:sticky;top:0;z-index:3;background:var(--accent);color:#fff;padding:6px 2px;font-size:15px;border-bottom:1px solid var(--line)}
+.sched-table thead th{position:sticky;top:0;z-index:3;background:var(--accent);color:#fff;padding:6px 2px;font-size:15px;border-bottom:3px solid var(--grid-strong);border-right:1.5px solid rgba(255,255,255,.45)}
+.sched-table thead th:last-child{border-right:0}
 .sched-table thead th.sched-th-yinan{background:var(--yinan-ink)}
+.sched-table thead th.sched-sep-left{border-left:3px solid rgba(255,255,255,.9)}
 .sched-th-id{font-size:16px;font-weight:800;line-height:1.2}
 .sched-th-name{font-size:13px;font-weight:500;line-height:1.25;word-break:break-all}
-.sched-table td{border-top:1px solid var(--line);padding:0}
-.sched-table th.sched-date-col{position:sticky;left:0;z-index:2;background:var(--bg);padding:0;border-top:1px solid var(--line);font-size:15px}
-.sched-table thead th.sched-date-col{z-index:4;background:var(--accent)}
+.sched-table td{border-top:1.5px solid var(--grid);border-right:1.5px solid var(--grid);padding:0;background:var(--card)}
+.sched-table td:last-child{border-right:0}
+.sched-table td.sched-sep-left{border-left:3px solid var(--grid-strong)}
+.sched-table th.sched-date-col{position:sticky;left:0;z-index:2;background:var(--card);padding:0;border-top:1.5px solid var(--grid);border-right:3px solid var(--grid-strong);font-size:15px}
+.sched-table thead th.sched-date-col{z-index:4;background:var(--accent);border-right:3px solid rgba(255,255,255,.9)}
+.sched-table tbody tr:nth-child(even)>td:not(.sched-fillable),
+.sched-table tbody tr:nth-child(even)>th.sched-date-col{background:var(--row-alt)}
 .sched-date-btn{display:block;width:100%;min-height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;padding:4px 2px}
 .sched-weekend .sched-date-btn{color:var(--bad)}
 .sched-wd{font-size:13px;font-weight:700;margin-left:3px}
 .sched-flag-bad{display:block;font-size:12px;font-weight:800;color:var(--bad)}
 .sched-flag-warn{display:block;font-size:12px;font-weight:800;color:var(--warn)}
-.sched-row-sel td,.sched-row-sel th.sched-date-col{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
+.sched-table tbody tr.sched-row-sel>td:not(.sched-fillable),
+.sched-table tbody tr.sched-row-sel>th.sched-date-col{background:var(--work)}
+.sched-row-sel td,.sched-row-sel th.sched-date-col{box-shadow:inset 0 3px 0 var(--accent),inset 0 -3px 0 var(--accent)}
+.sched-table tbody tr.sched-row-today>th.sched-date-col{background:var(--accent)}
+.sched-row-today .sched-date-btn{color:#fff}
+.sched-row-today .sched-flag-bad,.sched-row-today .sched-flag-warn{color:#fde68a}
 .sched-cell{display:block;width:100%;height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:0 2px;cursor:pointer;word-break:break-all;line-height:1.15}
 .sched-cell:active{opacity:.6}
 .sched-c-boss{color:var(--boss-ink);font-weight:900}
@@ -339,7 +352,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-c-leave{background:var(--support);color:var(--support-ink);font-weight:600;font-size:14px}
 .sched-c-support{background:var(--work);color:var(--work-ink);font-weight:900}
 .sched-c-blank{color:var(--sub)}
-.sched-note-cell{text-align:left;font-size:14px}
+.sched-table td.sched-note-cell{text-align:left;font-size:14px;border-left:3px solid var(--grid-strong)}
 .sched-note-btn{display:block;width:100%;min-height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;padding:4px 6px;word-break:break-all}
 .sched-note-empty{color:var(--sub)}
 .sched-num{font-size:16px;padding:4px 2px}
@@ -348,7 +361,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-deduct button:disabled{opacity:.3;cursor:not-allowed}
 .sched-deduct-num{border-color:transparent!important;background:transparent!important;color:var(--sub)!important;min-width:30px!important}
 .sched-deduct-manual{color:var(--bad)!important;font-weight:900!important}
-.sched-fillable{font-size:18px;font-weight:900;padding:4px 2px}
+.sched-table td.sched-fillable{font-size:18px;font-weight:900;padding:4px 2px;border-left:3px solid var(--grid-strong)}
 .sched-fillable-ok{background:var(--rest);color:var(--rest-ink)}
 .sched-fillable-full{background:var(--support);color:var(--bad)}
 .sched-foot-row td,.sched-foot-row th.sched-date-col{background:var(--bg);font-weight:700;padding:6px 2px;font-size:14px}
@@ -550,7 +563,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1212</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1255</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -4423,12 +4436,13 @@ personnel.map(function(){ return '<col style="width:42px">';}).join("")+
 '<col style="width:52px"></colgroup><thead><tr>'+
 '<th class="sched-date-col">日期</th>'+
 personnel.map(function(p){
-return '<th class="'+(p.kind==="yinan"?"sched-th-yinan":"")+'">'+
+return '<th class="'+(p.kind==="yinan"?"sched-th-yinan":"")+
+(p.id===81?" sched-sep-left":"")+'">'+
 '<div class="sched-th-id">'+p.id+'</div><div class="sched-th-name">'+
 esc(p.name||(p.id===16?"支援":"　"))+'</div></th>';
-}).join("")+'<th>備註</th>'+
+}).join("")+'<th class="sched-sep-left">備註</th>'+
 (showCalc?'<th>預計</th><th>預扣</th><th>真實</th><th>A-</th><th>B-</th>':"")+
-'<th>可填</th></tr></thead><tbody>';
+'<th class="sched-sep-left">可填</th></tr></thead><tbody>';
 var aTotal=0,bTotal=0;
 for(var d=1;d<=dim;d++){
 var comp=schedAnalyzeDay(personnel,cells,d,monthObj);
@@ -4436,7 +4450,9 @@ var calc=schedDayCalc(personnel,monthObj,d);
 aTotal+=calc.aMinus; bTotal+=calc.bMinus;
 var wd=weekday(c.y,c.m,d),isWeekend=wd===0||wd===6;
 var publicLabels=schedPublicLeaveLabels(personnel,cells,d);
-html+='<tr'+(d===selDay?' class="sched-row-sel"':"")+'>'+
+var tp=todayParts(),isToday=(c.y===tp.y&&c.m===tp.m&&d===tp.d);
+var rowCls=((d===selDay?"sched-row-sel ":"")+(isToday?"sched-row-today":"")).trim();
+html+='<tr'+(rowCls?' class="'+rowCls+'"':"")+'>'+
 '<th class="sched-date-col'+(isWeekend?" sched-weekend":"")+'">'+
 '<button type="button" class="sched-date-btn" data-sched-day="'+d+'" '+
 'aria-label="選擇'+c.m+'月'+d+'日" aria-pressed="'+(d===selDay)+'">'+
@@ -4447,7 +4463,8 @@ d+'<span class="sched-wd">'+WD[wd]+'</span>'+
 personnel.forEach(function(p){
 var v=cells[d+":"+p.id]||"";
 var display=publicLabels[p.id]||schedDisplayCell(v);
-html+='<td><button type="button" class="sched-cell '+
+html+='<td'+(p.id===81?' class="sched-sep-left"':"")+
+'><button type="button" class="sched-cell '+
 schedCellClass(display,p.id)+
 '" data-sched-cell="'+d+':'+p.id+'" aria-label="'+c.m+'月'+d+'日 '+
 p.id+'號'+esc(p.name||(p.id===16?"支援人員":""))+' 目前'+
@@ -4482,10 +4499,12 @@ html+='<tr class="sched-foot-row"><th class="sched-date-col">填假順序</th>'+
 personnel.map(function(p){
 var order=(p.kind==="formal"&&p.name.trim()!=="")
 ?schedLeaveOrder(p.id,c.y-1911,c.m):null;
-return '<td class="sched-num">'+(order==null?"":order)+'</td>';
-}).join("")+'<td></td>'+
+return '<td class="sched-num'+(p.id===81?" sched-sep-left":"")+'">'+
+(order==null?"":order)+'</td>';
+}).join("")+'<td class="sched-sep-left"></td>'+
 (showCalc?'<td></td><td></td><td></td><td class="sched-num">'+aTotal+
-'</td><td class="sched-num">'+bTotal+'</td>':"")+'<td></td></tr>';
+'</td><td class="sched-num">'+bTotal+'</td>':"")+
+'<td class="sched-sep-left"></td></tr>';
 if(showCalc){
 html+='<tr class="sched-calc-note"><th class="sched-date-col"></th>'+
 '<td colspan="'+(personnel.length+7)+'">預計＝1–15號上班格數（空白＋主管＋1–4號班，'+
