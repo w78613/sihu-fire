@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261223-1255：排班矩陣格線加粗加亮（直線橫線＋隔列底色＋粗分隔線）；填假接力彈窗確認「我填完了，通知下一個人？」是/否（填滿這次天數自動跳、按接力卡按鈕也先確認）；含勤務模組平衡、備勤遞補不留空洞 -->
-<html lang="zh-Hant" data-version="20261223-1255">
+<!-- 四湖分隊班表 版本 20261223-1301：排班表頭改低亮度深藍灰／深灰紫（替代役欄仍可區分、不刺眼），格線明顯保留；填假接力彈窗確認「我填完了，通知下一個人？」是/否；含勤務模組平衡、備勤遞補不留空洞 -->
+<html lang="zh-Hant" data-version="20261223-1301">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,7 @@
 :root{
 --bg:#eef1f6; --card:#ffffff; --ink:#17202e; --sub:#5b6a7f; --line:#d9e0ea;
 --grid:#9db0c6; --grid-strong:#5b718c; --row-alt:#eef3f9;
+--head:#2e435f; --head-ink:#e8eef6; --head-yinan:#463d63; --head-yinan-ink:#e6e0f2; --head-line:rgba(255,255,255,.22); --head-sep:#8fa3bd;
 --brand:#b91c1c; --accent:#1d4ed8;
 --work:#dbeafe; --work-ink:#1e40af;
 --boss:#fee2e2; --boss-ink:#991b1b;
@@ -27,6 +28,7 @@
 :root{
 --bg:#0d1320; --card:#182233; --ink:#e8eef7; --sub:#9fb0c6; --line:#2a3a52;
 --grid:#4d688f; --grid-strong:#8fb0d8; --row-alt:#1f2d45;
+--head:#1f2f47; --head-ink:#cfdcee; --head-yinan:#2f2a47; --head-yinan-ink:#d3cbe8; --head-line:rgba(207,220,238,.18); --head-sep:#5f7896;
 --brand:#dc2626; --accent:#60a5fa;
 --work:#1e3a5f; --work-ink:#bfdbfe;
 --boss:#5b1d1d; --boss-ink:#fecaca;
@@ -221,8 +223,8 @@ button.pill.pill-yinan{border:1px dashed var(--yinan-ink)}
 .person-chips button[aria-pressed="true"] small{color:#fff;opacity:.85}
 .person-chips button.yinan-chip{background:var(--yinan);color:var(--yinan-ink);border:1px dashed var(--yinan-ink);min-height:42px;font-size:14px;padding:5px 12px}
 .person-chips button.yinan-chip small{color:var(--yinan-ink)}
-.person-chips button.yinan-chip[aria-pressed="true"]{background:var(--yinan-ink);color:#fff;border-style:solid}
-.person-chips button.yinan-chip[aria-pressed="true"] small{color:#fff}
+.person-chips button.yinan-chip[aria-pressed="true"]{background:var(--head-yinan);color:var(--head-yinan-ink);border-style:solid}
+.person-chips button.yinan-chip[aria-pressed="true"] small{color:var(--head-yinan-ink)}
 .picker-label{font-size:14px;font-weight:800;color:var(--sub);margin:12px 0 7px}
 .picker-label.yinan-label{color:var(--yinan-ink);font-size:12px}
 .team-day{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--card)}
@@ -319,17 +321,17 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-pending{background:var(--support);color:var(--support-ink);border-radius:10px;padding:8px 12px;font-weight:700}
 .sched-scroll{overflow:auto;max-height:76vh;border:2px solid var(--grid-strong);border-radius:12px;background:var(--card)}
 .sched-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;text-align:center}
-.sched-table thead th{position:sticky;top:0;z-index:3;background:var(--accent);color:#fff;padding:6px 2px;font-size:15px;border-bottom:3px solid var(--grid-strong);border-right:1.5px solid rgba(255,255,255,.45)}
+.sched-table thead th{position:sticky;top:0;z-index:3;background:var(--head);color:var(--head-ink);padding:6px 2px;font-size:15px;border-bottom:3px solid var(--grid-strong);border-right:1.5px solid var(--head-line)}
 .sched-table thead th:last-child{border-right:0}
-.sched-table thead th.sched-th-yinan{background:var(--yinan-ink)}
-.sched-table thead th.sched-sep-left{border-left:3px solid rgba(255,255,255,.9)}
+.sched-table thead th.sched-th-yinan{background:var(--head-yinan);color:var(--head-yinan-ink)}
+.sched-table thead th.sched-sep-left{border-left:3px solid var(--head-sep)}
 .sched-th-id{font-size:16px;font-weight:800;line-height:1.2}
 .sched-th-name{font-size:13px;font-weight:500;line-height:1.25;word-break:break-all}
 .sched-table td{border-top:1.5px solid var(--grid);border-right:1.5px solid var(--grid);padding:0;background:var(--card)}
 .sched-table td:last-child{border-right:0}
 .sched-table td.sched-sep-left{border-left:3px solid var(--grid-strong)}
 .sched-table th.sched-date-col{position:sticky;left:0;z-index:2;background:var(--card);padding:0;border-top:1.5px solid var(--grid);border-right:3px solid var(--grid-strong);font-size:15px}
-.sched-table thead th.sched-date-col{z-index:4;background:var(--accent);border-right:3px solid rgba(255,255,255,.9)}
+.sched-table thead th.sched-date-col{z-index:4;background:var(--head);color:var(--head-ink);border-right:3px solid var(--head-sep)}
 .sched-table tbody tr:nth-child(even)>td:not(.sched-fillable),
 .sched-table tbody tr:nth-child(even)>th.sched-date-col{background:var(--row-alt)}
 .sched-date-btn{display:block;width:100%;min-height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;padding:4px 2px}
@@ -340,8 +342,8 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-table tbody tr.sched-row-sel>td:not(.sched-fillable),
 .sched-table tbody tr.sched-row-sel>th.sched-date-col{background:var(--work)}
 .sched-row-sel td,.sched-row-sel th.sched-date-col{box-shadow:inset 0 3px 0 var(--accent),inset 0 -3px 0 var(--accent)}
-.sched-table tbody tr.sched-row-today>th.sched-date-col{background:var(--accent)}
-.sched-row-today .sched-date-btn{color:#fff}
+.sched-table tbody tr.sched-row-today>th.sched-date-col{background:var(--head)}
+.sched-row-today .sched-date-btn{color:var(--head-ink)}
 .sched-row-today .sched-flag-bad,.sched-row-today .sched-flag-warn{color:#fde68a}
 .sched-cell{display:block;width:100%;height:44px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:0 2px;cursor:pointer;word-break:break-all;line-height:1.15}
 .sched-cell:active{opacity:.6}
@@ -563,7 +565,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1255</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1301</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
