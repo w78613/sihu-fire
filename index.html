@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261223-1311：填假逾期12小時第一次LINE提醒、之後每24小時再提醒（後台Code.gs須同步更新重新部署）；排班表頭低亮度深藍灰／深灰紫、格線明顯；填假接力彈窗確認「我填完了，通知下一個人？」是/否；含勤務模組平衡、備勤遞補不留空洞 -->
-<html lang="zh-Hant" data-version="20261223-1311">
+<!-- 四湖分隊班表 版本 20261223-1345：幹部防呆——1、2、3號每天至少1人上班（空白/主管/1-4號班算上班，V輪休與各種假別含公假、換休、月補、身心調適假、喪假算不上班），同仁填假頁與排班頁格子改假別（排班頁含V輪休、16去支援）時若會導致三位幹部全不上班就擋下不能存並跳訊息說明，分隊長本人與幫別人填都一樣擋，其他人員不受影響，已存在的違規日維持紅字警告；含填假順序可改（LINE接力照新順序）、逾期12小時提醒、勤務模組平衡、備勤遞補不留空洞 -->
+<html lang="zh-Hant" data-version="20261223-1345">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -367,6 +367,15 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-fillable-ok{background:var(--rest);color:var(--rest-ink)}
 .sched-fillable-full{background:var(--support);color:var(--bad)}
 .sched-foot-row td,.sched-foot-row th.sched-date-col{background:var(--bg);font-weight:700;padding:6px 2px;font-size:14px}
+.sched-order-btn{display:block;width:100%;min-height:42px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:17px;font-weight:900;cursor:pointer;padding:2px;text-decoration:underline dotted;text-underline-offset:4px}
+.sched-order-btn:active{opacity:.6}
+.sched-order-custom{color:var(--warn)}
+.order-edit-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.order-edit-row .order-who{flex:1;min-width:0;font-weight:800}
+.order-edit-row input{width:74px;min-height:50px;font-size:19px;font-weight:900;text-align:center;padding:6px}
+.order-move{width:48px;min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:19px;font-weight:900;cursor:pointer}
+.order-move:disabled{opacity:.3;cursor:not-allowed}
+.order-err{background:var(--full);color:var(--full-ink);border-radius:10px;padding:9px 12px;font-weight:800;margin:10px 0}
 .sched-calc-note td{text-align:left;color:var(--sub);font-size:14px;padding:8px 10px;background:var(--bg)}
 .sched-person-chips{margin-bottom:14px}
 .sched-person-title{font-size:21px;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
@@ -565,7 +574,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1311</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1345</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -991,6 +1000,7 @@ colleague/leaveLog/{id} 填假紀錄 {personId,name,date,type,uid,at}
 lineBot/config {url,key} LINE機器人後台網址與SHARED_KEY（分隊長在排班頁「LINE接力」填入）
 lineBot/relay/<yyyy-mm>/<A|B> 填假接力狀態 {currentId,since,lastRemind,done,step,totalSteps,daysPer,currentDays}
 lineBot/leaveDays/<yyyy-mm> 每人可填天數 {A,B}（分隊長每月在排班頁「LINE接力」設定，預設4）
+lineBot/leaveOrder/<yyyy-mm> 自訂填假順序 {A:[番號...],B:[番號...]}（分隊長點每月預定表最下「填假順序」列修改，依月保存；沒存的班別用自動輪替預設）
 lineBot/bindings/<編號> 同仁LINE userId（加官方帳號@614ynmeu傳編號綁定，後台寫入）
 格子值：""=上班 主管/1/2/3/4=班別 V1..=輪休 休假/換休/月補…=假別 16=支援外單位；替代役 9~13=上班代號
 ------------------------------------------------------------ */
@@ -1048,6 +1058,7 @@ moduleNotice: "", moduleConfirmRestore: false, moduleBusy: false,
 moduleOutHours: {"1":0,"2":0,"3":0,"4":0}, printPreview: false,
 pollTimer: null, lastPollAt: 0,
 lineConfig: null, lineConfigLoaded: false, lineRelayByMonth: {}, lineDaysByMonth: {},
+lineOrderByMonth: {}, lineOrderLoaded: {}, lineOrderLoading: {},
 lineBindings: null, lineQuota: null, lineQuotaErr: "",
 lineBusy: false, linePanelNext: true, lineAutoPrompted: {},
 swapAlertBootDone: false, audioCtx: null,
@@ -1262,6 +1273,31 @@ leave:"tag-leave",support:"tag-support",yinan:"tag-yinan",other:"tag-work"}[k];
 return '<span class="tag '+cls+'">'+esc(cellLabel(v))+'</span>';
 }
 function isOff(v){ var k=cellKind(v); return k==="rest"||k==="leave"||k==="support";}
+
+/* ===== 幹部防呆：1、2、3號每天至少1人上班 =====
+空白／主管／1–4號班算上班；V輪休與各種假別（休假、換休、月補、
+身心調適假、喪假、公假…）及16去支援算不上班。
+幹部本人目前上班、另兩位幹部都已不上班時，再填假（排班頁改V／16
+去支援也一樣）會讓當天沒有幹部上班，擋下不能存並回傳說明訊息；
+分隊長本人填、或分隊長幫小隊長填，都一樣擋。其他人員不受影響。
+本人已經不上班時改假別或清除不影響上班人數，不擋；16號格有支援
+幹部擔任主管時，當天已有幹部帶班，不擋。已存在的三人全休違規日
+維持原本紅字⚠警告，不自動改動。 */
+function cadreWorking(v){
+return !v||v==="主管"||["1","2","3","4"].indexOf(v)>=0;
+}
+function cadreLeaveBlock(cells,day,pid,month){
+if([1,2,3].indexOf(pid)<0) return null;
+if(!cadreWorking(cells[day+":"+pid]||"")) return null;
+if((cells[day+":16"]||"")==="主管") return null;
+var others=[1,2,3].filter(function(id){ return id!==pid;});
+if(others.some(function(id){ return cadreWorking(cells[day+":"+id]||"");}))
+return null;
+return (month?month+"/":"")+day+"日不能休：當天"+
+others.map(function(id){ return id+"號"+person(id).name;}).join("、")+
+"已休，幹部1、2、3號至少要留1人上班，"+pid+"號"+person(pid).name+
+"這天必須上班，請選其他日期。";
+}
 
 /* ===== 排班核心（移植自班表APP lib.ts，邏輯一致） =====
 personnel: [{id,name,kind:"formal"|"yinan",anchor,training}]
@@ -1600,6 +1636,8 @@ if(SCHED_LEAVE_TYPES.indexOf(newBase)<0) return null;
 var current=monthObj.cells[day+":"+person.id]||"";
 var kind=schedCellKind(current);
 if(kind==="rest"||kind==="leave"||kind==="supportOut") return null;
+var cadreBlock=cadreLeaveBlock(monthObj.cells,day,person.id,monthObj.month);
+if(cadreBlock) return cadreBlock;
 var comp=schedAnalyzeDay(personnel,monthObj.cells,day,monthObj);
 var calc=schedDayCalc(personnel,monthObj,day);
 if(comp.remainingSlots<=0||calc.fillable<=0){
@@ -1608,18 +1646,12 @@ return monthObj.month+"/"+day+"可填名額已滿（上班"+comp.formalOnDuty+
 }
 return null;
 }
+/* 填假順序名次：與LINE接力同一套（lineGroups，含分隊長自訂順序） */
 function schedLeaveOrder(personId,rocYear,month){
-var offset=(rocYear-115)*12+(month-12);
-function rotate(base,steps){
-var k=((steps%base.length)+base.length)%base.length;
-return base.slice(k).concat(base.slice(0,k));
-}
-var groupA=rotate([8,4,5,6,7],offset);
-var groupB=offset<=0?rotate([10,13,14,15,9],offset):
-rotate([13,14,15,11,10],offset-1);
-var idxA=groupA.indexOf(personId);
+var g=lineGroups(rocYear+1911,month);
+var idxA=g.A.indexOf(personId);
 if(idxA>=0) return idxA+1;
-var idxB=groupB.indexOf(personId);
+var idxB=g.B.indexOf(personId);
 if(idxB>=0) return idxB+1;
 return null;
 }
@@ -2837,6 +2869,10 @@ window.scrollTo(0,0);
 var c=curCursor();
 if(tab==="schedule"&&isLeader()&&!state.batch2Loaded)
 loadBatch2(false).then(render);
+if(tab==="schedule"&&isLeader())
+loadLineRelay(c.y,c.m).then(function(){
+if(state.tab==="schedule") render();
+});
 if(c&&!state.months[monthKey(c.y,c.m)]&&(tab==="mine"||tab==="schedule")) refreshAll(false);
 else render();
 }
@@ -2849,6 +2885,10 @@ state.schedPanel=null; state.schedPreview=null; state.schedDay=null;
 state.schedNoteSavedDay=null; state.dutyLocal=null; state.batchMonthKey="";
 if(state.tab==="leave") loadLineRelay(y,m).then(function(){
 if(state.tab==="leave"&&state.leaveCursor.y===y&&state.leaveCursor.m===m) render();
+});
+else if(state.tab==="schedule"&&isLeader()) loadLineRelay(y,m).then(function(){
+if(state.tab==="schedule"&&state.scheduleCursor.y===y&&
+state.scheduleCursor.m===m) render();
 });
 if(state.months[monthKey(y,m)]) render();
 else refreshAll(false);
@@ -3120,12 +3160,16 @@ esc(p.name)+'</button>';
 }else{
 html+='<p class="hint">填假預設開啟下個月。點日期選假別（休假／換休／月補／身心調適假／喪假／公假）。每格顯示當天還能填幾格，滿了就不能再填。</p>';
 }
+if(pid>=1&&pid<=3)
+html+='<p class="hint">幹部防呆：1、2、3號每天至少1人上班，另兩位幹部已休的那天不能再填假（格子會標「幹部留守」）。</p>';
 html+=calendarHtml(function(d,wd,isToday){
 var v=entry.cells[d+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,d);
 var quotaHtml,disabled=false;
 if(k==="rest") quotaHtml='<span class="quota">已輪休</span>';
 else if(k==="leave") quotaHtml='<span class="quota">點我修改</span>';
 else if(k==="support"){ quotaHtml='<span class="quota">支援外單位</span>'; disabled=true;}
+else if(cadreLeaveBlock(entry.cells,d,pid))
+quotaHtml='<span class="tag tag-full">幹部留守</span>';
 else if(q.fillable>0) quotaHtml='<span class="quota">可填 '+q.fillable+' 格</span>';
 else quotaHtml='<span class="tag tag-full">已滿</span>';
 return '<button type="button" class="day'+(isToday?" today":"")+(wd===0||wd===6?" we":"")+
@@ -3156,15 +3200,17 @@ var wd=WD[weekday(c.y,c.m,day)],body="";
 if(k==="rest"){
 body='<p>'+esc(person(pid).name)+' 這天已經是輪休，不用再填假。</p>';
 }else{
+var cadreBlock=(k!=="leave")?cadreLeaveBlock(entry.cells,day,pid,c.m):null;
 var full=(k!=="leave"&&q.fillable<=0&&!isLeader());
 body='<p>'+(k==="leave"
 ? esc(person(pid).name)+' 目前填的是「'+esc(cellLabel(v))+'」，可以改假別或清除。'
+: cadreBlock?esc(cadreBlock)
 : (full?"這天可填名額已滿（上班人數已達下限），請選其他日期。"
 : esc(person(pid).name)+' 這天還能填 '+q.fillable+' 格，選假別就完成。'))+'</p>'+
 '<div class="opts">'+
 FILL_TYPES.map(function(type){
 return '<button type="button" class="primary" data-fill="'+type+'"'+
-(full||cellLabel(v)===type?" disabled":"")+'>'+type+'</button>';
+(full||cadreBlock||cellLabel(v)===type?" disabled":"")+'>'+type+'</button>';
 }).join("")+
 (k==="leave"
 ? '<button type="button" class="danger" data-fill="" style="grid-column:1/-1">清除（改回上班）</button>'
@@ -3182,6 +3228,10 @@ state.busy=true;
 var c=curCursor(),key=monthKey(c.y,c.m),pid=fillTargetId();
 loadMonth(c.y,c.m,true).then(function(entry){
 var v=entry.cells[day+":"+pid]||"",k=cellKind(v);
+if(type){
+var cadreBlock=cadreLeaveBlock(entry.cells,day,pid,c.m);
+if(cadreBlock) throw new Error(cadreBlock);
+}
 if(type&&k!=="leave"&&!isLeader()&&dayQuota(entry,day).fillable<=0){
 throw new Error(c.m+"月"+day+"日可填名額已滿，請選其他日期");
 }
@@ -3210,6 +3260,9 @@ LINE權杖只放在後台指令碼屬性，不進這個網頁。APP呼叫後台�
 密碼由分隊長在排班頁「LINE接力」填入、存 Firebase lineBot/config。
 填假是蛇形折返：A/B班各自一組，每人可填天數由分隊長每月在排班頁設定
 （lineBot/leaveDays/<yyyy-mm>，A/B可不同，預設4天），總輪次＝該天數；
+填假順序預設每月自動輪替，分隊長可點每月預定表最下「填假順序」列改成本月
+自訂順序（lineBot/leaveOrder/<yyyy-mm>，A/B分開存），蛇形序列、填假頁接力卡、
+彈窗通知下一位與逾時提醒（後台讀 currentId）全部照改過的順序跑；
 第1輪照順序、最後一位連填第1、2天，第2輪反向、第一位連填第2、3天，依此交替，
 頭尾在折返點一次填兩天，中間每次一天，最後一輪不多填超過設定天數。
 接力狀態 lineBot/relay/<yyyy-mm>/<A|B>：APP推進時同步寫
@@ -3221,9 +3274,12 @@ currentId/since/lastRemind/done/step（目前第幾步），再用後台 notifyP
 var LINE_BOT_URL="https://script.google.com/macros/s/AKfycbwZP1aTzcjQEkNNaNq1VyMzatxAUAdSm5mavAPavEQ8vKdJeB6MmlOIKcPOFhwHoTEM/exec";
 var LINE_OA_ID="@614ynmeu";
 var LINE_APP_URL="https://w78613.github.io/sihu-fire/";
-/* 填假順序與 schedLeaveOrder 同一套邏輯：A班、B班分開接力，
-幹部1-3與受訓12號不在順序內 */
-function lineGroups(y,m){
+/* 填假順序：A班、B班分開接力，幹部1-3與受訓12號不在順序內（空白）。
+預設每月自動輪替（lineDefaultGroups）；分隊長在每月預定表最下「填假順序」
+列改過的月份，存 lineBot/leaveOrder/<yyyy-mm> 的 {A:[...],B:[...]}，
+lineGroups 優先用自訂順序，自訂必須是該月該班成員的完整排列（不重不漏），
+不合就退回預設，避免雲端資料異常把接力弄亂。 */
+function lineDefaultGroups(y,m){
 var offset=((y-1911)-115)*12+(m-12);
 function rotate(base,steps){
 var k=((steps%base.length)+base.length)%base.length;
@@ -3233,6 +3289,35 @@ return {
 A:rotate([8,4,5,6,7],offset),
 B:offset<=0?rotate([10,13,14,15,9],offset):rotate([13,14,15,11,10],offset-1)
 };
+}
+function lineValidOrder(arr,members){
+var list=arr;
+if(list&&!Array.isArray(list)&&typeof list==="object")
+list=Object.keys(list).sort(function(a,b){ return a-b;})
+.map(function(k){ return list[k];});
+if(!Array.isArray(list)||list.length!==members.length) return null;
+var seen={},out=[];
+for(var i=0;i<list.length;i++){
+var pid=Number(list[i]);
+if(members.indexOf(pid)<0||seen[pid]) return null;
+seen[pid]=true; out.push(pid);
+}
+return out;
+}
+function lineCustomOrder(y,m,cls){
+var all=state.lineOrderByMonth[lineYm(y,m)];
+if(!all) return null;
+return lineValidOrder(all[cls],lineDefaultGroups(y,m)[cls]);
+}
+function lineGroups(y,m){
+var def=lineDefaultGroups(y,m);
+return {
+A:lineCustomOrder(y,m,"A")||def.A,
+B:lineCustomOrder(y,m,"B")||def.B
+};
+}
+function lineOrderText(order){
+return order.map(function(pid){ return pid+"號"+person(pid).name;}).join("→");
 }
 function lineClassOf(pid,y,m){
 var g=lineGroups(y,m);
@@ -3296,7 +3381,13 @@ state.lineDaysByMonth[ym]=(d&&typeof d==="object")?d:{};
 }).catch(function(){
 if(!state.lineDaysByMonth[ym]) state.lineDaysByMonth[ym]={};
 });
-return Promise.all([relayP,daysP]).then(function(){
+var orderP=fbGet("lineBot/leaveOrder/"+ym).then(function(d){
+state.lineOrderByMonth[ym]=(d&&typeof d==="object")?d:{};
+state.lineOrderLoaded[ym]=true;
+}).catch(function(){
+if(!state.lineOrderByMonth[ym]) state.lineOrderByMonth[ym]={};
+});
+return Promise.all([relayP,daysP,orderP]).then(function(){
 return state.lineRelayByMonth[ym];
 });
 }
@@ -3646,7 +3737,7 @@ if(!cfg.key){
 html+='<p class="sched-warn">尚未填入後台密碼：填好按「儲存設定」後，'+
 '機器人才能傳訊息。密碼就是部署後台時在「指令碼屬性」自訂的 SHARED_KEY。</p>';
 }
-html+='<p class="hint" style="margin-top:10px">填假照蛇形折返輪次：'+'第1輪照順序、最後一位連填第1、2天，第2輪反向、第一位連填第2、3天，依此交替。'+'每人可填天數在下方A、B班各自設定（預設4天），改天數後序列重算、已完成步數保留。</p>'+'<p style="margin-top:12px"><b>本月訊息額度：</b>'+
+html+='<p class="hint" style="margin-top:10px">填假照蛇形折返輪次：'+'第1輪照順序、最後一位連填第1、2天，第2輪反向、第一位連填第2、3天，依此交替。'+'每人可填天數在下方A、B班各自設定（預設4天），改天數後序列重算、已完成步數保留。'+'填假順序預設自動輪替，要改請到每月預定表最下「填假順序」列點數字（依月保存），接力與逾時提醒照改過的順序跑。</p>'+'<p style="margin-top:12px"><b>本月訊息額度：</b>'+
 (state.lineQuota
 ? "已用 "+state.lineQuota.used+"／"+state.lineQuota.total+
 " 則，剩 <b>"+state.lineQuota.remaining+"</b> 則"+
@@ -3677,6 +3768,9 @@ esc(person(steps[cur+1].pid).name)+" 填"+lineStepDaysText(steps[cur+1]))
 :"；這是最後一步");
 var html='<div class="line-class"><p><b>'+cls+'班接力（'+
 (pm.y-1911)+'年'+pm.m+'月）</b>：'+status+'</p>'+
+'<p class="hint">'+cls+'班填假順序（'+
+(lineCustomOrder(pm.y,pm.m,cls)?"自訂":"自動輪替")+'）：'+
+esc(lineOrderText(lineGroups(pm.y,pm.m)[cls]))+'</p>'+
 '<div class="line-days"><label for="lineDays-'+cls+'">每人可填天數</label>'+
 '<input type="number" id="lineDays-'+cls+'" min="1" max="15" step="1" '+
 'inputmode="numeric" value="'+daysPer+'" aria-label="'+cls+'班每人可填天數">'+
@@ -3801,6 +3895,194 @@ person(res.step.pid).name+"，請按「重新通知目前這位」通知他"):""
 }).catch(function(err){
 state.lineBusy=false; render();
 toast(err.message||"儲存天數失敗，請再試一次");
+});
+}
+/* --- 填假順序編輯（每月預定表最下「填假順序」列點格） ---
+點任一人的順序數字，跳出該班（A或B）整組編輯：改數字或按↑↓換位，
+存檔前檢查必須是1..N各一個（重複或缺號不給存並指出哪裡錯）。
+存 Firebase lineBot/leaveOrder/<yyyy-mm>，只動該班、另一班不變；
+「還原自動輪替」刪掉該班自訂、回到每月自動輪替預設。
+接力已啟動時保留已完成步數、序列照新順序重算：目前這步若換人或
+這次天數改變，自動LINE通知目前這位（逾時提醒也從他開始算12小時）；
+目前這位與天數都沒變就不重發、提醒時鐘不重置。已全部完成不重新通知。 */
+function openLeaveOrderEditor(c,pid){
+if(state.lineBusy) return;
+loadLineRelay(c.y,c.m).then(function(){
+var info=lineClassOf(pid,c.y,c.m);
+if(!info){ toast(pid+"號不在填假順序內（幹部與受訓人員不用接力）"); return;}
+var cls=info.cls,order=info.order,n=order.length;
+var custom=!!lineCustomOrder(c.y,c.m,cls);
+var steps=lineStepsFor(c.y,c.m,cls);
+var cur=lineCurrentStep(lineRelayState(c.y,c.m,cls),c.y,c.m,cls,steps);
+var status=cur<0
+? "接力尚未開始，改完就照新順序從第一步跑。"
+: cur>=steps.length
+? "接力已全部完成，改順序只影響顯示與之後重新開始的序列，不會重新通知任何人。"
+: "接力已啟動：已完成 "+cur+" 步，目前第 "+(cur+1)+" 步輪到 <b>"+
+steps[cur].pid+"號"+esc(person(steps[cur].pid).name)+"</b> 填"+
+lineStepDaysText(steps[cur])+"。儲存後保留已完成步數、序列照新順序重算；"+
+"目前這步若換人或天數改變，會自動LINE通知目前這位，逾時提醒也照新順序。";
+var rows=order.map(function(id,i){
+return '<div class="order-edit-row" data-order-row="'+id+'">'+
+'<span class="order-who">'+id+'號 '+esc(person(id).name)+'</span>'+
+'<input type="number" min="1" max="'+n+'" step="1" inputmode="numeric" '+
+'data-order-input="'+id+'" value="'+(i+1)+'" aria-label="'+id+'號'+
+esc(person(id).name)+'填假順序">'+
+'<button type="button" class="order-move" data-order-move="-1:'+id+
+'" aria-label="'+id+'號往前移一位"'+(i===0?" disabled":"")+'>↑</button>'+
+'<button type="button" class="order-move" data-order-move="1:'+id+
+'" aria-label="'+id+'號往後移一位"'+(i===n-1?" disabled":"")+'>↓</button></div>';
+}).join("");
+openSheet(cls+"班填假順序（"+(c.y-1911)+"年"+c.m+"月）",
+"<p>"+cls+"班目前是<b>"+(custom?"自訂順序":"自動輪替（預設）")+"</b>："+
+esc(lineOrderText(order))+"。改每人的數字（1＝最先填），或按↑↓換位；"+
+"數字必須是 1–"+n+" 各一個，重複或缺號不能存。另一班順序不受影響，"+
+"幹部1–3號與受訓12號維持空白、不在順序內。</p>"+
+"<p>"+status+"</p>"+rows+
+'<div class="order-err" id="orderErr" hidden></div>'+
+'<div class="opts" style="margin-top:12px">'+
+'<button type="button" class="primary" id="orderSave">儲存順序</button>'+
+'<button type="button" id="orderRestore"'+(custom?"":" disabled")+'>'+
+(custom?"還原自動輪替":"已是自動輪替")+'</button></div>');
+function renumber(){
+var list=document.querySelectorAll("[data-order-row]");
+list.forEach(function(row,i){
+var id=row.getAttribute("data-order-row");
+var input=row.querySelector("[data-order-input]");
+if(input) input.value=i+1;
+var up=row.querySelector('[data-order-move^="-1:"]');
+var down=row.querySelector('[data-order-move^="1:"]');
+if(up) up.disabled=i===0;
+if(down) down.disabled=i===list.length-1;
+});
+}
+document.querySelectorAll("[data-order-move]").forEach(function(b){
+b.addEventListener("click",function(){
+var parts=b.getAttribute("data-order-move").split(":");
+var row=document.querySelector('[data-order-row="'+parts[1]+'"]');
+if(!row) return;
+var other=Number(parts[0])<0?row.previousElementSibling:row.nextElementSibling;
+if(!other||!other.getAttribute("data-order-row")) return;
+if(Number(parts[0])<0) row.parentNode.insertBefore(row,other);
+else row.parentNode.insertBefore(other,row);
+renumber();
+});
+});
+document.getElementById("orderSave").addEventListener("click",function(){
+var errBox=document.getElementById("orderErr");
+var byRank={},problems=[],seen={};
+order.forEach(function(id){
+var input=document.querySelector('[data-order-input="'+id+'"]');
+var raw=input?String(input.value).trim():"";
+var v=Number(raw);
+if(!/^\d+$/.test(raw)||v<1||v>n){
+problems.push(id+"號"+person(id).name+"的順序「"+(raw||"空白")+
+"」不對，請填1–"+n);
+return;
+}
+if(seen[v]) problems.push("順序「"+v+"」重複（"+seen[v]+"號與"+id+"號）");
+else{ seen[v]=id; byRank[v]=id;}
+});
+var missing=[];
+for(var r=1;r<=n;r++) if(!byRank[r]) missing.push(r);
+if(missing.length&&!problems.length)
+problems.push("缺順序「"+missing.join("、")+"」");
+else if(missing.length)
+problems.push("缺順序「"+missing.join("、")+"」");
+if(problems.length){
+errBox.hidden=false;
+errBox.textContent="不能存："+problems.join("；")+
+"。請改成1–"+n+"每個數字各一個人。";
+return;
+}
+errBox.hidden=true;
+var newOrder=[];
+for(var k=1;k<=n;k++) newOrder.push(byRank[k]);
+if(newOrder.join(",")===order.join(",")){
+closeSheet(); toast(cls+"班填假順序沒有改變"); return;
+}
+saveLeaveOrder(c,cls,newOrder);
+});
+var restoreBtn=document.getElementById("orderRestore");
+if(restoreBtn&&custom) restoreBtn.addEventListener("click",function(){
+saveLeaveOrder(c,cls,null);
+});
+}).catch(function(err){
+toast(err.message||"載入填假順序失敗，請確認網路後再試");
+});
+}
+function saveLeaveOrder(c,cls,newOrder){
+if(state.lineBusy) return;
+state.lineBusy=true;
+["orderSave","orderRestore"].forEach(function(id){
+var b=document.getElementById(id); if(b) b.disabled=true;
+});
+var ym=lineYm(c.y,c.m);
+var effective=newOrder||lineDefaultGroups(c.y,c.m)[cls];
+loadLineRelay(c.y,c.m).then(function(){
+var oldSteps=lineStepsFor(c.y,c.m,cls);
+var cur=lineCurrentStep(lineRelayState(c.y,c.m,cls),c.y,c.m,cls,oldSteps);
+var patch={}; patch[cls]=newOrder;
+return fbPatch("lineBot/leaveOrder/"+ym,patch).then(function(){
+if(!state.lineOrderByMonth[ym]) state.lineOrderByMonth[ym]={};
+if(newOrder) state.lineOrderByMonth[ym][cls]=newOrder.slice();
+else delete state.lineOrderByMonth[ym][cls];
+state.lineOrderLoaded[ym]=true;
+/* 同一步的自動彈窗記錄清掉，換人後新目前這位填滿也會跳確認 */
+Object.keys(state.lineAutoPrompted).forEach(function(k){
+if(k.indexOf(ym+"/"+cls+"/")===0) delete state.lineAutoPrompted[k];
+});
+var steps=lineStepsFor(c.y,c.m,cls);
+var head=cls+"班填假順序已"+(newOrder?"改為":"還原自動輪替：")+
+lineOrderText(effective);
+if(cur<0) return {msg:head+"，接力照新順序從第一步跑"};
+if(cur>=oldSteps.length){
+return fbPatch("lineBot/relay/"+ym+"/"+cls,
+{done:true,currentId:null,step:steps.length,totalSteps:steps.length,
+daysPer:lineDaysPer(c.y,c.m,cls),currentDays:null})
+.then(function(){ return {msg:head+"；接力已全部完成，不重新通知"};});
+}
+var oldStep=oldSteps[cur],step=steps[cur];
+var changed=step.pid!==oldStep.pid||
+step.days.join(",")!==oldStep.days.join(",");
+if(!changed){
+return fbPatch("lineBot/relay/"+ym+"/"+cls,
+{done:false,currentId:step.pid,step:cur,totalSteps:steps.length,
+daysPer:lineDaysPer(c.y,c.m,cls),currentDays:step.days})
+.then(function(){
+return {msg:head+"；已完成 "+cur+" 步保留，目前仍是 "+step.pid+"號"+
+person(step.pid).name+"，不重複通知"};
+});
+}
+return lineSetStep(c.y,c.m,cls,cur).then(function(res){
+var q=res.data&&res.data.quota;
+return {msg:head+"；已完成 "+cur+" 步保留，目前這步改為 "+step.pid+"號"+
+person(step.pid).name+" 填"+lineStepDaysText(step)+"，已LINE通知他"+
+(q?"（本月剩 "+q.remaining+" 則）":"")};
+}).catch(function(err){
+err.orderSavedMsg=head;
+throw err;
+});
+});
+}).then(function(res){
+state.lineBusy=false; closeSheet(); render();
+toast(res.msg);
+loadLineRelay(c.y,c.m).then(render);
+}).catch(function(err){
+state.lineBusy=false; render();
+if(err.orderSavedMsg){
+toast(err.orderSavedMsg+"（順序已儲存）");
+lineNotifyFailSheet(err);
+}else{
+var errBox=document.getElementById("orderErr");
+if(errBox){
+errBox.hidden=false;
+errBox.textContent="儲存失敗："+(err.message||"請確認網路後再試");
+["orderSave","orderRestore"].forEach(function(id){
+var b=document.getElementById(id); if(b) b.disabled=false;
+});
+}else toast("儲存填假順序失敗："+(err.message||"請確認網路後再試"));
+}
 });
 }
 function bindLinePanel(){
@@ -4342,7 +4624,9 @@ return html;
 html+='<p class="hint">點格子選主管／1／2／3／4／V／假別，V與假別自動編號不重複。'+
 '去支援其他單位格填16，來支援者點16號格選支援隊員（1號班）或支援幹部（主管），'+
 '姓名填當天備註（格式：單位支援/姓名）。點日期格選日期，點備註格跳到最下面編輯備註。'+
-'日期下紅字⚠是違規，黃字「待排」是尚未排主管／班別／替代役勤務。</p>';
+'日期下紅字⚠是違規，黃字「待排」是尚未排主管／班別／替代役勤務。'+
+'幹部防呆：1、2、3號每天至少1人上班，另兩位已休時，第三位不能改假別／V輪休／16去支援。'+
+'最下「填假順序」列點數字可改本月填假順序，LINE接力照新順序跑。</p>';
 if(state.schedView==="person") html+=schedPersonHtml(c,entry);
 else html+=schedMatrixHtml(c,entry);
 html+='</section>';
@@ -4498,12 +4782,21 @@ c.m+'月'+d+'日預扣增加"'+(calc.deduct>=30?" disabled":"")+'>＋</button>'+
 html+='<td class="sched-fillable '+(calc.fillable>0?"sched-fillable-ok":"sched-fillable-full")+
 '" aria-label="'+c.m+'月'+d+'日可填'+calc.fillable+'格">'+calc.fillable+'</td></tr>';
 }
+var orderGroups=lineGroups(c.y,c.m);
 html+='<tr class="sched-foot-row"><th class="sched-date-col">填假順序</th>'+
 personnel.map(function(p){
 var order=(p.kind==="formal"&&p.name.trim()!=="")
 ?schedLeaveOrder(p.id,c.y-1911,c.m):null;
-return '<td class="sched-num'+(p.id===81?" sched-sep-left":"")+'">'+
-(order==null?"":order)+'</td>';
+if(order==null)
+return '<td class="sched-num'+(p.id===81?" sched-sep-left":"")+'"></td>';
+var cls=orderGroups.A.indexOf(p.id)>=0?"A":"B";
+var custom=!!lineCustomOrder(c.y,c.m,cls);
+return '<td'+(p.id===81?' class="sched-sep-left"':"")+
+'><button type="button" class="sched-order-btn'+
+(custom?" sched-order-custom":"")+'" data-leave-order="'+p.id+
+'" aria-label="'+p.id+'號'+esc(p.name)+'目前'+cls+'班填假順序第'+order+
+'（'+(custom?"自訂":"自動輪替")+'），點選修改'+cls+'班填假順序" title="點選修改'+
+cls+'班填假順序（'+(custom?"自訂":"自動輪替")+'）">'+order+'</button></td>';
 }).join("")+'<td class="sched-sep-left"></td>'+
 (showCalc?'<td></td><td></td><td></td><td class="sched-num">'+aTotal+
 '</td><td class="sched-num">'+bTotal+'</td>':"")+
@@ -4514,7 +4807,7 @@ html+='<tr class="sched-calc-note"><th class="sched-date-col"></th>'+
 '等同 Excel 的 COUNTBLANK(C:Q)；有人填假空白變少，預計跟著變少，不含16號支援位置與替代役）；'+
 '預扣手動填、預設0，有特別勤務需要多留人按＋增加、按−減少，點紅色數字歸零；'+
 '真實＝預計−預扣，可填＝真實−5（真實7→2、6→1、5→0）；'+
-'A-為A班（2、4、5、6、7、8號）上班日的可填數，B-為B班（3、10、11、13、14、15號）上班日的可填數，依2勤2休相位跨月連續計算，表尾為本月合計。</td></tr>';
+'A-為A班（2、4、5、6、7、8號）上班日的可填數，B-為B班（3、10、11、13、14、15號）上班日的可填數，依2勤2休相位跨月連續計算，表尾為本月合計。'+'最下「填假順序」列點數字可改本月A／B班填假順序（橘色＝自訂、藍色＝自動輪替），LINE接力提醒照改過的順序跑。</td></tr>';
 }
 return html+'</tbody></table></div>';
 }
@@ -4792,6 +5085,19 @@ state.schedPersonId=Number(b.getAttribute("data-sched-person"));
 render();
 });
 });
+document.querySelectorAll("[data-leave-order]").forEach(function(b){
+b.addEventListener("click",function(){
+openLeaveOrderEditor(c,Number(b.getAttribute("data-leave-order")));
+});
+});
+var orderYm=lineYm(c.y,c.m);
+if(!state.lineOrderLoaded[orderYm]&&!state.lineOrderLoading[orderYm]){
+state.lineOrderLoading[orderYm]=true;
+loadLineRelay(c.y,c.m).then(function(){
+state.lineOrderLoading[orderYm]=false;
+if(state.tab==="schedule"&&curCursor().y===c.y&&curCursor().m===c.m) render();
+});
+}
 document.querySelectorAll("[data-sched-deduct]").forEach(function(b){
 b.addEventListener("click",function(){
 var parts=b.getAttribute("data-sched-deduct").split(":");
@@ -4995,6 +5301,8 @@ var current=cells[day+":"+pid]||"";
 var isYinan=p.kind==="yinan",isSupportSlot=pid===16;
 var calc=schedDayCalc(personnel,monthObj,day);
 var leaveBlock=schedLeaveFillBlock(personnel,monthObj,day,p,"休假");
+var cadreBlock=(!isYinan&&!isSupportSlot)?
+cadreLeaveBlock(cells,day,pid,c.m):null;
 function optBtn(label,value,cls,disabled){
 var isCurrent=current===value||
 (value!==""&&schedDisplayCell(schedCellBase(current))===value&&
@@ -5036,12 +5344,12 @@ isYinan?"sched-opt-yinan":"sched-opt-shift");
 if(!isYinan){
 body+='<p class="sched-opt-label">支援</p>'+
 '<div class="sched-opts sched-opts-1">'+
-optBtn("16 去支援其他單位（不在隊、不排勤務）","16","sched-opt-support")+
+optBtn("16 去支援其他單位（不在隊、不排勤務）","16","sched-opt-support",!!cadreBlock)+
 '</div>';
 }
 body+='<p class="sched-opt-label">輪休／假別（自動編號）</p>'+
 '<div class="sched-opts sched-opts-4">'+
-optBtn("V輪休","V","sched-opt-rest")+
+optBtn("V輪休","V","sched-opt-rest",!!cadreBlock)+
 SCHED_PICKER_LEAVE_TYPES.map(function(t){
 return optBtn(t,t,"sched-opt-leave",!!leaveBlock);
 }).join("")+'</div>';
@@ -5068,6 +5376,8 @@ var p=personnel.find(function(x){ return x.id===pid;});
 var cells=schedUnifiedCells(entry);
 var monthObj=schedMonthObj(c,entry,cells);
 var block=schedLeaveFillBlock(personnel,monthObj,day,p,base);
+if(!block&&(base==="V"||base==="16"))
+block=cadreLeaveBlock(cells,day,pid,c.m);
 closeSheet();
 if(block){ toast(block); render(); return;}
 var dayValues=personnel.map(function(x){ return cells[day+":"+x.id]||"";});
@@ -6040,7 +6350,7 @@ state.monthExporting=true; render();
 return (state.schedWriteChain||Promise.resolve())
 .catch(function(){})
 .then(function(){
-return Promise.all([loadMonth(c.y,c.m,true),loadStaff()]);
+return Promise.all([loadMonth(c.y,c.m,true),loadStaff(),loadLineRelay(c.y,c.m)]);
 }).then(function(results){
 var fresh=results[0];
 if(!fresh||!fresh.published)
@@ -6077,9 +6387,11 @@ grid[rr][2+i]=isNaN(n)?
 });
 grid[rr][22]=monthData.notes[String(d)]||null;
 }
+var exportGroups=lineGroups(c.y,c.m);
 people.forEach(function(p,i){
-if(p.kind==="formal"&&p.name.trim()!=="")
-grid[34][2+i]=BAN.personLeaveOrder(p,personnel,monthData);
+if(p.kind!=="formal"||p.name.trim()==="") return;
+var rankA=exportGroups.A.indexOf(p.id),rankB=exportGroups.B.indexOf(p.id);
+grid[34][2+i]=rankA>=0?rankA+1:(rankB>=0?rankB+1:null);
 });
 grid[35]=Array(23).fill(undefined);
 return BAN.buildMonthExcel(grid).then(function(blob){
