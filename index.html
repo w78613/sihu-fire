@@ -1182,6 +1182,7 @@ state.lineConfig=null; state.lineConfigLoaded=false; state.lineRelayByMonth={}; 
 state.lineBindings=null; state.lineQuota=null; state.lineQuotaErr="";
 state.lineBusy=false;
 document.title="四湖分隊班表";
+clearScrollKeep();
 saveAuth(); stopPoll(); render();
 }
 
@@ -2473,7 +2474,49 @@ var t=document.getElementById("toast");
 t.innerHTML='<div class="toast">'+esc(msg)+'</div>';
 setTimeout(function(){ t.innerHTML="";},2800);
 }
+/* 重繪保留捲動位置：render() 整頁 innerHTML 重建，矩陣等內部捲動容器
+   (.sched-scroll 等) 會被重建成 scrollTop/scrollLeft=0，點一格就跳回
+   表格最上面。重繪前先記下視窗與各捲動容器的位置，重繪後還原；
+   容器位置另存一份快取，載入中畫面暫時沒有容器時也不會遺失。
+   切分頁／切排班子頁／登出是刻意換頁，由 clearScrollKeep() 清掉快取，
+   那些地方原本的 window.scrollTo(0,0) 照常生效。 */
+var SCROLL_KEEP_SELECTORS=[".sched-scroll",".sched-stats-wrap",
+".chief-table-wrap",".module-scroll",".print-area",".batch-list"];
+var scrollKeepCache={};
+var scrollKeepSkipCapture=false;
+function clearScrollKeep(){
+scrollKeepCache={};
+/* 清除當下舊畫面還在，下一次 render 的 capture 不能把舊位置存回來 */
+scrollKeepSkipCapture=true;
+}
+function captureScrollKeep(){
+var snap={x:window.scrollX||0,y:window.scrollY||0};
+if(scrollKeepSkipCapture){ scrollKeepSkipCapture=false; return snap;}
+SCROLL_KEEP_SELECTORS.forEach(function(sel){
+document.querySelectorAll(sel).forEach(function(el,i){
+scrollKeepCache[sel+":"+i]={top:el.scrollTop,left:el.scrollLeft};
+});
+});
+return snap;
+}
+function restoreScrollKeep(snap){
+SCROLL_KEEP_SELECTORS.forEach(function(sel){
+document.querySelectorAll(sel).forEach(function(el,i){
+var keep=scrollKeepCache[sel+":"+i];
+if(!keep) return;
+if(el.scrollTop!==keep.top) el.scrollTop=keep.top;
+if(el.scrollLeft!==keep.left) el.scrollLeft=keep.left;
+});
+});
+if(window.scrollX!==snap.x||window.scrollY!==snap.y)
+window.scrollTo(snap.x,snap.y);
+}
 function render(){
+var scrollSnap=captureScrollKeep();
+renderInner();
+restoreScrollKeep(scrollSnap);
+}
+function renderInner(){
 var app=document.getElementById("app");
 var wrap=document.querySelector(".wrap");
 if(wrap) wrap.classList.toggle("wide",
@@ -2760,6 +2803,7 @@ var t=todayParts();
 return t.m===12?{y:t.y+1,m:1}:{y:t.y,m:t.m+1};
 }
 function goToTab(tab){
+clearScrollKeep();
 if(isYinan()) tab="mine";
 if(tab==="schedule"&&!isLeader()) tab="mine";
 state.tab=tab;
@@ -7235,6 +7279,7 @@ function bindChiefScheduleTab(entry){
 document.querySelectorAll("[data-chief-view]").forEach(function(b){
 b.addEventListener("click",function(){
 state.chiefView=b.getAttribute("data-chief-view");
+clearScrollKeep();
 window.scrollTo(0,0);
 if(state.chiefView!=="month"&&!state.batch2Loaded){
 render();
