@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261224-1146：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
-<html lang="zh-Hant" data-version="20261224-1146">
+<!-- 四湖分隊班表 版本 20261224-1218：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假，1、2、3、9號不受限；填假階段有人先換假（調假）後，對方班格子在填假頁標「A班不可填／B班不可填」，點開說明原因，存檔前重讀最新雲端班表／人員／填假順序再擋一次，分隊長幫填也擋（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261224-1218">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -579,7 +579,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261224-1146</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261224-1218</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -1303,6 +1303,45 @@ return (month?month+"/":"")+day+"日不能休：當天"+
 others.map(function(id){ return id+"號"+person(id).name;}).join("、")+
 "已休，幹部1、2、3號至少要留1人上班，"+pid+"號"+person(pid).name+
 "這天必須上班，請選其他日期。";
+}
+
+/* ===== A/B班填假限制：不能填對方班的假格 =====
+A班（4、5、6、7、8號，另受訓12號）只能填A班上班日的假格，
+B班（10、11、13、14、15號）只能填B班上班日的假格；
+1、2、3、9號不受限（幹部輪值、9號配合1號班表）。
+填假階段若有人先換假（調假），對方班那天格子會變成上班，
+若照填就會吃掉對方班的可填名額，所以填假頁直接標示並擋下，
+分隊長幫填也一樣擋。人員班別先看該月填假順序（lineGroups，
+含分隊長自訂順序）；不在順序內的人（如115年12月B班11號、
+受訓12號）再用上面固定分班補判，避免漏擋。日期班別與
+schedDayCalc 的A-/B-同一套：以2號起始日的2勤2休相位判斷，
+A班上班日＝A班假格、其餘＝B班假格，跨月連續。
+只擋新填假：已填好的假改假別或清除不擋（填錯要能改回來）；
+排班頁是分隊長手動調整（特殊勤務、受訓公假等），不受此限。 */
+function leaveClassOf(pid,y,m){
+if([1,2,3,9].indexOf(pid)>=0) return null;
+var g=lineGroups(y,m);
+if(g.A.indexOf(pid)>=0) return "A";
+if(g.B.indexOf(pid)>=0) return "B";
+if([4,5,6,7,8,12].indexOf(pid)>=0) return "A";
+if([10,11,13,14,15].indexOf(pid)>=0) return "B";
+return null;
+}
+function leaveDayClass(y,m,day){
+var aPerson=state.staff.find(function(p){ return p.id===2;});
+var isADay=!schedIsRestDay(schedAnchor(aPerson||{id:2}),isoOf(y,m,day));
+return isADay?"A":"B";
+}
+/* 對方班假格回傳 {cls,dayCls,msg}，可填（同班／不受限／已填假改假別）回傳null */
+function classLeaveBlock(cells,y,m,day,pid){
+var cls=leaveClassOf(pid,y,m);
+if(!cls) return null;
+var dayCls=leaveDayClass(y,m,day);
+if(cls===dayCls) return null;
+if(cellKind(cells[day+":"+pid]||"")==="leave") return null;
+return {cls:cls,dayCls:dayCls,
+msg:m+"月"+day+"日是"+dayCls+"班的假格，"+pid+"號"+person(pid).name+
+"是"+cls+"班，只能填"+cls+"班的假，不能填"+dayCls+"班的假，請選"+cls+"班上班的日期。"};
 }
 
 /* ===== 排班核心（移植自班表APP lib.ts，邏輯一致） =====
@@ -3328,7 +3367,7 @@ if(!entry.published){
 var h=unpublishedHtml("可填假日期");
 return h;
 }
-var pid=fillTargetId();
+var pid=fillTargetId(),c=curCursor();
 var html='<section class="card"><h2>填假</h2>';
 if(isLeader()){
 html+='<p class="hint">填假預設開啟下個月。分隊長可以幫任何同仁填假，先選人再點日期。</p><div class="chips">'+
@@ -3341,12 +3380,24 @@ html+='<p class="hint">填假預設開啟下個月。點日期選假別（休假
 }
 if(pid>=1&&pid<=3)
 html+='<p class="hint">幹部防呆：1、2、3號每天至少1人上班，另兩位幹部已休的那天不能再填假（格子會標「幹部留守」）。</p>';
+var fillCls=leaveClassOf(pid,c.y,c.m);
+if(fillCls)
+html+='<p class="hint">A/B班限制：'+pid+'號'+esc(person(pid).name)+'是'+fillCls+
+'班，只能填'+fillCls+'班的假；'+(fillCls==="A"?"B":"A")+'班的格子會標「'+
+(fillCls==="A"?"B":"A")+'班不可填」，先換假也不能填對方班的假。</p>';
+else if([1,2,3,9].indexOf(pid)>=0)
+html+='<p class="hint">'+pid+'號不受A/B班填假限制，A、B班的假格都可以填。</p>';
 html+=calendarHtml(function(d,wd,isToday){
 var v=entry.cells[d+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,d);
+var classBlock=classLeaveBlock(entry.cells,c.y,c.m,d,pid);
 var quotaHtml,disabled=false;
-if(k==="rest") quotaHtml='<span class="quota">已輪休</span>';
+if(k==="rest") quotaHtml=classBlock
+?'<span class="quota">'+classBlock.dayCls+'班不可填</span>'
+:'<span class="quota">已輪休</span>';
 else if(k==="leave") quotaHtml='<span class="quota">點我修改</span>';
 else if(k==="support"){ quotaHtml='<span class="quota">支援外單位</span>'; disabled=true;}
+else if(classBlock)
+quotaHtml='<span class="tag tag-full">'+classBlock.dayCls+'班不可填</span>';
 else if(cadreLeaveBlock(entry.cells,d,pid))
 quotaHtml='<span class="tag tag-full">幹部留守</span>';
 else if(q.fillable>0) quotaHtml='<span class="quota">可填 '+q.fillable+' 格</span>';
@@ -3376,20 +3427,24 @@ function openLeaveSheet(day){
 var c=curCursor(),entry=state.months[monthKey(c.y,c.m)],pid=fillTargetId();
 var v=entry.cells[day+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,day);
 var wd=WD[weekday(c.y,c.m,day)],body="";
+var classBlock=classLeaveBlock(entry.cells,c.y,c.m,day,pid);
 if(k==="rest"){
-body='<p>'+esc(person(pid).name)+' 這天已經是輪休，不用再填假。</p>';
+body='<p>'+esc(person(pid).name)+' 這天已經是輪休，不用再填假。'+
+(classBlock?'這天是'+classBlock.dayCls+'班的假格，'+esc(person(pid).name)+
+'是'+classBlock.cls+'班，只能填'+classBlock.cls+'班的假。':'')+'</p>';
 }else{
 var cadreBlock=(k!=="leave")?cadreLeaveBlock(entry.cells,day,pid,c.m):null;
 var full=(k!=="leave"&&q.fillable<=0&&!isLeader());
 body='<p>'+(k==="leave"
 ? esc(person(pid).name)+' 目前填的是「'+esc(cellLabel(v))+'」，可以改假別或清除。'
+: classBlock?esc(classBlock.msg)
 : cadreBlock?esc(cadreBlock)
 : (full?"這天可填名額已滿（上班人數已達下限），請選其他日期。"
 : esc(person(pid).name)+' 這天還能填 '+q.fillable+' 格，選假別就完成。'))+'</p>'+
 '<div class="opts">'+
 FILL_TYPES.map(function(type){
 return '<button type="button" class="primary" data-fill="'+type+'"'+
-(full||cadreBlock||cellLabel(v)===type?" disabled":"")+'>'+type+'</button>';
+(full||cadreBlock||classBlock||cellLabel(v)===type?" disabled":"")+'>'+type+'</button>';
 }).join("")+
 (k==="leave"
 ? '<button type="button" class="danger" data-fill="" style="grid-column:1/-1">清除（改回上班）</button>'
@@ -3405,11 +3460,18 @@ function submitLeave(day,type){
 if(state.busy||isYinan()) return;
 state.busy=true;
 var c=curCursor(),key=monthKey(c.y,c.m),pid=fillTargetId();
-loadMonth(c.y,c.m,true).then(function(entry){
+/* 存檔前重讀最新雲端班表、人員班表與填假順序再擋一次：
+   開著頁面期間有人先換假／改順序，也不能填到對方班的假格。
+   分隊長幫填走同一條路，一樣擋（1、2、3、9號除外）。 */
+Promise.all([loadMonth(c.y,c.m,true),loadStaff(),loadLineRelay(c.y,c.m)])
+.then(function(results){
+var entry=results[0];
 var v=entry.cells[day+":"+pid]||"",k=cellKind(v);
 if(type){
 var cadreBlock=cadreLeaveBlock(entry.cells,day,pid,c.m);
 if(cadreBlock) throw new Error(cadreBlock);
+var classBlock=classLeaveBlock(entry.cells,c.y,c.m,day,pid);
+if(classBlock) throw new Error(classBlock.msg);
 }
 if(type&&k!=="leave"&&!isLeader()&&dayQuota(entry,day).fillable<=0){
 throw new Error(c.m+"月"+day+"日可填名額已滿，請選其他日期");
