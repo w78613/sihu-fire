@@ -1,10 +1,15 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261223-1345：幹部防呆——1、2、3號每天至少1人上班（空白/主管/1-4號班算上班，V輪休與各種假別含公假、換休、月補、身心調適假、喪假算不上班），同仁填假頁與排班頁格子改假別（排班頁含V輪休、16去支援）時若會導致三位幹部全不上班就擋下不能存並跳訊息說明，分隊長本人與幫別人填都一樣擋，其他人員不受影響，已存在的違規日維持紅字警告；含填假順序可改（LINE接力照新順序）、逾期12小時提醒、勤務模組平衡、備勤遞補不留空洞 -->
-<html lang="zh-Hant" data-version="20261223-1345">
+<!-- 四湖分隊班表 版本 20261224-1146：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261224-1146">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#b91c1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="四湖班表">
 <link rel="icon" href="data:,">
 <title>四湖分隊班表</title>
 <style>
@@ -574,7 +579,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261223-1345</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261224-1146</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -1061,7 +1066,8 @@ lineConfig: null, lineConfigLoaded: false, lineRelayByMonth: {}, lineDaysByMonth
 lineOrderByMonth: {}, lineOrderLoaded: {}, lineOrderLoading: {},
 lineBindings: null, lineQuota: null, lineQuotaErr: "",
 lineBusy: false, linePanelNext: true, lineAutoPrompted: {},
-swapAlertBootDone: false, audioCtx: null,
+swapAlertBootDone: false, audioCtx: null, notifySwReg: null, notifySwTried: false,
+pushConfig: null, pushConfigLoaded: false, pushBusy: false, pushOnMessageBound: false,
 restoring: false, restoreErr: "", profileErr: "", savedAuth: null
 };
 
@@ -2299,11 +2305,14 @@ return state.swaps;
 });
 }
 
-/* ===== 調假桌面提醒（分隊長） =====
-辦公室電腦開著此頁（縮小、切到其他分頁也可以）時，有人申請調假會跳
-桌面通知＋提示音，點通知直接開啟調假核准頁。電腦關機期間送出的申請，
-下次開機開啟此頁時會補跳提醒；瀏覽器沒開此頁時網頁無法自己跳通知，
-開機自動開啟的設定步驟寫在調假核准頁的「辦公室電腦提醒設定」。 */
+/* ===== 調假推播通知（分隊長，手機＋電腦，不用LINE） =====
+正式推播走Firebase Cloud Messaging Web Push：分隊長按「開啟調假通知」
+允許權限後，APP取得FCM token存入Firebase push/tokens/leader；同仁送出
+調假申請時APP呼叫Apps Script後台 notifySwapPush，後台以服務帳戶呼叫
+FCM HTTP v1推播，瀏覽器沒開也會跳通知。GitHub需把manifest.json、
+firebase-messaging-sw.js、icon-192.png、icon-512.png與index.html放同一
+資料夾；iPhone需iOS 16.4以上、加入主畫面後從桌面圖示開啟。分頁開著時
+另有每10秒輪詢的本機通知備援。 */
 function alertPendingSwaps(){
 return pendingSwaps().filter(function(r){ return r.fromUid!==state.auth.uid;});
 }
@@ -2324,23 +2333,171 @@ JSON.stringify(pending.map(function(r){ return r._id;})));
 }
 function describeSwap(r){
 var p=String(r.date||"").split("-").map(Number);
-var s=(r.fromName||"同仁")+" ⇄ "+(r.toName||"同仁")+"，"+p[1]+"月"+p[2]+"日調假";
+var s=(r.fromId?r.fromId+"號":"")+(r.fromName||"同仁")+" ⇄ "+
+(r.toId?r.toId+"號":"")+(r.toName||"同仁")+"，"+p[1]+"月"+p[2]+"日調假";
 if(r.returnDate){
 var rp=String(r.returnDate).split("-").map(Number);
 s+="、"+rp[1]+"月"+rp[2]+"日還假";
 }
 return s;
 }
+function registerNotifySW(){
+if(state.notifySwReg) return Promise.resolve(state.notifySwReg);
+if(!("serviceWorker" in navigator)) return Promise.resolve(null);
+/* firebase-messaging-sw.js只部署在GitHub Pages正式站（與index.html同資料夾）；其他來源
+（例如備份預覽）沒有這個檔，不要去註冊以免404。 */
+var host=location.hostname;
+if(!(host==="w78613.github.io"||host==="localhost"||host==="127.0.0.1"))
+return Promise.resolve(null);
+if(state.notifySwTried) return Promise.resolve(null);
+state.notifySwTried=true;
+return navigator.serviceWorker.register("firebase-messaging-sw.js").then(function(reg){
+state.notifySwReg=reg; return reg;
+}).catch(function(){ return null;});
+}
 function notifySwap(title,body,tag){
-if(!("Notification" in window)||Notification.permission!=="granted") return;
+if(!("Notification" in window)||Notification.permission!=="granted")
+return Promise.resolve(false);
+var opts={body:body,tag:tag,renotify:true,requireInteraction:true,
+vibrate:[200,100,200],data:{url:location.pathname+"#swap"}};
+return registerNotifySW().then(function(reg){
+if(reg&&reg.showNotification){
+return reg.showNotification(title,opts).then(function(){ return true;});
+}
 try{
-var n=new Notification(title,{body:body,tag:tag,requireInteraction:true});
+var n=new Notification(title,opts);
 n.onclick=function(){
 try{ window.focus();}catch(e){}
 goToTab("swap");
 n.close();
 };
-}catch(e){ /* 部分手機瀏覽器不支援直接建通知，頁面橫幅與提示音仍會提醒 */}
+return true;
+}catch(e){ return false; }
+}).catch(function(){ return false;});
+}
+function loadPushConfig(){
+if(state.pushConfigLoaded) return Promise.resolve(state.pushConfig);
+return fbGet("push/config").then(function(d){
+state.pushConfig=(d&&typeof d==="object")?d:{};
+state.pushConfigLoaded=true;
+return state.pushConfig;
+}).catch(function(){ return state.pushConfig;});
+}
+function pushConfigReady(){
+var c=state.pushConfig||{};
+return !!(c.vapidKey&&c.messagingSenderId&&c.appId);
+}
+function loadScriptOnce(src){
+return new Promise(function(resolve,reject){
+var exist=document.querySelector('script[src="'+src+'"]');
+if(exist){ resolve(); return;}
+var s=document.createElement("script");
+s.src=src; s.onload=function(){ resolve();};
+s.onerror=function(){ reject(new Error("推播程式載入失敗，請確認網路"));};
+document.head.appendChild(s);
+});
+}
+function pushDeviceId(){
+try{
+var id=localStorage.getItem("sihu-push-device");
+if(!id){
+id="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+localStorage.setItem("sihu-push-device",id);
+}
+return id;
+}catch(e){ return "device"; }
+}
+/* 取得FCM token並存Firebase；showMsg=true時跳提示說明結果。
+回傳 Promise<boolean> 是否已存好token。 */
+function ensurePushToken(showMsg){
+if(isYinan()||!state.auth||!approved()) return Promise.resolve(false);
+if(!("Notification" in window)||Notification.permission!=="granted")
+return Promise.resolve(false);
+return loadPushConfig().then(function(){
+if(!pushConfigReady()){
+if(showMsg) toast(isLeader()?"通知權限已允許，但推播設定還沒填：請在下方「推播設定」填VAPID公開金鑰、messagingSenderId、appId並儲存":"通知權限已允許，但分隊長還沒完成推播設定，設定完成後再回來按一次「開啟調假通知」");
+return false;
+}
+var c=state.pushConfig;
+var base="https://www.gstatic.com/firebasejs/10.14.1/";
+return loadScriptOnce(base+"firebase-app-compat.js")
+.then(function(){ return loadScriptOnce(base+"firebase-messaging-compat.js");})
+.then(function(){ return registerNotifySW();})
+.then(function(reg){
+if(!reg) throw new Error("找不到firebase-messaging-sw.js，請確認已與index.html一起上傳GitHub");
+var app=null;
+firebase.apps.forEach(function(a){ if(a.name==="sihu-push") app=a;});
+if(!app) app=firebase.initializeApp({
+apiKey:state.apiKey,
+authDomain:"sihu-fire-duty.firebaseapp.com",
+projectId:"sihu-fire-duty",
+databaseURL:FB,
+messagingSenderId:String(c.messagingSenderId),
+appId:String(c.appId)
+},"sihu-push");
+var messaging=firebase.messaging(app);
+if(!state.pushOnMessageBound){
+state.pushOnMessageBound=true;
+messaging.onMessage(function(payload){
+var n=(payload&&payload.notification)||{};
+var d=(payload&&payload.data)||{};
+notifySwap(n.title||"🔔 調假通知",n.body||"調假狀態有更新，請到調假頁確認",
+d.tag||"sihu-swap-push");
+toast(n.title||"🔔 調假通知");
+});
+}
+return messaging.getToken({vapidKey:String(c.vapidKey),
+serviceWorkerRegistration:reg});
+}).then(function(token){
+if(!token) throw new Error("拿不到推播token，請確認VAPID公開金鑰正確");
+var rec={token:token,uid:state.auth.uid,personId:myId(),
+ua:navigator.userAgent.slice(0,180),
+updatedAt:new Date().toISOString()};
+var puts=[fbPut("push/tokens/person/"+myId()+"/"+pushDeviceId(),rec)];
+if(isLeader()) puts.push(fbPut("push/tokens/leader/"+pushDeviceId(),rec));
+return Promise.all(puts).then(function(){
+if(showMsg) toast("✅ 調假推播已開啟，瀏覽器關閉也會跳通知");
+return true;
+});
+});
+}).catch(function(err){
+if(showMsg) toast("推播開啟失敗："+(err.message||err));
+return false;
+});
+}
+function savePushConfig(){
+var vapid=document.getElementById("pushVapid");
+var sender=document.getElementById("pushSender");
+var appId=document.getElementById("pushAppId");
+if(!vapid||!sender||!appId) return;
+var cfg={vapidKey:vapid.value.trim(),
+messagingSenderId:sender.value.trim(),appId:appId.value.trim()};
+if(!cfg.vapidKey||!cfg.messagingSenderId||!cfg.appId){
+toast("三個欄位都要填：VAPID公開金鑰、messagingSenderId、appId"); return;
+}
+state.pushBusy=true; render();
+fbPut("push/config",cfg).then(function(){
+state.pushConfig=cfg; state.pushConfigLoaded=true; state.pushBusy=false;
+render();
+toast("推播設定已儲存，現在按「開啟調假通知」");
+if(Notification&&Notification.permission==="granted") ensurePushToken(true);
+}).catch(function(err){
+state.pushBusy=false; render();
+toast("儲存失敗："+(err.message||"請再試一次"));
+});
+}
+function testSwapNotify(){
+if(!("Notification" in window)){
+toast("這個瀏覽器不支援通知：iPhone請先加入主畫面再從桌面圖示開啟，Android請用Chrome開啟班表");
+return;
+}
+if(Notification.permission!=="granted"){ requestSwapNotify(); return;}
+ensurePushToken(false);
+notifySwap("🔔 調假提醒測試",isLeader()?"之後有人申請調假，這台裝置會跳通知提醒你核准。":"之後你的調假核准或退回，這台裝置會跳通知提醒你。","sihu-swap-test")
+.then(function(shown){
+toast(shown?"測試通知已送出，有跳出來就設定成功"
+:"通知權限已允許，但這台裝置跳不出來：Android請確認firebase-messaging-sw.js已與index.html一起上傳GitHub，iPhone請從主畫面圖示開啟");
+});
 }
 function beepSwapAlert(){
 try{
@@ -2402,14 +2559,16 @@ if(document.hidden) goToTab("swap");
 }
 function requestSwapNotify(){
 if(!("Notification" in window)){
-toast("這個瀏覽器不支援桌面通知，請用電腦版 Chrome 或 Edge 開啟");
+toast("這個瀏覽器不支援通知：iPhone請先用Safari「加入主畫面」再從桌面圖示開啟，Android請用Chrome開啟班表");
 return;
 }
 Notification.requestPermission().then(function(p){
 render();
 if(p==="granted"){
-toast("桌面通知已開啟，有調假申請會跳提醒");
-notifySwap("🔔 調假提醒已開啟","之後有人申請調假，這台電腦會跳通知提醒你核准。","sihu-swap-test");
+ensurePushToken(true).then(function(tokenOk){
+if(tokenOk) return;
+notifySwap("🔔 調假提醒已開啟",isLeader()?"之後有人申請調假，這台裝置會跳通知提醒你核准。":"之後你的調假核准或退回，這台裝置會跳通知提醒你。","sihu-swap-test");
+});
 }else{
 toast("通知未開啟，請在瀏覽器設定允許此網站的通知");
 }
@@ -2453,7 +2612,7 @@ var jobs=[loadStaff(),loadMonth(c.y,c.m,force),
 (isYinan()?Promise.resolve(state.swaps={}):loadSwaps()),loadUsers(),
 loadBalanceSettings(),loadBatch2(force),
 /* 後台密碼不預載：呼叫機器人時 botCall 才讀，替代役永遠不會讀到 */
-loadLineRelay(nm.y,nm.m)];
+loadLineRelay(nm.y,nm.m),isYinan()?Promise.resolve(null):loadPushConfig()];
 return Promise.all(jobs.map(function(j){
 return j.then(function(){ render(); },function(err){
 if(!firstErr) firstErr=err; render();
@@ -2462,6 +2621,9 @@ if(!firstErr) firstErr=err; render();
 state.loading=false;
 if(firstErr) state.error=firstErr.message||"部分資料載入失敗，請確認網路後重新載入。";
 render();
+/* 已允許通知時，登入後自動更新這台裝置的FCM token（分隊長與同仁都更新） */
+if(!isYinan()&&"Notification" in window&&Notification.permission==="granted")
+ensurePushToken(false);
 });
 }).catch(function(err){
 state.loading=false;
@@ -2470,9 +2632,9 @@ else state.error=err.message||"連不上雲端，請確認網路。";
 render();
 });
 }
-/* 提醒輪詢：每 20 秒檢查調假申請，頁面縮小或切到背景也照查，
-這樣辦公室電腦不用一直盯著畫面也會跳通知。資料沒變就不重畫畫面，
-不會打斷正在輸入的內容。 */
+/* 提醒輪詢：每 10 秒檢查調假申請，頁面縮小或切到背景也照查，
+手機/電腦不用一直盯著畫面也會跳通知（背景分頁可能被瀏覽器節流，
+實際跳出時間可能稍晚）。資料沒變就不重畫畫面，不會打斷輸入。 */
 function pollSwaps(){
 if(!state.auth||!approved()||isYinan()) return;
 var now=Date.now();
@@ -2491,7 +2653,7 @@ if(state.tab==="accounts"&&JSON.stringify(state.users)!==beforeUsers) render();
 }
 function startPoll(){
 stopPoll();
-state.pollTimer=setInterval(pollSwaps,20000);
+state.pollTimer=setInterval(pollSwaps,10000);
 }
 function stopPoll(){ if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer=null;}}
 
@@ -2506,7 +2668,10 @@ function pendingSwaps(){ return swapList().filter(function(r){ return r.status==
 function unseenResults(){
 if(isLeader()||isYinan()) return [];
 return swapList().filter(function(r){
-return r.fromUid===state.auth.uid && r.status!=="pending" &&!r.seenByFrom;
+if(r.status==="pending") return false;
+if(r.fromUid===state.auth.uid&&!r.seenByFrom) return true;
+/* 另一方：新版申請有seenByTo欄位，核准/退回後進APP也會看到結果橫幅 */
+return r.toId===myId()&&r.seenByTo===false;
 });
 }
 function pendingAccounts(){
@@ -2750,12 +2915,16 @@ html+='<div class="banner banner-err">'+esc(state.error)+
 '<button type="button" class="ghost-btn" id="retryBtn">重新載入</button></div>';
 }
 /* 提醒 */
+if(isLeader()&&!("Notification" in window)){
+html+='<div class="banner banner-info">📱 這台裝置還不能跳調假通知：iPhone請先用Safari「加入主畫面」，再從桌面圖示開啟班表；iPhone以外請用Chrome開啟。'+
+'<button type="button" class="ghost-btn" data-goto="swap">看設定說明</button></div>';
+}
 if(isLeader()&&"Notification" in window&&Notification.permission==="default"){
-html+='<div class="banner banner-info">🔔 開啟桌面通知後，有人申請調假這台電腦會直接跳提醒，點通知就開啟核准頁（辦公室電腦建議開啟）。'+
-'<button type="button" class="ghost-btn" data-notify-enable>開啟通知</button></div>';
+html+='<div class="banner banner-info">🔔 開啟調假通知後，有人申請調假這台裝置（手機/電腦）會跳推播提醒，瀏覽器沒開也會通知，點通知就開啟核准頁。'+
+'<button type="button" class="ghost-btn" data-notify-enable>開啟調假通知</button></div>';
 }
 if(isLeader()&&"Notification" in window&&Notification.permission==="denied"){
-html+='<div class="banner banner-info">桌面通知已被瀏覽器封鎖，調假申請不會跳提醒。請點網址列旁的圖示，把此網站的「通知」改成允許。'+
+html+='<div class="banner banner-info">通知已被瀏覽器封鎖，調假申請不會跳提醒。請點網址列旁的圖示，把此網站的「通知」改成允許。'+
 '<button type="button" class="ghost-btn" data-goto="swap">看設定說明</button></div>';
 }
 if(isLeader()&&pendingSwaps().length){
@@ -2769,10 +2938,11 @@ html+='<div class="banner banner-info">有 '+pendingAccounts()+' 個新帳號待
 unseenResults().forEach(function(r){
 var p=String(r.date).split("-").map(Number);
 var rp=r.returnDate?String(r.returnDate).split("-").map(Number):null;
+var iAmFrom=r.fromUid===state.auth.uid;
 html+='<div class="banner '+(r.status==="approved"?"banner-ok":"banner-err")+'">'+
-(r.status==="approved"?"✅":"❌")+' 你申請的 '+p[1]+'月'+p[2]+'日調假'+
-(rp?"、"+rp[1]+"月"+rp[2]+"日還假":"")+'與 '+esc(r.toName)+
-' 對換，'+(r.status==="approved"?"已核准，班表已對換。":"未核准。")+
+(r.status==="approved"?"✅":"❌")+' '+(iAmFrom?"你申請的 ":"")+p[1]+'月'+p[2]+'日調假'+
+(rp?"、"+rp[1]+"月"+rp[2]+"日還假":"")+(iAmFrom?'與 '+esc(r.toName):'，'+esc(r.fromName)+' 跟你')+
+' 對換，'+(r.status==="approved"?"已核准，班表已對換，請確認你的班表。":"未核准，班表不變。")+
 '<button type="button" class="ghost-btn" data-seen="'+esc(r._id)+'">知道了</button></div>';
 });
 html+='<nav class="tabs" role="tablist" aria-label="功能">'+
@@ -2808,11 +2978,20 @@ b.addEventListener("click",function(){ goToTab(b.getAttribute("data-goto"));});
 document.querySelectorAll("[data-notify-enable]").forEach(function(b){
 b.addEventListener("click",requestSwapNotify);
 });
+document.querySelectorAll("[data-notify-test]").forEach(function(b){
+b.addEventListener("click",testSwapNotify);
+});
+document.querySelectorAll("[data-push-save]").forEach(function(b){
+b.addEventListener("click",savePushConfig);
+});
 document.querySelectorAll("[data-seen]").forEach(function(b){
 b.addEventListener("click",function(){
 var id=b.getAttribute("data-seen");
-fbPatch("colleague/swapRequests/"+id,{seenByFrom:true}).then(function(){
-if(state.swaps[id]) state.swaps[id].seenByFrom=true;
+var req=state.swaps[id]||{};
+var field=(req.fromUid===state.auth.uid)?"seenByFrom":"seenByTo";
+var patch={}; patch[field]=true;
+fbPatch("colleague/swapRequests/"+id,patch).then(function(){
+if(state.swaps[id]) state.swaps[id][field]=true;
 render();
 }).catch(function(){ toast("操作失敗，請再試一次");});
 });
@@ -3339,6 +3518,12 @@ function lineBotKey(){ return (state.lineConfig&&state.lineConfig.key)||"";}
 function lineErrText(err){
 if(err&&err.botError==="未綁定") return "對方還沒綁定LINE機器人";
 if(err&&err.botError==="本月額度已用完") return "本月200則額度已用完";
+if(err&&err.botError==="未知action") return "機器人後台尚未更新新版（推播功能）";
+if(err&&err.botError==="分隊長尚未開啟推播通知") return "分隊長還沒開啟調假推播";
+if(err&&err.botError==="後台未設定FCM服務帳戶金鑰") return "後台還沒設定FCM服務帳戶金鑰";
+if(err&&err.botError==="FCM推播失敗") return "FCM推播失敗";
+if(err&&err.botError==="對方尚未開啟推播通知") return "對方還沒開啟調假推播";
+if(err&&err.botError==="推播通知資料不完整") return "推播通知資料不完整";
 return (err&&err.message)||"傳訊失敗";
 }
 /* 呼叫機器人後台：Apps Script會302轉址，fetch自動跟隨；
@@ -4173,23 +4358,51 @@ html+='<section class="card"><h2>最近處理紀錄</h2>'+
 decided.map(function(r){ return swapReqHtml(r,false);}).join("")+'</section>';
 }
 var notifyState=("Notification" in window)?Notification.permission:"unsupported";
-html+='<section class="card"><h2>辦公室電腦提醒設定</h2>'+
-'<p class="hint">這台電腦開著班表網頁時（縮小視窗、切到其他分頁都可以），有人申請調假會跳桌面通知＋提示音，點通知直接開啟這個核准頁。目前桌面通知：<b>'+
+html+='<section class="card"><h2>調假推播通知設定（手機＋電腦）</h2>'+
+'<p class="hint">📱 <b>正式推播（瀏覽器沒開也會通知）：</b>每台要收通知的裝置（手機、辦公室電腦）各用分隊長帳號登入一次，按下方「開啟調假通知」並允許，之後有人申請調假就會跳推播＋震動，點通知直接進核准頁。Android要用Chrome開啟班表；iPhone要iOS 16.4以上，先用Safari分享→「加入主畫面」，再從桌面圖示開啟登入。</p>'+
+'<p class="hint">🖥️ <b>辦公室電腦提醒：</b>這台電腦開著班表網頁時（縮小視窗、切到其他分頁都可以），有人申請調假會跳桌面通知＋提示音，點通知直接開啟這個核准頁。目前這台裝置的通知：<b>'+
 (notifyState==="granted"?"已開啟 ✅":notifyState==="denied"?"已被瀏覽器封鎖 ❌":
 notifyState==="default"?"尚未開啟":"此瀏覽器不支援")+'</b></p>'+
 (notifyState==="default"
-? '<button type="button" class="big-btn blue" data-notify-enable>開啟桌面通知</button>'
+? '<button type="button" class="big-btn blue" data-notify-enable>開啟調假通知</button>'
+: notifyState==="granted"
+? '<button type="button" class="big-btn blue" data-notify-test>傳送測試通知</button>'
 : "")+
 '<p class="hint" style="margin-top:12px"><b>重開機也要自動提醒，這樣設定一次就好：</b></p>'+
 '<ol class="notify-steps">'+
 '<li>用分隊長帳號登入這台電腦，不要登出（重開機後會自動保持登入）。</li>'+
-'<li>按上方「開啟桌面通知」，瀏覽器跳出詢問時選「允許」。若已被封鎖，點網址列旁的圖示，把「通知」改成允許。</li>'+
+'<li>按上方「開啟調假通知」，瀏覽器跳出詢問時選「允許」。若已被封鎖，點網址列旁的圖示，把「通知」改成允許。</li>'+
 '<li>讓瀏覽器開機自動開啟班表：Chrome 右上角「⋮」→「設定」→「起始畫面」→「開啟特定網頁或一組網頁」→「新增網頁」，貼上這個班表網址。Edge 是「設定」→「開始、首頁與新索引標籤頁」→「當 Edge 啟動時」→「開啟這些頁面」。</li>'+
 '<li>也可以讓瀏覽器跟著 Windows 開機啟動：按 <code>Win</code>+<code>R</code>，輸入 <code>shell:startup</code> 按 Enter，把 Chrome（或班表網頁捷徑）放進開啟的資料夾。</li>'+
 '</ol>'+
-'<p class="hint" style="margin-top:10px">電腦關機或瀏覽器沒開此頁時，網頁無法自己跳通知；但關機期間送出的調假申請，下次開機、瀏覽器自動開啟此頁後會立刻補跳提醒，不會漏掉。</p></section>';
+'<p class="hint" style="margin-top:10px"><b>推播設定（第一次設定，照順序做）：</b></p>'+
+'<ol class="notify-steps">'+
+'<li>GitHub倉庫同一資料夾上傳這5個檔：<code>index.html</code>、<code>manifest.json</code>、<code>firebase-messaging-sw.js</code>、<code>icon-192.png</code>、<code>icon-512.png</code>。</li>'+
+'<li>Firebase主控台 → 專案設定（齒輪）→ Cloud Messaging → Web Push憑證 →「產生金鑰組」，複製<b>公開金鑰</b>貼到下面第一欄。</li>'+
+'<li>Firebase主控台 → 專案設定 → 一般 → 你的應用程式（Web），複製 <code>messagingSenderId</code> 與 <code>appId</code> 貼到下面第二、三欄；若還沒有Web應用程式，先按「新增應用程式」選Web建立。</li>'+
+'<li>Firebase主控台 → 專案設定 → 服務帳戶 →「產生新的私密金鑰」下載JSON，把<b>整份JSON內容</b>貼到Apps Script後台「專案設定 → 指令碼屬性」新增 <code>FCM_SERVICE_ACCOUNT_JSON</code>（私鑰不要上傳GitHub、不要傳聊天室），後台Code.gs貼新版並重新部署。</li>'+
+'<li>回來按「儲存推播設定」，再按「開啟調假通知」允許通知，最後按「傳送測試通知」確認有跳出來。手機與電腦各做一次第5步。</li>'+
+'</ol>'+
+'<label class="f" for="pushVapid">VAPID公開金鑰（Web Push憑證）</label>'+
+'<input type="text" id="pushVapid" autocomplete="off" placeholder="B…開頭的公開金鑰" value="'+esc((state.pushConfig||{}).vapidKey||"")+'">'+
+'<label class="f" for="pushSender">messagingSenderId（寄件者ID）</label>'+
+'<input type="text" id="pushSender" autocomplete="off" inputmode="numeric" placeholder="數字" value="'+esc((state.pushConfig||{}).messagingSenderId||"")+'">'+
+'<label class="f" for="pushAppId">appId</label>'+
+'<input type="text" id="pushAppId" autocomplete="off" placeholder="1:…:web:…" value="'+esc((state.pushConfig||{}).appId||"")+'">'+
+'<button type="button" class="big-btn blue" data-push-save'+(state.pushBusy?" disabled":"")+'>'+(state.pushBusy?"儲存中…":"儲存推播設定")+'</button>'+
+'<p class="hint" style="margin-top:10px">推播設定狀態：<b>'+(pushConfigReady()?"已填好 ✅":"尚未填好，填完上面三欄並儲存")+'</b>。分頁開著時另有每10秒檢查的本機通知備援；推播設定完成後，瀏覽器完全關閉也會跳通知。</p></section>';
 }else{
 var mine=swapList().filter(function(r){ return r.fromId===myId()||r.toId===myId();});
+var myNotifyState=("Notification" in window)?Notification.permission:"unsupported";
+html+='<section class="card"><h2>調假結果通知</h2>'+
+'<p class="hint">調假核准或退回時，申請人和另一方都會收到LINE私訊；這台裝置開啟推播後，瀏覽器沒開也會跳通知。Android用Chrome開啟班表；iPhone要iOS 16.4以上，先用Safari分享→「加入主畫面」，再從桌面圖示開啟登入。目前這台裝置的通知：<b>'+
+(myNotifyState==="granted"?"已開啟 ✅":myNotifyState==="denied"?"已被瀏覽器封鎖 ❌":
+myNotifyState==="default"?"尚未開啟":"此瀏覽器不支援")+'</b></p>'+
+(myNotifyState==="default"
+? '<button type="button" class="big-btn blue" data-notify-enable>開啟調假通知</button>'
+: myNotifyState==="granted"
+? '<button type="button" class="big-btn blue" data-notify-test>傳送測試通知</button>'
+: "")+'</section>';
 html+='<section class="card"><h2>我的調假申請</h2>'+
 (mine.length?mine.map(function(r){ return swapReqHtml(r,false);}).join("")
 :'<div class="empty">目前沒有調假申請</div>')+'</section>';
@@ -4328,6 +4541,8 @@ if(state.swapReturnDate&&state.swapReturnDate===state.swapDate){
 toast("還假日期不能跟調假日期同一天"); return;
 }
 state.busy=true; renderSwapPreview();
+var fromId=myId(),fromName=person(fromId).name;
+var toId=state.swapToId,toName=person(toId).name;
 var p=state.swapDate.split("-").map(Number);
 var rp=state.swapReturnDate?state.swapReturnDate.split("-").map(Number):null;
 var hadReturn=!!rp;
@@ -4344,7 +4559,7 @@ var req={
 date:state.swapDate,monthKey:monthKey(p[0],p[1]),day:p[2],
 fromId:myId(),fromName:person(myId()).name,fromCell:mine,fromUid:state.auth.uid,
 toId:state.swapToId,toName:person(state.swapToId).name,toCell:theirs,
-status:"pending",seenByFrom:false,createdAt:new Date().toISOString()
+status:"pending",seenByFrom:false,seenByTo:false,createdAt:new Date().toISOString()
 };
 if(rp){
 if(!rEntry.published) throw new Error("還假日期該月班表尚未發布，請先清除還假日期");
@@ -4358,15 +4573,82 @@ req.returnFromCell=rMine;
 req.returnToCell=rTheirs;
 }
 return fbPost("colleague/swapRequests",req);
-}).then(function(){ return loadSwaps();})
-.then(function(){
+}).then(function(){
+/* FCM推播給分隊長（瀏覽器沒開也會跳）；推播失敗不影響申請，只在提示說明。
+分隊長本人（1號）送出的申請不用推播給自己。 */
+if(fromId===1) return null;
+return botCall({action:"notifySwapPush",fromId:fromId,fromName:fromName,
+toId:toId,toName:toName,date:state.swapDate,
+returnDate:state.swapReturnDate||""})
+.then(function(){ return {ok:true};})
+.catch(function(err){ return {ok:false,err:err};});
+}).then(function(pushResult){
+return loadSwaps().then(function(){ return pushResult;});
+}).then(function(pushResult){
 state.busy=false; state.swapReturnDate=""; state.swapToId=null; render();
-toast(isLeader()
-?(hadReturn?"申請已送出，請在下方待核准區核准（調假與還假兩天一起對換）":"申請已送出，請在下方待核准區核准")
-:(hadReturn?"申請已送出，核准後調假與還假兩天一起對換":"申請已送出，等待分隊長核准"));
+if(isLeader()){
+toast(hadReturn?"申請已送出，請在下方待核准區核准（調假與還假兩天一起對換）":"申請已送出，請在下方待核准區核准");
+}else if(pushResult&&pushResult.ok){
+toast("申請已送出，已推播通知分隊長，等待核准"+(hadReturn?"（核准後調假與還假兩天一起對換）":""));
+}else if(pushResult&&!pushResult.ok){
+toast("申請已送出，等待分隊長核准；但推播通知失敗（"+lineErrText(pushResult.err)+"），請口頭告知分隊長");
+}else{
+toast(hadReturn?"申請已送出，核准後調假與還假兩天一起對換":"申請已送出，等待分隊長核准");
+}
 }).catch(function(err){
 state.busy=false; render();
 toast(err.message||"送出失敗，請再試一次");
+});
+}
+/* 調假結果通知雙方：每人各送LINE私訊與推播（推播需對方已按「開啟調假通知」，
+後台Code.gs須為含notifyPersonPush的新版）。彙總結果跳一則提示，
+未綁LINE或通知失敗者請分隊長口頭告知。 */
+function notifySwapResult(r,approve,p,rp){
+var wd=WD[weekday(p[0],p[1],p[2])];
+var retText=rp?"，還假 "+rp[1]+"月"+rp[2]+"日（週"+WD[weekday(rp[0],rp[1],rp[2])]+
+"）一併對換":"";
+var targets=[
+{role:"申請人",id:r.fromId,name:r.fromName,text:approve
+? "你的調假申請已核准："+p[1]+"月"+p[2]+"日（週"+wd+"）與 "+r.toName+" 對換"+
+retText+"，班表已對換，請確認你的班表。"
+: "你的調假申請未核准："+p[1]+"月"+p[2]+"日（週"+wd+"）與 "+r.toName+
+" 對換，班表不變，如有疑問請找分隊長。"},
+{role:"另一方",id:r.toId,name:r.toName,text:approve
+? r.fromName+" 跟你調假已核准："+p[1]+"月"+p[2]+"日（週"+wd+"）對換"+
+retText+"，班表已對換，請確認你的班表。"
+: r.fromName+" 跟你調假的申請未核准："+p[1]+"月"+p[2]+"日（週"+wd+
+"）對換，班表不變，如有疑問請找分隊長。"}
+].filter(function(x){ return x.id&&x.id!==myId();});
+if(!targets.length) return;
+var title=approve?"✅ 調假已核准":"❌ 調假未核准";
+Promise.all(targets.map(function(x){
+var lineP=botCall({action:"notifyPerson",personId:x.id,text:x.text})
+.then(function(){ return {ok:true};})
+.catch(function(err){ return {ok:false,err:err};});
+var pushP=botCall({action:"notifyPersonPush",personId:x.id,
+title:title,body:x.text,tag:"sihu-swap-result-"+x.id})
+.then(function(){ return {ok:true};})
+.catch(function(err){ return {ok:false,err:err};});
+return Promise.all([lineP,pushP]).then(function(res){
+return {role:x.role,name:x.name,line:res[0],push:res[1]};
+});
+})).then(function(results){
+var done=[],warn=[];
+results.forEach(function(x){
+var via=[];
+if(x.line.ok) via.push("LINE");
+if(x.push.ok) via.push("推播");
+if(via.length) done.push(x.role+" "+x.name+"（"+via.join("＋")+"）");
+if(!x.line.ok){
+var why=lineErrText(x.line.err);
+warn.push(x.role+" "+x.name+" LINE通知失敗（"+why+"）"+
+(x.push.ok?"，已推播提醒":"")+"，請口頭告知 "+x.name);
+}else if(!x.push.ok&&x.push.err&&x.push.err.botError==="未知action"){
+warn.push(x.role+" "+x.name+" 推播失敗（機器人後台尚未更新新版），LINE已通知");
+}
+});
+toast((done.length?"已通知 "+done.join("、"):"通知未送出")+
+(warn.length?"；"+warn.join("；"):""));
 });
 }
 function decideSwap(id,approve){
@@ -4401,13 +4683,15 @@ updates["colleague/swapRequests/"+id+"/status"]="approved";
 updates["colleague/swapRequests/"+id+"/decidedBy"]=person(myId()).name;
 updates["colleague/swapRequests/"+id+"/decidedAt"]=new Date().toISOString();
 updates["colleague/swapRequests/"+id+"/seenByFrom"]=r.fromUid===state.auth.uid;
+updates["colleague/swapRequests/"+id+"/seenByTo"]=r.toId===myId();
 return fbPatch("",updates);
 })
 : fbPatch("colleague/swapRequests/"+id,{
 status:"rejected",
 decidedBy:person(myId()).name,
 decidedAt:new Date().toISOString(),
-seenByFrom:r.fromUid===state.auth.uid
+seenByFrom:r.fromUid===state.auth.uid,
+seenByTo:r.toId===myId()
 });
 work.then(function(){
 var reloads=[loadSwaps(),loadMonth(p[0],p[1],true)];
@@ -4418,21 +4702,9 @@ state.busy=false; render();
 toast(approve
 ?(rp?"已核准，調假與還假兩天勤休已對換":"已核准，兩人當天勤休已對換")
 :"已退回申請");
-/* LINE私訊申請人結果；失敗不擋核准流程，只跳提示 */
-if(r.fromId!==myId()){
-var wd=WD[weekday(p[0],p[1],p[2])];
-var text=approve
-? "你的調假申請已核准："+p[1]+"月"+p[2]+"日（週"+wd+"）與 "+r.toName+" 對換"+
-(rp?"，還假 "+rp[1]+"月"+rp[2]+"日（週"+WD[weekday(rp[0],rp[1],rp[2])]+
-"）一併對換":"")+"，班表已更新。"
-: "你的調假申請未核准："+p[1]+"月"+p[2]+"日（週"+wd+"）與 "+r.toName+
-" 對換，如有疑問請找分隊長。";
-botCall({action:"notifyPerson",personId:r.fromId,text:text})
-.then(function(){ toast("已LINE通知申請人 "+r.fromName);})
-.catch(function(err){
-toast("LINE通知申請人失敗（"+lineErrText(err)+"），請口頭告知 "+r.fromName);
-});
-}
+/* 核准/退回同時通知申請人與另一方：LINE私訊＋（有開啟推播者）FCM推播。
+失敗不擋核准流程，只跳提示；自己就是其中一方時不通知自己。 */
+notifySwapResult(r,approve,p,rp);
 }).catch(function(err){
 state.busy=false; render();
 toast(err.message||"處理失敗，請再試一次");
@@ -8207,6 +8479,23 @@ render();
 document.addEventListener("visibilitychange",function(){
 if(!document.hidden) pollSwaps();
 });
+/* 點系統通知（Service Worker）回來時，直接切到調假核准頁 */
+if("serviceWorker" in navigator){
+navigator.serviceWorker.addEventListener("message",function(ev){
+if(ev.data&&ev.data.type==="sihu-open-swap"&&state.auth) goToTab("swap");
+});
+registerNotifySW();
+}
+if(location.hash==="#swap") state.tab="swap";
+/* PWA manifest只在GitHub正式站載入（manifest.json與index.html同資料夾） */
+if(location.hostname==="w78613.github.io"||location.hostname==="localhost"){
+var mf=document.createElement("link");
+mf.rel="manifest"; mf.href="manifest.json";
+document.head.appendChild(mf);
+var ai=document.createElement("link");
+ai.rel="apple-touch-icon"; ai.href="icon-192.png";
+document.head.appendChild(ai);
+}
 window.addEventListener("focus",pollSwaps);
 window.addEventListener("online",pollSwaps);
 /* 瀏覽器規定提示音要先有一次點擊／按鍵才准播放，先解鎖音效 */
