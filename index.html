@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
-<html lang="zh-Hant" data-version="20261224-1240">
+<!-- 四湖分隊班表 版本 20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261224-1520">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="theme-color" content="#b91c1c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -579,7 +582,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261224-1240</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261224-1520</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -1336,12 +1339,14 @@ return isADay?"A":"B";
 /* 上班日又是對方班假格才回傳 {cls,dayCls,msg}；同班／不受限／
 輪休日／已填假改假別／支援外單位都回傳null（輪休日顯示「已輪休」） */
 function classLeaveBlock(cells,y,m,day,pid){
+/* 優先順序寫死：先看格子本身——輪休（V）／已填假／支援外單位
+   一律不進A/B判斷（輪休顯示「已輪休」），只有上班格才比班別 */
+var kind=cellKind(cells[day+":"+pid]||"");
+if(["work","boss","shift"].indexOf(kind)<0) return null;
 var cls=leaveClassOf(pid,y,m);
 if(!cls) return null;
 var dayCls=leaveDayClass(y,m,day);
 if(cls===dayCls) return null;
-var kind=cellKind(cells[day+":"+pid]||"");
-if(["work","boss","shift"].indexOf(kind)<0) return null;
 return {cls:cls,dayCls:dayCls,
 msg:m+"月"+day+"日是"+dayCls+"班的假格，"+pid+"號"+person(pid).name+
 "是"+cls+"班，只能填"+cls+"班的假，不能填"+dayCls+"班的假，請選"+cls+"班上班的日期。"};
@@ -3393,7 +3398,9 @@ else if([1,2,3,9].indexOf(pid)>=0)
 html+='<p class="hint">'+pid+'號不受A/B班填假限制，A、B班的假格都可以填。</p>';
 html+=calendarHtml(function(d,wd,isToday){
 var v=entry.cells[d+":"+pid]||"",k=cellKind(v),q=dayQuota(entry,d);
-var classBlock=classLeaveBlock(entry.cells,c.y,c.m,d,pid);
+/* 輪休格不進A/B判斷：一律「已輪休」；上班格才可能「另一班不可填」 */
+var classBlock=(k==="work"||k==="boss"||k==="shift")
+?classLeaveBlock(entry.cells,c.y,c.m,d,pid):null;
 var quotaHtml,disabled=false;
 if(k==="rest") quotaHtml='<span class="quota">已輪休</span>';
 else if(k==="leave") quotaHtml='<span class="quota">點我修改</span>';
@@ -8559,6 +8566,30 @@ ai.rel="apple-touch-icon"; ai.href="icon-192.png";
 document.head.appendChild(ai);
 }
 window.addEventListener("focus",pollSwaps);
+/* 版本自動檢查（只在GitHub正式站）：開啟／切回分頁時向伺服器確認
+   index.html版本，發現新版自動重新載入，避免舊分頁／快取卡舊版
+   看不到修正。同一新版只自動重載一次（sessionStorage防迴圈）。 */
+var lastVersionCheck=0;
+function checkForNewVersion(){
+if(location.hostname!=="w78613.github.io"&&location.hostname!=="localhost") return;
+var now=Date.now();
+if(now-lastVersionCheck<120000) return;
+lastVersionCheck=now;
+fetch("index.html?version-check="+now,{cache:"no-store"})
+.then(function(r){ return r.ok?r.text():"";})
+.then(function(html){
+var m=html.match(/data-version="([^"]+)"/);
+var cur=document.documentElement.getAttribute("data-version");
+if(!m||!cur||m[1]===cur) return;
+try{
+if(sessionStorage.getItem("sihu-reloaded-"+m[1])) return;
+sessionStorage.setItem("sihu-reloaded-"+m[1],"1");
+}catch(e){}
+location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash);
+}).catch(function(){});
+}
+checkForNewVersion();
+window.addEventListener("focus",checkForNewVersion);
 window.addEventListener("online",pollSwaps);
 /* 瀏覽器規定提示音要先有一次點擊／按鍵才准播放，先解鎖音效 */
 function unlockAudio(){
