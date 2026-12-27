@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
-<html lang="zh-Hant" data-version="20261224-1520">
+<!-- 四湖分隊班表 版本 20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261227-2134">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -432,7 +432,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .sched-note-save{width:100%}
 }
 /* 第二批：分隊長勤務／相關勤務／勤務模組 */
-.chief-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px;margin-bottom:12px}
+.chief-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px;margin-bottom:12px}
 .chief-nav button{min-height:52px;border:0;border-radius:11px;background:transparent;color:var(--sub);font:inherit;font-size:17px;font-weight:800;cursor:pointer;padding:6px 2px}
 .chief-nav button[aria-pressed="true"]{background:var(--brand);color:#fff}
 .chief-card h2{margin-bottom:8px}
@@ -539,7 +539,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 .module-palette{position:sticky;bottom:calc(92px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));z-index:30;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px;margin-top:12px}
 @media (min-width:681px){.module-palette{bottom:16px}}
 @media (max-width:680px){
-.chief-nav{grid-template-columns:repeat(2,1fr)}
+.chief-nav{grid-template-columns:repeat(3,1fr)}
 .chief-nav button{min-height:48px;font-size:16px}
 .duty-datebar input[type="date"]{flex:1}
 .form-field input,.form-field select{max-width:100%}
@@ -577,12 +577,22 @@ body{background:#fff!important;padding:0!important}
 .line-days label{font-weight:700}
 .line-days input{width:92px;min-height:50px;font-size:17px;text-align:center;padding:8px}
 .line-days .ghost-btn{min-height:50px}
+.district-inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.district-inputs label{font-weight:800;display:block;margin-bottom:6px}
+.district-inputs textarea{width:100%;min-height:84px;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;box-sizing:border-box}
+.district-table{width:100%;border-collapse:collapse;text-align:center}
+.district-table th,.district-table td{border:1px solid var(--line);padding:6px 4px}
+.district-table th{background:#404040;color:#fff}
+.district-table tr.only1 td{background:#ffd966;font-weight:800}
+.district-table tr.none td{background:#f4b084;font-weight:800;color:#7b0000}
+.district-table td.v{color:#c00000;font-weight:800}
+@media (max-width:680px){.district-inputs{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261224-1520</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261227-2134</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -1065,6 +1075,7 @@ moduleId: 8, moduleDraft: null, moduleSelected: null, moduleBefore: null,
 moduleNotice: "", moduleConfirmRestore: false, moduleBusy: false,
 moduleOutHours: {"1":0,"2":0,"3":0,"4":0}, printPreview: false,
 pollTimer: null, lastPollAt: 0,
+districtByMonth: {}, districtLoading: {},
 lineConfig: null, lineConfigLoaded: false, lineRelayByMonth: {}, lineDaysByMonth: {},
 lineOrderByMonth: {}, lineOrderLoaded: {}, lineOrderLoading: {},
 lineBindings: null, lineQuota: null, lineQuotaErr: "",
@@ -5746,7 +5757,8 @@ var CHIEF_VIEWS=[
 {id:"month",label:"每月預定表"},
 {id:"duty",label:"每日勤務表"},
 {id:"related",label:"相關勤務"},
-{id:"modules",label:"勤務模組"}];
+{id:"modules",label:"勤務模組"},
+{id:"district",label:"北港區管制"}];
 var RELATED_CATEGORIES=["fire","water","training","teamTraining","outreach","other"];
 var WATER_ZONES=[
 {item:"水源編號01001-01016",startHour:14,endHour:16},
@@ -8379,11 +8391,117 @@ if(close) close.addEventListener("click",function(){
 state.moduleSelected=null; render();
 });
 }
+
+/* --- 北港區主管上班管制表（分隊長專屬） ---
+四湖讀班表APP本人1號勤休；北港/水林/口湖休假天數貼上數字儲存，
+存 Firebase duty_system/districtControl/YYYY_MM，每月分開。 */
+var DISTRICT_UNITS=[
+{id:"beigang",label:"北港"},
+{id:"shuiling",label:"水林"},
+{id:"kouhu",label:"口湖"}];
+var DISTRICT_SEED_2027_01={
+beigang:[1,3,4,5,7,8,9,11,12,13,16,17,20,21,24,25,27,28,29],
+shuiling:[2,3,4,6,7,10,11,13,14,15,18,19,20,23,24,26,27,30,31],
+kouhu:[1,4,5,8,9,10,12,13,16,17,19,20,21,22,24,25,26,29]};
+function districtParseDays(text,dim){
+var seen={},out=[];
+String(text||"").split(/[^0-9]+/).forEach(function(t){
+if(!t) return;
+var n=Number(t);
+if(n>=1&&n<=dim&&!seen[n]){ seen[n]=true; out.push(n);}
+});
+return out.sort(function(a,b){return a-b;});
+}
+function districtLoad(y,m){
+var key=monthKey(y,m);
+if(state.districtByMonth[key]!==undefined) return Promise.resolve(state.districtByMonth[key]);
+if(state.districtLoading[key]) return state.districtLoading[key];
+state.districtLoading[key]=fbGet("duty_system/districtControl/"+key)
+.then(function(d){
+state.districtByMonth[key]=d||((y===2027&&m===1)?DISTRICT_SEED_2027_01:{});
+return state.districtByMonth[key];
+}).catch(function(){
+state.districtByMonth[key]=(y===2027&&m===1)?DISTRICT_SEED_2027_01:{};
+return state.districtByMonth[key];
+});
+return state.districtLoading[key];
+}
+function viewDistrictTab(entry){
+var c=curCursor(),key=monthKey(c.y,c.m),dim=daysInMonth(c.y,c.m);
+var data=state.districtByMonth[key];
+if(data===undefined){
+districtLoad(c.y,c.m).then(function(){
+if(state.tab==="schedule"&&state.chiefView==="district") render();
+});
+return '<section class="card loading">載入北港區管制表…</section>';
+}
+var offSets={};
+DISTRICT_UNITS.forEach(function(u){
+offSets[u.id]={};
+(data[u.id]||[]).forEach(function(d){ offSets[u.id][d]=true;});
+});
+var sihuOff={};
+for(var d=1;d<=dim;d++){
+var v=entry&&entry.cells?String(entry.cells[d+":1"]||"").trim():"";
+sihuOff[d]=!!v&&v!=="主管"&&["1","2","3","4"].indexOf(v)<0;
+}
+var html='<section class="card"><h2>北港區主管上班管制表 · '+(c.y-1911)+'年'+c.m+'月</h2>'+
+'<p class="hint">四湖自動讀班表APP你的班表，不用輸入。北港、水林、口湖把他們給的休假天數直接複製貼上（用「.」或逗號、空格分隔都可以），按儲存後下表自動更新，每天至少要1人上班。</p>'+
+'<div class="district-inputs no-print">'+
+DISTRICT_UNITS.map(function(u){
+return '<div><label for="district-'+u.id+'">'+u.label+'休假天數</label>'+
+'<textarea id="district-'+u.id+'" placeholder="例如 1.3.4.5.7.8">'+
+esc((data[u.id]||[]).join("."))+'</textarea></div>';
+}).join("")+'</div>'+
+'<button type="button" class="big-btn no-print" id="districtSave">儲存並更新管制表</button>'+
+'<p class="hint">空白＝上班、V＝放假。黃底＝當天只剩1人上班，該員不可再請假／調假；紅底＝0人上班，要調整。</p>'+
+'<div class="sched-scroll"><table class="district-table"><thead><tr>'+
+'<th>日期</th><th>星期</th><th>四湖</th><th>北港</th><th>水林</th><th>口湖</th><th>上班人數</th>'+
+'</tr></thead><tbody>';
+var only1=[],none=[];
+for(var day=1;day<=dim;day++){
+var offs=[sihuOff[day],!!offSets.beigang[day],!!offSets.shuiling[day],!!offSets.kouhu[day]];
+var labels=["四湖","北港","水林","口湖"];
+var onCount=offs.filter(function(x){return !x;}).length;
+if(onCount===1) only1.push(day+"日只剩"+labels[offs.indexOf(false)]);
+if(onCount===0) none.push(day+"日");
+html+='<tr class="'+(onCount===0?"none":onCount===1?"only1":"")+'">'+
+'<td>'+c.m+'/'+day+'</td><td>'+WD[weekday(c.y,c.m,day)]+'</td>'+
+offs.map(function(off){ return '<td class="'+(off?"v":"")+'">'+(off?"V":"")+'</td>';}).join("")+
+'<td>'+onCount+'</td></tr>';
+}
+html+='</tbody></table></div>';
+if(none.length) html+='<div class="banner banner-err">⚠ '+none.join("、")+' 四個單位都放假，沒有人上班，要調整。</div>';
+else html+='<div class="banner banner-ok">✅ 本月每天至少1人上班。</div>';
+if(only1.length) html+='<p class="hint"><b>只剩1人上班：</b>'+only1.join("；")+'。</p>';
+return html+'</section>';
+}
+function bindDistrictTab(entry){
+var btn=document.getElementById("districtSave");
+if(!btn) return;
+btn.addEventListener("click",function(){
+var c=curCursor(),dim=daysInMonth(c.y,c.m),data={};
+DISTRICT_UNITS.forEach(function(u){
+var el=document.getElementById("district-"+u.id);
+data[u.id]=districtParseDays(el?el.value:"",dim);
+});
+btn.disabled=true; btn.textContent="儲存中…";
+fbPut("duty_system/districtControl/"+monthKey(c.y,c.m),data).then(function(){
+state.districtByMonth[monthKey(c.y,c.m)]=data;
+toast("北港區管制表已儲存");
+render();
+}).catch(function(err){
+btn.disabled=false; btn.textContent="儲存並更新管制表";
+toast("儲存失敗："+(err.message||"請確認網路後再試"));
+});
+});
+}
 function viewChiefScheduleTab(entry){
 var html=chiefNavHtml();
 if(state.chiefView==="duty") return html+viewDutyTab(entry);
 if(state.chiefView==="related") return html+viewRelatedTab(entry);
 if(state.chiefView==="modules") return html+viewModulesTab(entry);
+if(state.chiefView==="district") return html+viewDistrictTab(entry);
 return html+viewScheduleMonthTab(entry);
 }
 function bindChiefScheduleTab(entry){
@@ -8401,6 +8519,7 @@ loadBatch2(false).then(render);
 if(state.chiefView==="duty") bindDutyTab(entry);
 else if(state.chiefView==="related") bindRelatedTab(entry);
 else if(state.chiefView==="modules") bindModulesTab(entry);
+else if(state.chiefView==="district") bindDistrictTab(entry);
 else bindScheduleMonthTab(entry);
 }
 
