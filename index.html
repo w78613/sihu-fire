@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261228-1415：匯出可指定資料夾（Chrome/Edge）：每日勤務表批次匯出區可各指定消防局/消防署資料夾，單日匯出與批次匯出自動分開存入（批次不再打包ZIP），未指定或Firefox退回一般下載。含前版20261228-1325：水源查察每區加「儲存」按鈕，日期和人員番號填好按儲存才存（缺一項會提示缺什麼），填到一半的草稿會記在瀏覽器不消失。含前版20261228-1315：天然水源抽水操作歸入在隊訓練（訓練關鍵字優先於水源）；手動改過類別的同步勤務會記住手動類別，下次Google日曆同步不再改回去、也不會重複新增。含前版20261228-1305：Google日曆同步分類擴充，1500公尺跑步、滑輪拖拉架設、油壓破壞器材操作及保養、硬舉懸吊屈體、立定跳遠折返跑、負重行走、繩結、SCBA等訓練項目歸入「在隊訓練」，不再落入其他勤務。含前版20261228-1235：休假天數統計只算休假+換休+月補+身心調適假（喪假等其他假別不算）；系統自動抓各月班表同步統計，當月份每次開啟背景重抓最新；分隊長可點統計表任一格手動更改數字（存Firebase duty_system/leaveStatsOverrides，格子標*，可清除回自動計算），總計照手動數字算。含前版20261228-1250：休假天數統計表記住展開狀態與上次統計結果（存瀏覽器），之後進填假頁直接顯示、不必每次重新點開等載入，背景自動更新最新數字，另有「更新統計」可手動重抓。含前版20261228-1240：休假天數統計表改為點開才載入（原本進填假頁就抓全年12個月班表，拖慢速度），平常填假不抓統計資料。含前版20261228-1230：填假頁新增「休假天數統計表」——照115年休假天數統計表格式，列=1-12月、欄=1-15號同仁，自動統計每月休假天數（休假+換休+月補+身心調適假+喪假，輪休V與公假不算），右側每月總計、最下每人全年總計，A班（2、4、5、6、7、8號）黃底，可切換年份、可匯出Excel。含前版20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
-<html lang="zh-Hant" data-version="20261228-1415">
+<!-- 四湖分隊班表 版本 20261228-2025：平均排班別替代役代號只有9、10、11（不再出現12，模組裡也只有9、10、11）；新役男選項預設「沒有新役男」。含前版20261228-2017：勤務模組改為6個：1單主管+替代役、2單主管+雙替代役、3單主管+三替代役（同原單主管+雙替代役+家因）、4雙主管+替代役、5雙主管+雙替代役、6雙主管+三替代役（同原雙主管+雙替代役+家因），其餘刪除；新增「新增模組」按鈕，可複製目前模組建立自訂模組並編輯儲存。含前版20261228-1415：匯出可指定資料夾（Chrome/Edge）：每日勤務表批次匯出區可各指定消防局/消防署資料夾，單日匯出與批次匯出自動分開存入（批次不再打包ZIP），未指定或Firefox退回一般下載。含前版20261228-1325：水源查察每區加「儲存」按鈕，日期和人員番號填好按儲存才存（缺一項會提示缺什麼），填到一半的草稿會記在瀏覽器不消失。含前版20261228-1315：天然水源抽水操作歸入在隊訓練（訓練關鍵字優先於水源）；手動改過類別的同步勤務會記住手動類別，下次Google日曆同步不再改回去、也不會重複新增。含前版20261228-1305：Google日曆同步分類擴充，1500公尺跑步、滑輪拖拉架設、油壓破壞器材操作及保養、硬舉懸吊屈體、立定跳遠折返跑、負重行走、繩結、SCBA等訓練項目歸入「在隊訓練」，不再落入其他勤務。含前版20261228-1235：休假天數統計只算休假+換休+月補+身心調適假（喪假等其他假別不算）；系統自動抓各月班表同步統計，當月份每次開啟背景重抓最新；分隊長可點統計表任一格手動更改數字（存Firebase duty_system/leaveStatsOverrides，格子標*，可清除回自動計算），總計照手動數字算。含前版20261228-1250：休假天數統計表記住展開狀態與上次統計結果（存瀏覽器），之後進填假頁直接顯示、不必每次重新點開等載入，背景自動更新最新數字，另有「更新統計」可手動重抓。含前版20261228-1240：休假天數統計表改為點開才載入（原本進填假頁就抓全年12個月班表，拖慢速度），平常填假不抓統計資料。含前版20261228-1230：填假頁新增「休假天數統計表」——照115年休假天數統計表格式，列=1-12月、欄=1-15號同仁，自動統計每月休假天數（休假+換休+月補+身心調適假+喪假，輪休V與公假不算），右側每月總計、最下每人全年總計，A班（2、4、5、6、7、8號）黃底，可切換年份、可匯出Excel。含前版20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261228-2025">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -594,7 +594,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261228-1415</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261228-2025</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -1848,7 +1848,7 @@ var yinan=personnel.filter(function(p){
 return p.kind==="yinan"&&p.name.trim()!=="";
 });
 function poolFor(k){
-return k<=1?["9"]:k===2?["9","10"]:k===3?["9","10","12"]:
+return k<=1?["9"]:k===2?["9","10"]:k===3?["9","10","11"]:
 Array.from({length:k},function(_,i){ return String(9+i);});
 }
 function permutations(pool){
@@ -6226,7 +6226,7 @@ function dayRecordOptions(record){
 return {
 jiaYin:!!(record&&record.jiaYin),
 jiaYinPersonId:record?record.jiaYinPersonId:null,
-newYinanPersonId:record?record.newYinanPersonId:null,
+newYinanPersonId:(record&&record.newYinanPersonId!=null)?record.newYinanPersonId:-1,
 moduleOverride:record?record.moduleOverride:null,
 rescueEdit:chiefParseJson(record&&record.rescue,null),
 notes:Object.assign({},EMPTY_DAY_NOTES,chiefParseJson(record&&record.notes,{})),
@@ -6559,8 +6559,39 @@ drivers:(module.drivers||[]).slice()});
 /* 模組範本與Excel分頁一模一樣，載入/顯示不自動平衡改寫；
 自動平衡只在生成當天勤務且有外勤/相關勤務時啟動（見下方generateDay）。 */
 var banEffectiveModulesOrig=BAN.effectiveModules;
+/* 勤務模組新編號（2026-12-28使用者定）：1單主管+替代役(原3)、2單主管+雙替代役(原8)、
+3單主管+三替代役(原6)、4雙主管+替代役(原5)、5雙主管+雙替代役(原7)、6雙主管+三替代役(原2) */
+var MODULE_REMAP={1:3,2:8,3:6,4:5,5:7,6:2};
+var MODULE_NAMES={1:"單主管+替代役",2:"單主管+雙替代役",3:"單主管+三替代役",
+4:"雙主管+替代役",5:"雙主管+雙替代役",6:"雙主管+三替代役"};
+var MODULE_OLD_TO_NEW={3:1,8:2,6:3,5:4,7:5,2:6,1:6,4:3};
 BAN.effectiveModules=function(overrides){
-return banEffectiveModulesOrig(overrides);
+overrides=overrides||{};
+var orig=banEffectiveModulesOrig({});
+var list=Object.keys(MODULE_REMAP).map(function(newId){
+var old=orig.find(function(m){return m.id===MODULE_REMAP[newId];});
+var ov=overrides[newId];
+return {id:Number(newId),name:MODULE_NAMES[newId],
+vehicles:old.vehicles.slice(),
+drivers:(ov&&ov.drivers?ov.drivers:old.drivers).slice(),
+rows:(ov&&ov.rows?ov.rows:old.rows).map(function(r){return r.slice();})};
+});
+Object.keys(overrides).forEach(function(id){
+if(Number(id)>=7&&overrides[id]&&overrides[id].rows){
+list.push({id:Number(id),name:overrides[id].name||("自訂模組"+id),
+vehicles:[11,61,91,41,"備用91"],
+drivers:(overrides[id].drivers||[2,4,3,1,1]).slice(),
+rows:overrides[id].rows.map(function(r){return r.slice();})});
+}
+});
+return list.sort(function(a,b){return a.id-b.id;});
+};
+var banPickModuleOrig=BAN.pickModule;
+BAN.pickModule=function(comp,jiaYin,noNewYinan){
+var picked=banPickModuleOrig(comp,jiaYin,noNewYinan);
+if(picked&&picked.moduleId!=null&&MODULE_OLD_TO_NEW[picked.moduleId])
+picked=Object.assign({},picked,{moduleId:MODULE_OLD_TO_NEW[picked.moduleId]});
+return picked;
 };
 function banBalanceGenerated(generated,comp,isThursday){
 var codeOf={},idOf={};
@@ -6660,8 +6691,9 @@ var personnel=banPersonnel();
 var comp=BAN.analyzeDay(personnel,monthData.cells,day,monthData);
 var noNewYinan=opts.newYinanPersonId===-1&&comp.yinanOnDuty.length>=3;
 var picked=BAN.pickModule(comp,opts.jiaYin,noNewYinan);
-var moduleId=opts.moduleOverride!=null?opts.moduleOverride:
-(picked.moduleId!=null?picked.moduleId:8);
+var moduleId=opts.moduleOverride!=null?
+(opts.moduleOverride>6?MODULE_OLD_TO_NEW[opts.moduleOverride]||2:opts.moduleOverride):
+(picked.moduleId!=null?picked.moduleId:2);
 var dutiesToday=BAN.dutiesOnDate(state.relatedDuties||[],date);
 var effectiveJiaYin=opts.jiaYin||noNewYinan;
 var effectiveJiaYinPerson=opts.jiaYinPersonId;
@@ -7296,7 +7328,7 @@ return pid+"號"+banPersonNameOnly(prepared.personnel,pid);
 }).join("、"))+'</b></span>':"")+'</div>'+
 '<div class="chief-actions"><span class="duty-reason">'+esc(prepared.picked.reason)+'</span>'+
 '<label class="form-field">勤務模組<select id="dutyModule" aria-label="選擇勤務模組">'+
-BAN.DUTY_MODULES.map(function(mod){
+BAN.effectiveModules(BAN.parseModuleOverrides(state.moduleSettings)).map(function(mod){
 return '<option value="'+mod.id+'"'+(prepared.moduleId===mod.id?" selected":"")+
 '>模組'+mod.id+'：'+esc(mod.name)+'</option>';
 }).join("")+'</select></label>'+
@@ -7945,8 +7977,9 @@ var record=state.dayRecords[date];
 var opts=dayRecordOptions(record);
 var picked=BAN.pickModule(comp,opts.jiaYin);
 var generated=BAN.generateDay(comp,
-opts.moduleOverride!=null?opts.moduleOverride:
-(picked.moduleId!=null?picked.moduleId:8),
+opts.moduleOverride!=null?
+(opts.moduleOverride>6?MODULE_OLD_TO_NEW[opts.moduleOverride]||2:opts.moduleOverride):
+(picked.moduleId!=null?picked.moduleId:2),
 opts.jiaYin,
 opts.jiaYinPersonId!=null?opts.jiaYinPersonId:
 (comp.yinanOnDuty.length?comp.yinanOnDuty[comp.yinanOnDuty.length-1].personId:null),
@@ -8552,7 +8585,7 @@ if(info.v!==2||Date.now()-lastAt>6*3600000) syncGoogleCalendar(false);
 
 function moduleSaved(moduleId){
 var modules=BAN.effectiveModules(BAN.parseModuleOverrides(state.moduleSettings));
-return modules.find(function(m){return m.id===moduleId;})||modules[7];
+return modules.find(function(m){return m.id===moduleId;})||modules[1]||modules[0];
 }
 function moduleCurrent(){
 var saved=moduleSaved(state.moduleId);
@@ -8587,10 +8620,11 @@ var html='<section class="card chief-card"><div class="chief-actions" style="mar
 (state.moduleConfirmRestore?"確認還原預設？":"還原預設範本")+'</button>'+
 '<button type="button" class="chief-primary" id="moduleSave" '+
 (!dirty||state.moduleBusy?"disabled":"")+'>儲存模組</button></span></div>'+
- '<p class="hint">以下8個模組已依平衡規則重新檢視：白天08-22「第1、2備勤＋外勤」次數，3號班最多、1號班居中、2號班與4號班最少。生成每日勤務表時，有相關勤務（消防查察/水源查察/消防宣導/其他勤務）移出番號，備勤(1)-(13)往前遞補靠左排滿、不留空洞，主管維持備勤(14)，並把外勤時數計入次數重新平衡（已指定番號的外勤不改人，靠備勤分配補償；自動指派的消防宣導優先3號班、其次1號班）。夜間22-08順序不變，只遞補空洞；每人白天休息2小時，替代役不排休息。點格子可改代號（主管/1/2/3/4號班/役男9/10/11/12），改哪格只動哪格、不會自動改其他時段，儲存後生成勤務表套用；按「還原預設範本」回到預設模組。工作量表為白天08-22第一出勤+第二出勤+外出預估。</p><div class="module-picker">'+modules.map(function(m){
+ '<p class="hint">以下6個模組已依平衡規則重新檢視：白天08-22「第1、2備勤＋外勤」次數，3號班最多、1號班居中、2號班與4號班最少。生成每日勤務表時，有相關勤務（消防查察/水源查察/消防宣導/其他勤務）移出番號，備勤(1)-(13)往前遞補靠左排滿、不留空洞，主管維持備勤(14)，並把外勤時數計入次數重新平衡（已指定番號的外勤不改人，靠備勤分配補償；自動指派的消防宣導優先3號班、其次1號班）。夜間22-08順序不變，只遞補空洞；每人白天休息2小時，替代役不排休息。點格子可改代號（主管/1/2/3/4號班/役男9/10/11/12），改哪格只動哪格、不會自動改其他時段，儲存後生成勤務表套用；按「還原預設範本」回到預設模組。工作量表為白天08-22第一出勤+第二出勤+外出預估。</p><div class="module-picker">'+modules.map(function(m){
 return '<button type="button" data-module-id="'+m.id+'" aria-pressed="'+
 (state.moduleId===m.id)+'">模組'+m.id+' '+esc(m.name)+'</button>';
-}).join("")+'</div>';
+}).join("")+
+'<button type="button" id="moduleAdd">＋ 新增模組</button></div>';
 if(dirty)
 html+='<p class="chief-warn">模組'+state.moduleId+
 '有未儲存的修改，按「儲存模組」後生成勤務表才會套用。</p>';
@@ -8710,6 +8744,21 @@ state.moduleOutHours[code]=Math.max(0,Math.min(14,Number(input.value)||0));
 render();
 });
 });
+var addModule=document.getElementById("moduleAdd");
+if(addModule) addModule.addEventListener("click",function(){
+var name=prompt("新模組名稱（會複製目前模組"+state.moduleId+"的內容，再讓你改格子）：",
+"自訂模組");
+if(!name) return;
+var overrides=BAN.parseModuleOverrides(state.moduleSettings);
+var modules=BAN.effectiveModules(overrides);
+var newId=Math.max.apply(null,modules.map(function(m){return m.id;}).concat([6]))+1;
+var current=moduleCurrent();
+var next=Object.assign({},overrides);
+next[newId]={name:name,rows:current.rows.map(function(r){return r.slice();}),
+drivers:current.drivers.slice()};
+state.moduleId=newId;
+persistModuleOverrides(next,"已新增模組"+newId+"「"+name+"」，點格子修改後按儲存模組。");
+});
 var restore=document.getElementById("moduleRestore");
 if(restore) restore.addEventListener("click",function(){
 if(!state.moduleConfirmRestore){
@@ -8722,7 +8771,9 @@ persistModuleOverrides(next,"已還原模組"+state.moduleId+"預設範本。");
 var save=document.getElementById("moduleSave");
 if(save) save.addEventListener("click",function(){
 var current=moduleCurrent();
-var def=BAN.DUTY_MODULES.find(function(m){return m.id===state.moduleId;});
+var def=BAN.effectiveModules({}).find(function(m){return m.id===state.moduleId;})||
+BAN.effectiveModules(BAN.parseModuleOverrides(state.moduleSettings))
+.find(function(m){return m.id===state.moduleId;});
 var rows=current.rows;
 var defRows=def.rows;
 var next=Object.assign({},BAN.parseModuleOverrides(state.moduleSettings));
@@ -8730,7 +8781,9 @@ if(JSON.stringify({rows:rows,drivers:current.drivers})===
 JSON.stringify({rows:defRows,drivers:def.drivers})){
 delete next[state.moduleId];
 }else{
-next[state.moduleId]={rows:rows,drivers:current.drivers};
+next[state.moduleId]=state.moduleId>=7?
+{name:current.name,rows:rows,drivers:current.drivers}:
+{rows:rows,drivers:current.drivers};
 }
 persistModuleOverrides(next,"模組範本已儲存，生成勤務表將套用修改後的範本。");
 });
