@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
-<html lang="zh-Hant" data-version="20261227-2250">
+<!-- 四湖分隊班表 版本 20261228-1230：填假頁新增「休假天數統計表」——照115年休假天數統計表格式，列=1-12月、欄=1-15號同仁，自動統計每月休假天數（休假+換休+月補+身心調適假+喪假，輪休V與公假不算），右側每月總計、最下每人全年總計，A班（2、4、5、6、7、8號）黃底，可切換年份、可匯出Excel。含前版20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261228-1230">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -594,7 +594,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261227-2250</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261228-1230</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -1078,6 +1078,7 @@ moduleNotice: "", moduleConfirmRestore: false, moduleBusy: false,
 moduleOutHours: {"1":0,"2":0,"3":0,"4":0}, printPreview: false,
 pollTimer: null, lastPollAt: 0,
 districtByMonth: {}, districtLoading: {}, districtCursor: null,
+leaveStatsYear: null, leaveStatsByYear: {}, leaveStatsLoading: {},
 lineConfig: null, lineConfigLoaded: false, lineRelayByMonth: {}, lineDaysByMonth: {},
 lineOrderByMonth: {}, lineOrderLoaded: {}, lineOrderLoading: {},
 lineBindings: null, lineQuota: null, lineQuotaErr: "",
@@ -3381,6 +3382,141 @@ schedConfirmSystem(c);
 }
 
 /* --- 填假 --- */
+/* --- 休假天數統計表（填假頁）---
+照115年休假天數統計表：列=月份、欄=1-15號，統計每月休假天數。
+計入：休假、換休、月補、身心調適假、喪假（格子值可帶數字尾碼如休假1）；
+不計：輪休V、公假（受訓）、主管/1-4號班、支援16。A班黃底。 */
+var LEAVE_STATS_TYPES=["休假","換休","月補","身心調適假","喪假"];
+var LEAVE_STATS_A=[2,4,5,6,7,8];
+function leaveStatsCountCell(v){
+v=String(v||"").trim();
+for(var i=0;i<LEAVE_STATS_TYPES.length;i++){
+var t=LEAVE_STATS_TYPES[i];
+if(v===t||new RegExp("^"+t+"\\d+$").test(v)) return 1;
+}
+return 0;
+}
+function loadLeaveStats(year){
+if(state.leaveStatsByYear[year]||state.leaveStatsLoading[year])
+return Promise.resolve(state.leaveStatsByYear[year]);
+state.leaveStatsLoading[year]=true;
+var jobs=[];
+for(var m=1;m<=12;m++)(function(mm){
+jobs.push(fbGet("duty_system/"+monthKey(year,mm)+"/content")
+.then(function(content){ return {m:mm,content:content}; })
+.catch(function(){ return {m:mm,content:null}; }));
+})(m);
+return Promise.all(jobs).then(function(results){
+var table={};
+results.forEach(function(r){
+var counts={};
+for(var pid=1;pid<=15;pid++) counts[pid]=0;
+var rows=Array.isArray(r.content)?r.content:
+(r.content?Object.keys(r.content).map(function(k){return r.content[k];}):[]);
+rows.forEach(function(row){
+if(!row) return;
+for(var pid2=1;pid2<=15;pid2++)
+counts[pid2]+=leaveStatsCountCell(row["s"+(pid2-1)]);
+});
+table[r.m]=counts;
+});
+state.leaveStatsByYear[year]=table;
+state.leaveStatsLoading[year]=false;
+return table;
+});
+}
+function viewLeaveStats(){
+if(!state.leaveStatsYear) state.leaveStatsYear=new Date().getFullYear();
+var year=state.leaveStatsYear,roc=year-1911;
+var staff=state.staff.filter(function(p){ return p.id>=1&&p.id<=15; })
+.sort(function(a,b){ return a.id-b.id; });
+var html='<section class="card"><h2>休假天數統計表</h2>'+
+'<div class="month-nav no-print" style="margin:8px 0"><button type="button" id="leaveStatsPrev" aria-label="上一年">‹</button>'+
+'<div class="month-label">'+roc+'年</div>'+
+'<button type="button" id="leaveStatsNext" aria-label="下一年">›</button></div>'+
+'<p class="hint">統計休假＋換休＋月補＋身心調適假＋喪假，輪休V與公假不算。黃底是A班。</p>';
+var table=state.leaveStatsByYear[year];
+if(!table){
+loadLeaveStats(year).then(function(){
+if(state.tab==="leave") render();
+});
+return html+'<p class="hint">載入'+roc+'年統計中…</p></section>';
+}
+var colTotal={},grand=0;
+staff.forEach(function(p){ colTotal[p.id]=0; });
+html+='<div class="sched-scroll"><table class="district-table" style="min-width:760px">'+
+'<thead><tr><th colspan="'+(staff.length+2)+'">雲林縣消防局第三大隊四湖分隊'+roc+'年休假天數統計表</th></tr>'+
+'<tr><th>月份</th>'+staff.map(function(p){
+return '<th'+(LEAVE_STATS_A.indexOf(p.id)>=0?' style="background:#f7e26b;color:#333"':'')+'>'+p.id+'<br>'+esc(p.name)+'</th>';
+}).join("")+'<th>總計</th></tr></thead><tbody>';
+for(var m=1;m<=12;m++){
+var rowTotal=0;
+html+='<tr><td>'+roc+'/'+m+'</td>'+staff.map(function(p){
+var n=(table[m]&&table[m][p.id])||0;
+rowTotal+=n; colTotal[p.id]+=n;
+return '<td'+(LEAVE_STATS_A.indexOf(p.id)>=0?' style="background:#f7e26b;color:#333"':'')+'>'+n+'</td>';
+}).join("")+'<td><b>'+rowTotal+'</b></td></tr>';
+grand+=rowTotal;
+}
+html+='<tr><td><b>總計</b></td>'+staff.map(function(p){
+return '<td'+(LEAVE_STATS_A.indexOf(p.id)>=0?' style="background:#f7e26b;color:#333"':'')+'><b>'+colTotal[p.id]+'</b></td>';
+}).join("")+'<td><b>'+grand+'</b></td></tr></tbody></table></div>'+
+'<button type="button" class="big-btn blue no-print" id="leaveStatsExport">匯出 Excel</button></section>';
+return html;
+}
+function leaveStatsExportExcel(){
+var year=state.leaveStatsYear||new Date().getFullYear(),roc=year-1911;
+var table=state.leaveStatsByYear[year];
+if(!table){ toast("統計還沒載入完成"); return; }
+var staff=state.staff.filter(function(p){ return p.id>=1&&p.id<=15; })
+.sort(function(a,b){ return a.id-b.id; });
+function cell(v,style){ return '<Cell'+(style?' ss:StyleID="'+style+'"':'')+'><Data ss:Type="String">'+esc(v)+'</Data></Cell>'; }
+var rows='<Row><Cell ss:MergeAcross="'+(staff.length+1)+'" ss:StyleID="title"><Data ss:Type="String">雲林縣消防局第三大隊四湖分隊'+roc+'年休假天數統計表</Data></Cell></Row>';
+rows+='<Row>'+cell("月份","head")+staff.map(function(p){
+return cell(p.id+" "+p.name,LEAVE_STATS_A.indexOf(p.id)>=0?"ahead":"head");
+}).join("")+cell("總計","head")+'</Row>';
+var colTotal={}; staff.forEach(function(p){ colTotal[p.id]=0; });
+var grand=0;
+for(var m=1;m<=12;m++){
+var rowTotal=0;
+rows+='<Row>'+cell(roc+"/"+m,"")+staff.map(function(p){
+var n=(table[m]&&table[m][p.id])||0;
+rowTotal+=n; colTotal[p.id]+=n;
+return cell(String(n),LEAVE_STATS_A.indexOf(p.id)>=0?"a":"");
+}).join("")+cell(String(rowTotal),"bold")+'</Row>';
+grand+=rowTotal;
+}
+rows+='<Row>'+cell("總計","bold")+staff.map(function(p){
+return cell(String(colTotal[p.id]),LEAVE_STATS_A.indexOf(p.id)>=0?"abold":"bold");
+}).join("")+cell(String(grand),"bold")+'</Row>';
+var xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'+
+'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+'<Styles>'+
+'<Style ss:ID="title"><Font ss:Bold="1" ss:Size="14"/><Alignment ss:Horizontal="Center"/></Style>'+
+'<Style ss:ID="head"><Font ss:Bold="1"/><Alignment ss:Horizontal="Center"/></Style>'+
+'<Style ss:ID="ahead"><Font ss:Bold="1"/><Interior ss:Color="#FFFF00" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style>'+
+'<Style ss:ID="a"><Interior ss:Color="#FFFF00" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style>'+
+'<Style ss:ID="abold"><Font ss:Bold="1"/><Interior ss:Color="#FFFF00" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style>'+
+'<Style ss:ID="bold"><Font ss:Bold="1"/><Alignment ss:Horizontal="Center"/></Style>'+
+'</Styles><Worksheet ss:Name="休假天數統計表"><Table>'+
+'<Column ss:Width="60"/>'+staff.map(function(){return '<Column ss:Width="55"/>';}).join("")+'<Column ss:Width="55"/>'+
+rows+'</Table></Worksheet></Workbook>';
+var blob=new Blob(["\ufeff"+xml],{type:"application/vnd.ms-excel"});
+downloadBlob(blob,roc+"年休假天數統計表.xls");
+toast("已匯出 Excel");
+}
+function bindLeaveStats(){
+var prev=document.getElementById("leaveStatsPrev"),next=document.getElementById("leaveStatsNext");
+if(prev) prev.addEventListener("click",function(){
+state.leaveStatsYear=(state.leaveStatsYear||new Date().getFullYear())-1; render();
+});
+if(next) next.addEventListener("click",function(){
+state.leaveStatsYear=(state.leaveStatsYear||new Date().getFullYear())+1; render();
+});
+var exp=document.getElementById("leaveStatsExport");
+if(exp) exp.addEventListener("click",leaveStatsExportExcel);
+}
+
 function fillTargetId(){ return isLeader()&&(state.fillPersonId||myId())||myId();}
 function viewLeave(entry){
 if(!entry) return '<div class="card loading">載入中…</div>';
@@ -3428,6 +3564,7 @@ return '<button type="button" class="day'+(isToday?" today":"")+(wd===0||wd===6?
 (k==="leave"?" mine-leave":"")+'" data-leave-day="'+d+'"'+(disabled?" disabled":"")+'>'+
 '<span class="d">'+d+'</span>'+tagHtml(v)+quotaHtml+'</button>';
 })+legendHtml()+'</section>';
+html+=viewLeaveStats();
 html+=viewLineLeaveCard();
 return html;
 }
@@ -3442,6 +3579,7 @@ state.fillPersonId=Number(b.getAttribute("data-fill-person")); render();
 document.querySelectorAll("[data-leave-day]").forEach(function(b){
 b.addEventListener("click",function(){ openLeaveSheet(Number(b.getAttribute("data-leave-day")));});
 });
+bindLeaveStats();
 var lineBtn=document.getElementById("lineNextBtn");
 if(lineBtn) lineBtn.addEventListener("click",lineNotifyNext);
 }
