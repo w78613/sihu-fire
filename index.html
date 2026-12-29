@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261229-0745：單按匯出消防局Excel後，旁邊顯示已匯出檔名（同消防署CSV）。含前版20261229-0035：水源查察改回只選3號班人員的日期。含前版20261229-0030：最後檢查上班人員有沒有漏編排，漏的補回備勤。含前版20261229-0025：批次匯出覆蓋舊檔失敗時，改寫暫存檔再搬移覆蓋。含前版20261229-0020：2/4號班第1、2出勤+外勤至少6小時，不足從3號班移過來。含前版20261229-0015：2/4號班時數差1小時時，多出的1小時移給3號班（3號班最多、2/4號班一致）。含前版20261229-0010：休息時間同一小時只休息一人（含分隊長、小隊長、隊員），兩人同時休息自動把一人移到沒人休息的時段。含前版20261228-2325：批次匯出寫入前先刪除同名舊檔再建立新檔（修正state cached錯誤）。含前版20261228-2320：批次匯出寫入失敗時顯示真正原因（資料夾名稱/權限/錯誤訊息），不再只打包ZIP。含前版20261228-2315：批次匯出修正——按匯出時取得的資料夾權限直接沿用到寫檔（不再產生完重新要權限被瀏覽器拒絕），檔案依序寫入不平行搶寫。含前版20261228-2310：批次匯出重新指定資料夾改依序跳出（先消防局、再消防署），避免同時跳兩個視窗被瀏覽器擋下改打包ZIP。含前版20261228-2305：批次匯出若資料夾未指定/權限失效，先跳出重新指定資料夾，不直接打包ZIP；寫入失敗顯示原因。含前版20261228-2300：批次匯出先取得資料夾寫入權限再產生檔案（避免權限失效改打包ZIP）。含前版20261228-2255：備勤往前補滿改在全部調整完最後一步執行（休息調整留下的空位也補滿）。含前版20261228-2250：當日上班番號照編號順序排、重複番號只顯示一次；備勤往前補滿。含前版20261228-2245：備勤往前補滿不留洞（81、83往前補）。含前版20261228-2240：移除每日勤務表快取與連續出勤搜尋（造成卡住），保留模組優先、平衡2/4號班、小隊長第3、替代役在後、休息隊員補備勤。含前版20261228-2235：每日勤務表先檢查模組排法，符合規則直接顯示不做任何平衡計算；不符合才平衡。含前版20261228-2230：先照勤務模組排，算完符合規則就不平衡、直接用模組原樣；不符合才用規則平衡（加速且不改模組）。含前版20261228-2225：每日勤務表平均勤務改快速算法（不再逐小時窮舉所有組合），規則不變。含前版20261228-2220：每日勤務表加速（同一天勤務表計算結果快取，切換/重繪不重算平均勤務）。含前版20261228-2215：平均勤務連續出勤調整再加速（只試第1、2備勤與後面位置交換，最多2輪）。含前版20261228-2210：平均勤務連續出勤調整加速（減少搜尋次數）。含前版20261228-2205：隊員第1、2出勤要連續，中間不要卡1小時第3出勤（休息只1小時）；平均勤務時自動調整順序避免單小時中斷。含前版20261228-2200：休息時間改為連續2小時（被抓回補備勤少休的，補休排在另一段休息旁邊湊連續2小時）。含前版20261228-2155：平均勤務平衡2號班與4號班人員第1、2備勤+外勤時數（兩人接近，3號班最多不變）。含前版20261228-2150：全部模組一併套用——替代役不排在隊員前面、隊員不足兩個抓休息隊員補備勤並另補休息；雙主管模組另加小隊長固定第3出勤。含前版20261228-2145：修正隊員計算把主管算進去、導致休息隊員沒抓回第二備勤。含前版20261228-2140：勤務表生成後再套用雙主管順序修正（第二出勤小隊長時抓休息隊員補第二備勤、休息另補、小隊長第3、替代役在後），確保畫面生效。含前版20261228-2135：雙主管時第二出勤若是小隊長，把休息中的隊員抓回變第二備勤，休息另找時間補（修正編號型別比對）。含前版20261228-2130：修正平均勤務替代役仍排在小隊長前面（小隊長固定第3出勤後替代役才接在後面）。含前版20261228-2125：平均勤務替代役不排在小隊長/隊員前面；隊員不足兩個時把休息中的隊員往前補，休息時數另找時間補足2小時。含前版20261228-2120：平均勤務雙主管時小隊長固定第3出勤（備勤3），其他隊員平均第1、2出勤順序。含前版20261228-2115：水源查察人員日期不限定3號班，上班日（主管/1-4號班/空白上班）都可以選。含前版20261228-2110：每日勤務表模組說明文字改照新編號（不再顯示舊模組2與家因字樣）。含前版20261228-2105：修正刪除模組9、10沒反應（舊自訂模組存檔編號對應修正）。含前版20261228-2102：修正模組7、8重複——先前自訂的模組7、8自動改成模組9、10，內建模組7單主管+四替代役、模組8雙主管+四替代役各保留一個，新增模組從9號開始編。含前版20261228-2058：四替代役模組7/8代號12也排值班（值班時數9號2、10號4、11號4、12號4），平均排班別四人值班時間一起平衡。含前版20261228-2055：四個替代役同時上班時預定表代號9、10、11、12，新增模組7單主管+四替代役、模組8雙主管+四替代役（照三替代役模組加代號12備勤）自動挑選排班。含前版20261228-2050：勤務模組新增「更改名稱」按鈕，可改目前模組名稱並儲存。含前版20261228-2048：勤務模組新增「刪除模組」按鈕，可刪除目前模組（自訂模組直接刪除，內建模組刪除後不再顯示與自動挑選，至少保留一個）。含前版20261228-2045：替代役照分隊長排的固定假，平均排班別不再自動補替代役上班/V，只平衡已排上班者的9、10、11代號；輪休V編號只編正式人員。含前版20261228-2040：平均排班別後全隊輪休V統一編號（正式人員+替代役依編號順序V1、V2…），替代役不再出現沒編號的V。含前版20261228-2035：替代役平均排班別避免連續兩天同一代號（今天跟昨天不一樣）。含前版20261228-2032：替代役值班平衡修正——三個替代役照模組3/6（9、10、11三個槽位）計算值班時數，不再把一位當新役男排除，平均排班別後四人值班時數更接近。含前版20261228-2025：平均排班別替代役代號只有9、10、11（不再出現12，模組裡也只有9、10、11）；新役男選項預設「沒有新役男」。含前版20261228-2017：勤務模組改為6個：1單主管+替代役、2單主管+雙替代役、3單主管+三替代役（同原單主管+雙替代役+家因）、4雙主管+替代役、5雙主管+雙替代役、6雙主管+三替代役（同原雙主管+雙替代役+家因），其餘刪除；新增「新增模組」按鈕，可複製目前模組建立自訂模組並編輯儲存。含前版20261228-1415：匯出可指定資料夾（Chrome/Edge）：每日勤務表批次匯出區可各指定消防局/消防署資料夾，單日匯出與批次匯出自動分開存入（批次不再打包ZIP），未指定或Firefox退回一般下載。含前版20261228-1325：水源查察每區加「儲存」按鈕，日期和人員番號填好按儲存才存（缺一項會提示缺什麼），填到一半的草稿會記在瀏覽器不消失。含前版20261228-1315：天然水源抽水操作歸入在隊訓練（訓練關鍵字優先於水源）；手動改過類別的同步勤務會記住手動類別，下次Google日曆同步不再改回去、也不會重複新增。含前版20261228-1305：Google日曆同步分類擴充，1500公尺跑步、滑輪拖拉架設、油壓破壞器材操作及保養、硬舉懸吊屈體、立定跳遠折返跑、負重行走、繩結、SCBA等訓練項目歸入「在隊訓練」，不再落入其他勤務。含前版20261228-1235：休假天數統計只算休假+換休+月補+身心調適假（喪假等其他假別不算）；系統自動抓各月班表同步統計，當月份每次開啟背景重抓最新；分隊長可點統計表任一格手動更改數字（存Firebase duty_system/leaveStatsOverrides，格子標*，可清除回自動計算），總計照手動數字算。含前版20261228-1250：休假天數統計表記住展開狀態與上次統計結果（存瀏覽器），之後進填假頁直接顯示、不必每次重新點開等載入，背景自動更新最新數字，另有「更新統計」可手動重抓。含前版20261228-1240：休假天數統計表改為點開才載入（原本進填假頁就抓全年12個月班表，拖慢速度），平常填假不抓統計資料。含前版20261228-1230：填假頁新增「休假天數統計表」——照115年休假天數統計表格式，列=1-12月、欄=1-15號同仁，自動統計每月休假天數（休假+換休+月補+身心調適假+喪假，輪休V與公假不算），右側每月總計、最下每人全年總計，A班（2、4、5、6、7、8號）黃底，可切換年份、可匯出Excel。含前版20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
-<html lang="zh-Hant" data-version="20261229-0745">
+<!-- 四湖分隊班表 版本 20261229-1655：壓力測試漏洞修復（先不考慮08-18全天外勤）——修14-18的3號班漏編排1格（主管休息被換進備勤本體後深搜重建時消失：休息交換不碰主管/小隊長、主管在備勤本體重罰）、外勤欄位去重（勤務疊加同一人不重複）、新增逐小時深搜（雙主管+半天外勤2小時區塊湊不出奇數時數，逐小時選休息者/第1・2出勤/第3備勤，隊員不足2人時小隊長被迫遞補不罰）。模擬：1月整月10次一致0違規；08-12/14-18壓力53案改前18案違規→改後0案。含前版20261229-1535：一般日第1/第2備勤也平均（2/4號班3h/3h，每人差<=1小時，使用者選項2）——拆分差>1就進評分搜尋，不再維持模組2h/4h；連續性/硬規則權重不變。含前版20261229-1500：定向深搜解時數倒置——原評分搜尋結束後若仍有硬規則/連續性未解或時數順序倒置（例：水源查察上午10-12由3號班出勤，連續性與3號最多不能同時達成），再以2小時區塊DP搜尋休息輪序與第1/2出勤配對（休息連續2小時、主管/小隊長休息與指定外勤不動），同套分層評分判定、真的比較好才採用；一般日子不跑不拖慢。模擬1/1-1/15：單小時間隔0、孤立0、外勤前違規0、1/7與1/13時數3號10/1號8/2・4號6不倒置。含前版20261229-1135：連續性升近硬規則——第1/2出勤連續段之間中間第3備勤/休息不能只有1小時、孤立1小時第1/2出勤要消（分層權重，時數順序讓步，2/4號班相等至少6小時不讓）；每人第1/第2出勤時數平均（差每小時罰18）；成對交換搜尋解外勤前卡住的單小時間隔。含前版20261229-1115：智慧化平衡第二版——外勤前1小時不排第1/2出勤（硬規則）、指定人員不動周邊整段平衡（外勤+前後出勤湊連續、休息避開外勤後、整段交換）、水源查察自動排（15號前、當天3號班、避週四與已有查察日，不夠才延後/1號班、不排2/4號班，可手動改）。含前版20261229-1105：勤務平衡改評分制——先照模組排，再試多種交換整體評分選最高（硬規則：完整性/只一人休息/替代役在後/小隊長第3/2與4號班相等至少6小時/每人休息2小時；軟規則：第1/2出勤連續段、休息不碎、接近模組原樣），有上限次數不拖慢。含前版20261229-0805：調假核准後提醒產出新勤務表上傳消防局/消防署系統，上傳完按結束才消失。含前版20261229-0745：單按匯出消防局Excel後，旁邊顯示已匯出檔名（同消防署CSV）。含前版20261229-0035：水源查察改回只選3號班人員的日期。含前版20261229-0030：最後檢查上班人員有沒有漏編排，漏的補回備勤。含前版20261229-0025：批次匯出覆蓋舊檔失敗時，改寫暫存檔再搬移覆蓋。含前版20261229-0020：2/4號班第1、2出勤+外勤至少6小時，不足從3號班移過來。含前版20261229-0015：2/4號班時數差1小時時，多出的1小時移給3號班（3號班最多、2/4號班一致）。含前版20261229-0010：休息時間同一小時只休息一人（含分隊長、小隊長、隊員），兩人同時休息自動把一人移到沒人休息的時段。含前版20261228-2325：批次匯出寫入前先刪除同名舊檔再建立新檔（修正state cached錯誤）。含前版20261228-2320：批次匯出寫入失敗時顯示真正原因（資料夾名稱/權限/錯誤訊息），不再只打包ZIP。含前版20261228-2315：批次匯出修正——按匯出時取得的資料夾權限直接沿用到寫檔（不再產生完重新要權限被瀏覽器拒絕），檔案依序寫入不平行搶寫。含前版20261228-2310：批次匯出重新指定資料夾改依序跳出（先消防局、再消防署），避免同時跳兩個視窗被瀏覽器擋下改打包ZIP。含前版20261228-2305：批次匯出若資料夾未指定/權限失效，先跳出重新指定資料夾，不直接打包ZIP；寫入失敗顯示原因。含前版20261228-2300：批次匯出先取得資料夾寫入權限再產生檔案（避免權限失效改打包ZIP）。含前版20261228-2255：備勤往前補滿改在全部調整完最後一步執行（休息調整留下的空位也補滿）。含前版20261228-2250：當日上班番號照編號順序排、重複番號只顯示一次；備勤往前補滿。含前版20261228-2245：備勤往前補滿不留洞（81、83往前補）。含前版20261228-2240：移除每日勤務表快取與連續出勤搜尋（造成卡住），保留模組優先、平衡2/4號班、小隊長第3、替代役在後、休息隊員補備勤。含前版20261228-2235：每日勤務表先檢查模組排法，符合規則直接顯示不做任何平衡計算；不符合才平衡。含前版20261228-2230：先照勤務模組排，算完符合規則就不平衡、直接用模組原樣；不符合才用規則平衡（加速且不改模組）。含前版20261228-2225：每日勤務表平均勤務改快速算法（不再逐小時窮舉所有組合），規則不變。含前版20261228-2220：每日勤務表加速（同一天勤務表計算結果快取，切換/重繪不重算平均勤務）。含前版20261228-2215：平均勤務連續出勤調整再加速（只試第1、2備勤與後面位置交換，最多2輪）。含前版20261228-2210：平均勤務連續出勤調整加速（減少搜尋次數）。含前版20261228-2205：隊員第1、2出勤要連續，中間不要卡1小時第3出勤（休息只1小時）；平均勤務時自動調整順序避免單小時中斷。含前版20261228-2200：休息時間改為連續2小時（被抓回補備勤少休的，補休排在另一段休息旁邊湊連續2小時）。含前版20261228-2155：平均勤務平衡2號班與4號班人員第1、2備勤+外勤時數（兩人接近，3號班最多不變）。含前版20261228-2150：全部模組一併套用——替代役不排在隊員前面、隊員不足兩個抓休息隊員補備勤並另補休息；雙主管模組另加小隊長固定第3出勤。含前版20261228-2145：修正隊員計算把主管算進去、導致休息隊員沒抓回第二備勤。含前版20261228-2140：勤務表生成後再套用雙主管順序修正（第二出勤小隊長時抓休息隊員補第二備勤、休息另補、小隊長第3、替代役在後），確保畫面生效。含前版20261228-2135：雙主管時第二出勤若是小隊長，把休息中的隊員抓回變第二備勤，休息另找時間補（修正編號型別比對）。含前版20261228-2130：修正平均勤務替代役仍排在小隊長前面（小隊長固定第3出勤後替代役才接在後面）。含前版20261228-2125：平均勤務替代役不排在小隊長/隊員前面；隊員不足兩個時把休息中的隊員往前補，休息時數另找時間補足2小時。含前版20261228-2120：平均勤務雙主管時小隊長固定第3出勤（備勤3），其他隊員平均第1、2出勤順序。含前版20261228-2115：水源查察人員日期不限定3號班，上班日（主管/1-4號班/空白上班）都可以選。含前版20261228-2110：每日勤務表模組說明文字改照新編號（不再顯示舊模組2與家因字樣）。含前版20261228-2105：修正刪除模組9、10沒反應（舊自訂模組存檔編號對應修正）。含前版20261228-2102：修正模組7、8重複——先前自訂的模組7、8自動改成模組9、10，內建模組7單主管+四替代役、模組8雙主管+四替代役各保留一個，新增模組從9號開始編。含前版20261228-2058：四替代役模組7/8代號12也排值班（值班時數9號2、10號4、11號4、12號4），平均排班別四人值班時間一起平衡。含前版20261228-2055：四個替代役同時上班時預定表代號9、10、11、12，新增模組7單主管+四替代役、模組8雙主管+四替代役（照三替代役模組加代號12備勤）自動挑選排班。含前版20261228-2050：勤務模組新增「更改名稱」按鈕，可改目前模組名稱並儲存。含前版20261228-2048：勤務模組新增「刪除模組」按鈕，可刪除目前模組（自訂模組直接刪除，內建模組刪除後不再顯示與自動挑選，至少保留一個）。含前版20261228-2045：替代役照分隊長排的固定假，平均排班別不再自動補替代役上班/V，只平衡已排上班者的9、10、11代號；輪休V編號只編正式人員。含前版20261228-2040：平均排班別後全隊輪休V統一編號（正式人員+替代役依編號順序V1、V2…），替代役不再出現沒編號的V。含前版20261228-2035：替代役平均排班別避免連續兩天同一代號（今天跟昨天不一樣）。含前版20261228-2032：替代役值班平衡修正——三個替代役照模組3/6（9、10、11三個槽位）計算值班時數，不再把一位當新役男排除，平均排班別後四人值班時數更接近。含前版20261228-2025：平均排班別替代役代號只有9、10、11（不再出現12，模組裡也只有9、10、11）；新役男選項預設「沒有新役男」。含前版20261228-2017：勤務模組改為6個：1單主管+替代役、2單主管+雙替代役、3單主管+三替代役（同原單主管+雙替代役+家因）、4雙主管+替代役、5雙主管+雙替代役、6雙主管+三替代役（同原雙主管+雙替代役+家因），其餘刪除；新增「新增模組」按鈕，可複製目前模組建立自訂模組並編輯儲存。含前版20261228-1415：匯出可指定資料夾（Chrome/Edge）：每日勤務表批次匯出區可各指定消防局/消防署資料夾，單日匯出與批次匯出自動分開存入（批次不再打包ZIP），未指定或Firefox退回一般下載。含前版20261228-1325：水源查察每區加「儲存」按鈕，日期和人員番號填好按儲存才存（缺一項會提示缺什麼），填到一半的草稿會記在瀏覽器不消失。含前版20261228-1315：天然水源抽水操作歸入在隊訓練（訓練關鍵字優先於水源）；手動改過類別的同步勤務會記住手動類別，下次Google日曆同步不再改回去、也不會重複新增。含前版20261228-1305：Google日曆同步分類擴充，1500公尺跑步、滑輪拖拉架設、油壓破壞器材操作及保養、硬舉懸吊屈體、立定跳遠折返跑、負重行走、繩結、SCBA等訓練項目歸入「在隊訓練」，不再落入其他勤務。含前版20261228-1235：休假天數統計只算休假+換休+月補+身心調適假（喪假等其他假別不算）；系統自動抓各月班表同步統計，當月份每次開啟背景重抓最新；分隊長可點統計表任一格手動更改數字（存Firebase duty_system/leaveStatsOverrides，格子標*，可清除回自動計算），總計照手動數字算。含前版20261228-1250：休假天數統計表記住展開狀態與上次統計結果（存瀏覽器），之後進填假頁直接顯示、不必每次重新點開等載入，背景自動更新最新數字，另有「更新統計」可手動重抓。含前版20261228-1240：休假天數統計表改為點開才載入（原本進填假頁就抓全年12個月班表，拖慢速度），平常填假不抓統計資料。含前版20261228-1230：填假頁新增「休假天數統計表」——照115年休假天數統計表格式，列=1-12月、欄=1-15號同仁，自動統計每月休假天數（休假+換休+月補+身心調適假+喪假，輪休V與公假不算），右側每月總計、最下每人全年總計，A班（2、4、5、6、7、8號）黃底，可切換年份、可匯出Excel。含前版20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261229-1655">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -594,7 +594,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261229-0745</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261229-1655</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -4682,6 +4682,13 @@ return '<button type="button" data-swap-to="'+p.id+'" aria-pressed="'+
 }).join("")+'</div><div id="swapPreview"></div>'+
 '<button type="button" class="big-btn" id="swapSubmit" disabled>送出申請</button></section>';
 if(isLeader()){
+var uploadReminder="";
+try{uploadReminder=localStorage.getItem("sihuSwapUploadReminder")||"";}catch(e){}
+if(uploadReminder){
+html+='<section class="card"><div class="banner banner-alert">⚠️ 調假已核准，請產出新的勤務表上傳系統：'+esc(uploadReminder)+'</div>'+
+'<p class="hint">到每日勤務表匯出消防局 Excel＋消防署 CSV，上傳兩個系統完成後，按下方結束。</p>'+
+'<button type="button" class="big-btn" id="swapUploadDone">已上傳，結束提醒</button></section>';
+}
 html+='<section class="card"><h2>待核准申請（'+pendingSwaps().length+'）</h2>'+
 (pendingSwaps().length
 ? pendingSwaps().map(function(r){ return swapReqHtml(r,true);}).join("")
@@ -4861,6 +4868,11 @@ renderSwapPreview();
 });
 });
 document.getElementById("swapSubmit").addEventListener("click",submitSwap);
+var swapUploadDone=document.getElementById("swapUploadDone");
+if(swapUploadDone) swapUploadDone.addEventListener("click",function(){
+try{localStorage.removeItem("sihuSwapUploadReminder");}catch(e){}
+toast("已結束上傳提醒");render();
+});
 document.querySelectorAll("[data-approve]").forEach(function(b){
 b.addEventListener("click",function(){ decideSwap(b.getAttribute("data-approve"),true);});
 });
@@ -5033,8 +5045,13 @@ if(rp) reloads.push(loadMonth(rp[0],rp[1],true));
 return Promise.all(reloads);
 }).then(function(){
 state.busy=false; render();
+if(approve){
+var reminderDates=p[1]+"月"+p[2]+"日"+(rp?"、還假"+rp[1]+"月"+rp[2]+"日":"");
+try{localStorage.setItem("sihuSwapUploadReminder",reminderDates);}catch(e){}
+render();
+}
 toast(approve
-?(rp?"已核准，調假與還假兩天勤休已對換":"已核准，兩人當天勤休已對換")
+?"已核准，請產出新的勤務表上傳消防局/消防署系統，上傳完按結束提醒"
 :"已退回申請");
 /* 核准/退回同時通知申請人與另一方：LINE私訊＋（有開啟推播者）FCM推播。
 失敗不擋核准流程，只跳提示；自己就是其中一方時不通知自己。 */
@@ -6759,6 +6776,17 @@ var generated=banGenerateDayOrig.apply(null,arguments);
 return banInsertExtraOnDuty(generated,comp);
 };
 function banFixCadreOrder(generated,comp){
+/* 外勤欄位去重：同一人同時在消防查察/水源查察/其他勤務（勤務疊加）只留一欄，
+   優先序消防查察>水源查察>其他勤務，避免勤務表同一人重複出現 */
+generated.rows.forEach(function(row){
+var seenExt={};
+["fire","water","other"].forEach(function(k){
+row[k]=(row[k]||[]).filter(function(id){
+if(!id||seenExt[String(id)]) return false;
+seenExt[String(id)]=1;return true;
+});
+});
+});
 var cadre2Id=null;
 ["1","2","3","4"].forEach(function(c){
 var pid=comp.shifts?comp.shifts[c]:null;
@@ -7007,6 +7035,1061 @@ row.standby.splice(yIdx,0,String(pid));
 row.standby=row.standby.slice(0,13).concat([row.standby[14]||row.standby[13]||""]);
 });
 });
+generated.rows.forEach(function(row){
+if(!row.standby) return;
+var filled=row.standby.slice(0,13).filter(function(id){return id;});
+while(filled.length<13) filled.push("");
+row.standby=filled.concat([row.standby[13]||""]);
+});
+banScoreOptimize(generated,comp);
+}
+/* 評分制平衡（2026-12-29 使用者核准）：先照模組排完，再整體評分試交換選最高分，
+   不再一條規則一條修（顧此失彼）。硬規則違反重罰、軟規則計分；
+   交換次數有上限（最多40輪改善），避免拖慢生成。 */
+function banScoreOptimize(generated,comp){
+var cadre2Id=null;
+["1","2","3","4"].forEach(function(c){
+var pid=comp.shifts?comp.shifts[c]:null;
+if(pid!=null&&(Number(pid)===2||Number(pid)===3)&&
+Number(pid)!==Number(comp.supervisor)) cadre2Id=String(pid);
+});
+var supId=comp.supervisor!=null?String(comp.supervisor):null;
+var shiftId={};
+["1","2","3","4"].forEach(function(c){
+shiftId[c]=comp.shifts&&comp.shifts[c]!=null?String(comp.shifts[c]):null;
+});
+var allOnDuty=[];
+if(supId) allOnDuty.push(supId);
+["1","2","3","4"].forEach(function(c){ if(shiftId[c]) allOnDuty.push(shiftId[c]); });
+(comp.extraOnDuty||[]).forEach(function(id){ allOnDuty.push(String(id)); });
+(comp.yinanOnDuty||[]).forEach(function(y){ allOnDuty.push(String(y.personId)); });
+var formalIds=allOnDuty.filter(function(id){ return Number(id)<=16; });
+var orig=generated.rows.slice(0,14).map(function(row){
+return {standby:(row.standby||[]).map(String),rest:(row.rest||[]).map(String)};
+});
+function isYinan(id){ return Number(id)>=81; }
+var extIds=generated.rows.map(function(row){
+var set={};
+[row.fire,row.water,row.other].forEach(function(list){
+(list||[]).forEach(function(x){ if(x) set[String(x)]=1; });
+});
+return set;
+});
+var outHit=generated.rows.map(function(row){
+var hit={};
+["1","2","3","4"].forEach(function(c){
+hit[c]=0;
+if(!shiftId[c]) return;
+[row.fire,row.water,row.other].forEach(function(list){
+(list||[]).forEach(function(x){ if(String(x)===shiftId[c]) hit[c]=1; });
+});
+});
+return hit;
+});
+/* 評分（分層權重）：硬規則100000/項 > 連續性近硬規則10000/處 > 軟規則。
+   連續性（2026-12-29 11:17）：第1/2出勤連續段之間，中間第3備勤或休息
+   不能只有1小時（0或至少2小時），孤立1小時第1/2出勤也要消；
+   時數順序(120/小時)讓步給連續性，2/4號班相等且>=6小時是硬規則不讓。
+   第1/第2平均（11:18）：每人第1與第2時數差每小時罰18，位置跳換罰8。 */
+var memberIds=formalIds.filter(function(id){return id!==supId&&id!==cadre2Id;});
+var extStart=extIds.map(function(set,i){
+return Object.keys(set).filter(function(id){return i>0&&!extIds[i-1][id];});
+});
+var dutyIds=generated.rows.map(function(row){
+return String(row.duty||"").replace(/[【】]/g,"");
+});
+var constantHard=0;
+for(var ci2=0;ci2<14;ci2++){
+var crow=generated.rows[ci2],present={},dup=0;
+var clists=[[dutyIds[ci2]],crow.standby||[],crow.rest||[],crow.fire||[],crow.water||[],crow.other||[]];
+for(var cli=0;cli<clists.length;cli++)for(var clj=0;clj<clists[cli].length;clj++){
+var cid=clists[cli][clj]; if(!cid) continue;
+if(present[cid]) dup++; present[cid]=1;
+}
+for(var cai=0;cai<allOnDuty.length;cai++) if(!present[allOnDuty[cai]]) constantHard+=100000;
+constantHard+=dup*100000;
+}
+function score(){
+var total=constantHard,restCount={},top2Count={"1":0,"2":0,"3":0,"4":0};
+for(var i=0;i<14;i++){
+var row=generated.rows[i],sb=row.standby||[],rest=row.rest||[];
+var id,lj;
+/* 完整性/重複：交換都在同一列內，不改變人員集合，constantHard 已先算好 */
+var resting=0;
+for(lj=0;lj<rest.length;lj++){id=rest[lj];
+if(id&&Number(id)<=16){resting++;restCount[id]=(restCount[id]||0)+1;}
+if(String(id||"")!==String(orig[i].rest[lj]||"")) total+=1;}
+if(resting>1) total+=(resting-1)*100000;
+var seenYinan=false;
+var memberAvail=0;
+memberIds.forEach(function(mid){
+if(!extIds[i][mid]&&dutyIds[i]!==mid&&
+String(rest[0])!==mid&&String(rest[1])!==mid) memberAvail++;
+});
+for(var si=0;si<6;si++){
+var sid=sb[si]; if(!sid) continue;
+if(Number(sid)>=81) seenYinan=true;
+else if(seenYinan) total+=100000;
+if(cadre2Id&&String(sid)===cadre2Id&&si!==2&&memberAvail>=2) total+=100000;
+if(supId&&String(sid)===supId) total+=100000;
+if(String(sid)!==orig[i].standby[si]) total+=1;
+}
+if(String(sb[13]||"")!==String(orig[i].standby[13]||"")) total+=1;
+for(var idx=0;idx<2;idx++){
+id=sb[idx];
+/* 隊員不足2人（外勤/休息/值班）時小隊長/替代役被迫遞補第1/2出勤，不罰 */
+if((!id||Number(id)>=81||String(id)===cadre2Id||String(id)===supId)&&
+memberAvail>=2) total+=100000;
+}
+for(var ci=1;ci<=4;ci++){
+var c=String(ci),pid=shiftId[c];
+if(pid&&((String(sb[0])===pid||String(sb[1])===pid)||outHit[i][c])) top2Count[c]++;
+}
+if(i>0){
+var prevSb=generated.rows[i-1].standby||[];
+var starts=extStart[i];
+for(lj=0;lj<starts.length;lj++){
+id=starts[lj];
+if(String(prevSb[0])===id||String(prevSb[1])===id) total+=100000;
+}
+for(lj=0;lj<rest.length;lj++){id=rest[lj];
+if(id&&extIds[i-1][String(id)]&&!extIds[i][String(id)]) total+=15;}
+}
+}
+for(var fi=0;fi<formalIds.length;fi++){
+var fid=formalIds[fi];
+total+=Math.abs((restCount[fid]||0)-2)*100000;
+var first=-1,second=-1;
+for(var ri=0;ri<14;ri++){
+var rrest=generated.rows[ri].rest||[];
+if(String(rrest[0])===fid||String(rrest[1])===fid){
+if(first<0) first=ri; else second=ri;
+}
+}
+if(second>=0&&second!==first+1) total+=6;
+}
+if(shiftId["2"]&&shiftId["4"]){
+total+=Math.abs(top2Count["2"]-top2Count["4"])*100000;
+if(top2Count["2"]<6) total+=(6-top2Count["2"])*100000;
+if(top2Count["4"]<6) total+=(6-top2Count["4"])*100000;
+}
+var cadreIs1=cadre2Id&&shiftId["1"]===cadre2Id;
+if(shiftId["3"]&&shiftId["2"]&&top2Count["3"]<top2Count["2"])
+total+=(top2Count["2"]-top2Count["3"])*300;
+if(shiftId["3"]&&shiftId["1"]&&!cadreIs1){
+if(top2Count["3"]<top2Count["1"]){var od=top2Count["1"]-top2Count["3"];total+=od*120+od*od*300;}
+if(top2Count["3"]===top2Count["1"]) total+=20;
+}
+if(shiftId["1"]&&!cadreIs1){
+if(shiftId["2"]){
+if(top2Count["1"]<top2Count["2"]) total+=(top2Count["2"]-top2Count["1"])*120;
+if(top2Count["1"]===top2Count["2"]) total+=20;
+}
+if(shiftId["4"]){
+if(top2Count["1"]<top2Count["4"]) total+=(top2Count["4"]-top2Count["1"])*120;
+if(top2Count["1"]===top2Count["4"]) total+=20;
+}
+}
+for(var mi=0;mi<memberIds.length;mi++){
+var pid2=memberIds[mi],seq=[],pos=[],n1=0,n2=0;
+for(var hi=0;hi<14;hi++){
+var hrow=generated.rows[hi],hsb=hrow.standby||[],hrest=hrow.rest||[];
+var isTop1=String(hsb[0])===pid2,isTop2=String(hsb[1])===pid2;
+var isExt=!!extIds[hi][pid2];
+var isRest=String(hrest[0])===pid2||String(hrest[1])===pid2;
+var isThird=String(hsb[2])===pid2;
+seq.push((isTop1||isTop2||isExt)?1:0);
+pos.push(isExt?5:isTop1?1:isTop2?2:isRest?3:isThird?4:0);
+if(isTop1) n1++; if(isTop2) n2++;
+}
+for(var vi=0;vi<14;vi++){
+var v=seq[vi];
+if(v&&!seq[vi-1]&&!seq[vi+1]) total+=10000;
+if(vi>0&&v!==seq[vi-1]) total+=4;
+if(vi>0&&vi<13&&seq[vi-1]&&!v&&seq[vi+1]&&(pos[vi]===4||pos[vi]===3)) total+=10000;
+else if(vi>0&&vi<13&&seq[vi-1]&&!v&&seq[vi+1]&&pos[vi]===0) total+=120;
+if(vi>0&&((pos[vi-1]===1&&pos[vi]===2)||(pos[vi-1]===2&&pos[vi]===1))) total+=8;
+}
+total+=Math.abs(n1-n2)*18;
+}
+return total;
+}
+var best=score();
+/* 已符合硬規則、無孤立段/單小時間隔、且第1/第2拆分差<=1就不搜尋（2026-12-29選項2：一般日也要3h/3h） */
+var isoCount=0,splitBad=0;
+formalIds.forEach(function(pid){
+if(pid===supId||pid===cadre2Id) return;
+var seq=[],pos=[],n1=0,n2=0;
+generated.rows.slice(0,14).forEach(function(row,ri){
+var isTop1=String(row.standby[0])===pid,isTop2=String(row.standby[1])===pid;
+var isExt=!!extIds[ri][pid];
+var isRest=(row.rest||[]).some(function(x){return String(x)===pid;});
+var isThird=String(row.standby[2])===pid;
+seq.push((isTop1||isTop2||isExt)?1:0);
+pos.push(isExt?"外":isTop1?"1":isTop2?"2":isRest?"休":isThird?"3":"備");
+if(isTop1) n1++; if(isTop2) n2++;
+});
+seq.forEach(function(v,i){
+if(v&&!seq[i-1]&&!seq[i+1]) isoCount++;
+if(i>0&&i<13&&seq[i-1]&&!v&&seq[i+1]&&(pos[i]==="3"||pos[i]==="休")) isoCount++;
+});
+if(Math.abs(n1-n2)>1) splitBad++;
+});
+if(best<100000&&isoCount===0&&splitBad===0) return;
+function tryPairSearch(){
+/* 成對交換搜尋：單步都改善不了時（例：外勤前1小時卡住造成單小時間隔，
+   要同時把人換出第1/2出勤、另一時段補回時數才不破壞2/4號班相等），
+   先評所有單步交換、取分數最好的50個，兩兩組合試，選改善最多的一組。
+   只在卡住時跑，組合數有上限，不拖慢一般生成。 */
+var cand=[];
+generated.rows.forEach(function(row,i){
+if(i>=14||!row.standby) return;
+for(var a=0;a<3;a++)for(var b=a+1;b<6;b++){
+if(!row.standby[a]&&!row.standby[b]) continue;
+cand.push({row:row,a:a,b:b,rest:-1});
+}
+(row.rest||[]).forEach(function(rid,ri){
+if(rid&&(String(rid)===supId||String(rid)===cadre2Id)) return;
+for(var a=0;a<3;a++){
+if(!row.standby[a]||Number(row.standby[a])>16) continue;
+if(rid&&String(row.standby[a])===String(rid)) continue;
+cand.push({row:row,a:a,b:-1,rest:ri});
+}
+});
+});
+function applyCand(c){
+if(c.rest>=0){var t=c.row.rest[c.rest];c.row.rest[c.rest]=c.row.standby[c.a];c.row.standby[c.a]=t;}
+else{var t2=c.row.standby[c.a];c.row.standby[c.a]=c.row.standby[c.b];c.row.standby[c.b]=t2;}
+}
+cand.forEach(function(c){applyCand(c);c.sc=score();applyCand(c);});
+cand.sort(function(x,y){return x.sc-y.sc;});
+cand=cand.slice(0,80);
+var bestPair=null,bestPairScore=best;
+for(var ci=0;ci<cand.length;ci++){
+for(var cj=ci+1;cj<cand.length;cj++){
+applyCand(cand[ci]);applyCand(cand[cj]);
+var psc=score();
+applyCand(cand[cj]);applyCand(cand[ci]);
+if(psc<bestPairScore){bestPairScore=psc;bestPair=[cand[ci],cand[cj]];}
+}
+}
+if(bestPair){
+applyCand(bestPair[0]);applyCand(bestPair[1]);
+best=bestPairScore;return true;
+}
+return false;
+}
+var pairTriedBest=null,pairCalls=0;
+for(var iter=0;iter<12;iter++){
+var improved=false;
+/* 硬規則或連續性近硬規則還沒解掉時，先跑成對搜尋，不被軟規則小改善吃掉輪次 */
+if((best>=100000||Math.floor((best%100000)/10000)>=2)&&pairTriedBest!==best&&pairCalls<2){
+pairTriedBest=best;pairCalls++;
+if(tryPairSearch()) continue;
+}
+function tryMove(apply,undo){
+if(improved) return;
+apply();
+var sc=score();
+if(sc<best){ best=sc; improved=true; }
+else undo();
+}
+/* 掃描順序：第1/第2交換（拆分平均）先掃全部時段，再掃與第3備勤交換 */
+[[0,1],[0,2],[1,2],[2,3],[0,3],[1,3]].forEach(function(pair){
+for(var i=0;i<14&&!improved;i++){
+var row=generated.rows[i]; if(!row.standby) continue;
+var a=pair[0],b=pair[1];
+if(!row.standby[a]&&!row.standby[b]) continue;
+(function(row,a,b){
+tryMove(function(){
+var t=row.standby[a]; row.standby[a]=row.standby[b]; row.standby[b]=t;
+},function(){
+var t=row.standby[a]; row.standby[a]=row.standby[b]; row.standby[b]=t;
+});
+})(row,a,b);
+}
+});
+generated.rows.forEach(function(row,i){
+if(i>=14||!row.standby||improved) return;
+(row.rest||[]).forEach(function(rid,ri){
+if(rid&&(String(rid)===supId||String(rid)===cadre2Id)) return;
+for(var a=0;a<4&&!improved;a++){
+if(!row.standby[a]||Number(row.standby[a])>16) continue;
+if(rid&&String(row.standby[a])===String(rid)) continue;
+if(!rid&&a>=3) continue;
+(function(row,ri,a){
+tryMove(function(){
+var t=row.rest[ri]; row.rest[ri]=row.standby[a]; row.standby[a]=t;
+},function(){
+var t=row.rest[ri]; row.rest[ri]=row.standby[a]; row.standby[a]=t;
+});
+})(row,ri,a);
+}
+});
+});
+if(!improved){
+/* 成對交換：外勤前1小時把外勤人員換出第1/2出勤，
+   另一時段把時數補回來（不破壞2/4號班相等與至少6小時） */
+for(var vi=1;vi<14&&!improved;vi++){
+var vids=Object.keys(extIds[vi]).filter(function(id){
+return !extIds[vi-1][id]&&(String(generated.rows[vi-1].standby[0])===id||
+String(generated.rows[vi-1].standby[1])===id);
+});
+for(var vk=0;vk<vids.length&&!improved;vk++){
+var vid=vids[vk],preRow=generated.rows[vi-1];
+var vpos=String(preRow.standby[0])===vid?0:1;
+for(var vb=2;vb<6&&!improved;vb++){
+var other=preRow.standby[vb];
+if(!other||Number(other)>16||String(other)===cadre2Id||
+String(other)===supId) continue;
+for(var vj=0;vj<14&&!improved;vj++){
+if(vj===vi-1) continue;
+var jrow=generated.rows[vj];
+var opos=String(jrow.standby[0])===String(other)?0:
+(String(jrow.standby[1])===String(other)?1:-1);
+if(opos<0) continue;
+var ipos=jrow.standby.findIndex(function(x){return String(x)===vid;});
+if(ipos<2) continue;
+(function(preRow,vpos,vb,jrow,opos,ipos){
+tryMove(function(){
+var t=preRow.standby[vpos]; preRow.standby[vpos]=preRow.standby[vb]; preRow.standby[vb]=t;
+var t2=jrow.standby[opos]; jrow.standby[opos]=jrow.standby[ipos]; jrow.standby[ipos]=t2;
+},function(){
+var t=preRow.standby[vpos]; preRow.standby[vpos]=preRow.standby[vb]; preRow.standby[vb]=t;
+var t2=jrow.standby[opos]; jrow.standby[opos]=jrow.standby[ipos]; jrow.standby[ipos]=t2;
+});
+})(preRow,vpos,vb,jrow,opos,ipos);
+}
+}
+}
+}
+}
+if(!improved){
+/* 整段交換：連續2小時同一位置一起換（外勤+前後出勤湊連續段） */
+for(var bi=0;bi<13&&!improved;bi++){
+var brow=generated.rows[bi],brow2=generated.rows[bi+1];
+if(!brow.standby||!brow2.standby) continue;
+for(var ba=0;ba<3&&!improved;ba++){
+for(var bb=ba+1;bb<4&&!improved;bb++){
+(function(brow,brow2,ba,bb){
+tryMove(function(){
+var t=brow.standby[ba]; brow.standby[ba]=brow.standby[bb]; brow.standby[bb]=t;
+var t2=brow2.standby[ba]; brow2.standby[ba]=brow2.standby[bb]; brow2.standby[bb]=t2;
+},function(){
+var t=brow.standby[ba]; brow.standby[ba]=brow.standby[bb]; brow.standby[bb]=t;
+var t2=brow2.standby[ba]; brow2.standby[ba]=brow2.standby[bb]; brow2.standby[bb]=t2;
+});
+})(brow,brow2,ba,bb);
+}
+}
+}
+}
+if(!improved) break;
+}
+/* 定向深搜（2026-12-29 1500）：成對交換走不到的解——例如水源查察在
+   上午10-12由3號班出勤時，要同時搬休息輪序（3號改08-10休息、外勤前
+   不排第1/2出勤）與整天第1/2出勤配對，才能連續不中斷且時數順序
+   3號>=1號>=2/4號不倒置。只在原搜尋結束後仍有硬規則/連續性未解、
+   或時數順序倒置時才跑（一般日子不跑、不拖慢）。以2小時為一區塊
+   （休息連續2小時、同一組第1/2出勤配對，模組本身也是這種排法）
+   逐區塊DP搜尋隊員的休息/第1/第2/第3備勤，評分與 score() 同一套
+   分層權重；最後仍用 score() 判定，真的比較好才採用，否則原樣還原。
+   主管/小隊長休息與外勤位置不動，指定外勤人員不動。 */
+function tryBeamSearch(){
+var M=memberIds.length;
+if(M<3||M>6) return false;
+var idxOf={};
+memberIds.forEach(function(id,i){ idxOf[id]=i; });
+var memberOfShift={"1":-1,"2":-1,"3":-1,"4":-1};
+memberIds.forEach(function(id,i){
+["1","2","3","4"].forEach(function(k){
+if(shiftId[k]===id) memberOfShift[k]=i;
+});
+});
+var cadreIs1=cadre2Id&&shiftId["1"]===cadre2Id;
+var hours=[];
+for(var h=0;h<14;h++){
+var row=generated.rows[h],sb=row.standby||[],rest=row.rest||[];
+var unavail=[],isExt=[];
+for(var i=0;i<M;i++){
+isExt.push(!!extIds[h][memberIds[i]]);
+unavail.push(!!extIds[h][memberIds[i]]||dutyIds[h]===memberIds[i]);
+}
+var fixedRest=["",""],restBlocked=false,cadreRest=false;
+rest.forEach(function(id,ri){
+if(id&&idxOf[String(id)]==null){
+fixedRest[ri]=String(id);
+if(Number(id)<=16) restBlocked=true;
+if(cadre2Id&&String(id)===cadre2Id) cadreRest=true;
+}
+});
+var cadreThird=!!(cadre2Id&&!cadreRest&&!extIds[h][cadre2Id]&&
+dutyIds[h]!==cadre2Id);
+hours.push({unavail:unavail,isExt:isExt,fixedRest:fixedRest,
+restBlocked:restBlocked,cadreThird:cadreThird,
+yinan:sb.filter(function(id){ return id&&Number(id)>=81; }).map(String),
+supSlot:String(sb[13]||"")});
+}
+function buildSlots(h,choice,flipHour){
+var top1I=flipHour?choice.topB:choice.topA;
+var top2I=flipHour?choice.topA:choice.topB;
+var remaining=[];
+memberIds.forEach(function(id,i){
+if(i!==choice.topA&&i!==choice.topB&&i!==choice.rest&&
+!hours[h].unavail[i]) remaining.push(i);
+});
+var thirdI=-1;
+if(!hours[h].cadreThird){
+if(choice.third>=0&&remaining.indexOf(choice.third)>=0)
+thirdI=choice.third;
+else if(remaining.length) thirdI=remaining[0];
+}
+var body=[memberIds[top1I],memberIds[top2I]];
+if(hours[h].cadreThird) body.push(cadre2Id);
+else if(thirdI>=0) body.push(memberIds[thirdI]);
+remaining.forEach(function(i){
+if(i!==thirdI) body.push(memberIds[i]);
+});
+hours[h].yinan.forEach(function(id){ body.push(id); });
+while(body.length<13) body.push("");
+body=body.slice(0,13);
+var restSlots=hours[h].fixedRest.slice();
+if(choice.rest>=0){
+var slot=restSlots.indexOf("");
+if(slot>=0) restSlots[slot]=memberIds[choice.rest];
+}
+return {standby:body.concat([hours[h].supSlot]),rest:restSlots,
+thirdI:thirdI};
+}
+/* 每區塊的候選排法（先算好評分需要的seq/pos/偏離模組程度） */
+var blockOptions=[];
+for(var b=0;b<7;b++){
+var h0=b*2,h1=h0+1,opts=[];
+var restChoices=[-1];
+if(!hours[h0].restBlocked&&!hours[h1].restBlocked){
+for(var ri2=0;ri2<M;ri2++){
+if(!hours[h0].unavail[ri2]&&!hours[h1].unavail[ri2])
+restChoices.push(ri2);
+}
+}
+restChoices.forEach(function(restI){
+var pool=[];
+for(var i=0;i<M;i++){
+if(i!==restI&&!hours[h0].unavail[i]&&!hours[h1].unavail[i])
+pool.push(i);
+}
+if(pool.length<2) return;
+pool.forEach(function(topA){
+pool.forEach(function(topB){
+if(topB===topA) return;
+var remaining=pool.filter(function(i){
+return i!==topA&&i!==topB;
+});
+var thirdChoices=remaining.length?remaining:[-1];
+thirdChoices.forEach(function(thirdI){
+[0,1].forEach(function(flip){
+var choice={rest:restI,topA:topA,topB:topB,third:thirdI,flip:flip};
+var seqs=[],poss=[],dev=0;
+[h0,h1].forEach(function(h,hi){
+var built=buildSlots(h,choice,flip&&hi===1);
+for(var si=0;si<6;si++){
+if(String(built.standby[si]||"")!==String(orig[h].standby[si]||"")) dev++;
+}
+for(var rj=0;rj<2;rj++){
+if(String(built.rest[rj]||"")!==String(orig[h].rest[rj]||"")) dev++;
+}
+var seq=[],pos=[];
+for(var i2=0;i2<M;i2++){
+var isTop1=i2===(flip&&hi===1?topB:topA);
+var isTop2=i2===(flip&&hi===1?topA:topB);
+if(hours[h].isExt[i2]){ seq.push(1); pos.push(5); }
+else if(isTop1){ seq.push(1); pos.push(1); }
+else if(isTop2){ seq.push(1); pos.push(2); }
+else if(i2===restI){ seq.push(0); pos.push(3); }
+else if(i2===built.thirdI){ seq.push(0); pos.push(4); }
+else { seq.push(0); pos.push(0); }
+}
+seqs.push(seq); poss.push(pos);
+});
+opts.push({choice:choice,seqs:seqs,poss:poss,dev:dev});
+});
+});
+});
+});
+});
+if(opts.length===0) return false;
+var dedup={},dedupList=[];
+opts.forEach(function(o){
+var k=o.choice.rest+"|"+o.choice.topA+"|"+o.choice.topB+"|"+o.choice.flip;
+if(!dedup[k]||o.dev<dedup[k].dev){
+if(dedup[k]) dedup[k].dead=true;
+dedup[k]=o; dedupList.push(o);
+}
+});
+blockOptions.push(dedupList.filter(function(o){ return !o.dead; }));
+}
+/* 未來區塊還能休息的成員（剪枝） */
+var futureRestOk=[];
+for(var b2=0;b2<7;b2++){
+var okArr=[];
+for(var i3=0;i3<M;i3++){
+var cnt=0;
+for(var bb=b2+1;bb<7;bb++){
+var hh0=bb*2,hh1=hh0+1;
+if(!hours[hh0].restBlocked&&!hours[hh1].restBlocked&&
+!hours[hh0].unavail[i3]&&!hours[hh1].unavail[i3]) cnt++;
+}
+okArr.push(cnt);
+}
+futureRestOk.push(okArr);
+}
+var extTotal={"1":0,"2":0,"3":0,"4":0};
+["1","2","3","4"].forEach(function(c){
+var mi=memberOfShift[c];
+if(mi>=0) for(var hh2=0;hh2<14;hh2++)
+if(hours[hh2].isExt[mi]) extTotal[c]++;
+});
+var totalTopFinal=28+extTotal["1"]+extTotal["2"]+extTotal["3"]+extTotal["4"];
+var share={"3":0.36,"1":0.29,"2":0.175,"4":0.175};
+var shareNorm={},shareSum=0;
+["1","2","3","4"].forEach(function(c){
+if(memberOfShift[c]>=0&&!(c==="1"&&cadreIs1)) shareSum+=share[c];
+});
+["1","2","3","4"].forEach(function(c){
+shareNorm[c]=shareSum>0?share[c]/shareSum:0;
+});
+var init={cost:0,rank:0,restC:[],topC:[],splitD:[],prevSeq:[],
+prevPos:[],prevPrevSeq:[],parent:null,choice:null};
+for(var i4=0;i4<M;i4++){
+init.restC.push(0); init.topC.push(0); init.splitD.push(0);
+init.prevSeq.push(0); init.prevPos.push(0); init.prevPrevSeq.push(0);
+}
+var beam=[init],CAP=80;
+var mi1=memberOfShift["1"],mi2=memberOfShift["2"],
+mi3=memberOfShift["3"],mi4=memberOfShift["4"];
+for(var b3=0;b3<7;b3++){
+var hA=b3*2,optsB=blockOptions[b3];
+var futureBlocks=6-b3,remainingH=12-b3*2;
+var candSt=[],candOpt=[],candCost=[],candRank=[];
+for(var bi=0;bi<beam.length;bi++){
+var st=beam[bi];
+for(var oi=0;oi<optsB.length;oi++){
+var opt=optsB[oi],choice=opt.choice;
+if(choice.rest>=0&&st.restC[choice.rest]>0) continue;
+var add=opt.dev;
+var prevSeq=st.prevSeq,prevPos=st.prevPos,prevPrevSeq=st.prevPrevSeq;
+for(var hi2=0;hi2<2;hi2++){
+var h=hA+hi2,seq=opt.seqs[hi2],pos=opt.poss[hi2];
+if(h>0){
+var extPrev=hours[h-1].isExt,extCurr=hours[h].isExt;
+for(var i5=0;i5<M;i5++){
+if(seq[i5]!==prevSeq[i5]) add+=4;
+var pp=prevPos[i5],cp=pos[i5];
+if((pp===1&&cp===2)||(pp===2&&cp===1)) add+=8;
+if(cp===3&&extPrev[i5]&&!extCurr[i5]) add+=15;
+if(extCurr[i5]&&!extPrev[i5]&&(pp===1||pp===2)) add+=100000;
+if(prevSeq[i5]&&!prevPrevSeq[i5]&&!seq[i5]) add+=10000;
+if(h>=2&&prevPrevSeq[i5]&&!prevSeq[i5]&&seq[i5]){
+if(pp===4||pp===3) add+=10000;
+else if(pp===0) add+=120;
+}
+}
+}
+prevPrevSeq=prevSeq; prevSeq=seq; prevPos=pos;
+}
+/* 目前最佳已無硬規則/連續性違反時，帶違反的路徑不可能更好，直接剪掉 */
+if(best<10000&&add>=10000) continue;
+var ok=true,restNeededBlocks=0;
+for(var i6=0;i6<M;i6++){
+if(st.restC[i6]===0&&i6!==choice.rest){
+restNeededBlocks++;
+if(futureRestOk[b3][i6]===0){ ok=false; break; }
+}
+}
+if(!ok||restNeededBlocks>futureBlocks) continue;
+if(mi2>=0&&st.topC[mi2]+(choice.topA===mi2||choice.topB===mi2?2:0)+
+extTotal["2"]+futureBlocks*2<6) continue;
+if(mi4>=0&&st.topC[mi4]+(choice.topA===mi4||choice.topB===mi4?2:0)+
+extTotal["4"]+futureBlocks*2<6) continue;
+var cost=st.cost+add;
+if(cost>=best) continue;
+var proj1=mi1>=0?st.topC[mi1]+(choice.topA===mi1||choice.topB===mi1?2:0)+
+extTotal["1"]+remainingH*shareNorm["1"]:0;
+var proj2=mi2>=0?st.topC[mi2]+(choice.topA===mi2||choice.topB===mi2?2:0)+
+extTotal["2"]+remainingH*shareNorm["2"]:0;
+var proj3=mi3>=0?st.topC[mi3]+(choice.topA===mi3||choice.topB===mi3?2:0)+
+extTotal["3"]+remainingH*shareNorm["3"]:0;
+var proj4=mi4>=0?st.topC[mi4]+(choice.topA===mi4||choice.topB===mi4?2:0)+
+extTotal["4"]+remainingH*shareNorm["4"]:0;
+var est=0;
+if(mi3>=0&&mi2>=0&&proj2>proj3) est+=(proj2-proj3)*180;
+if(mi3>=0&&mi1>=0&&!cadreIs1&&proj1>proj3) est+=(proj1-proj3)*180;
+if(mi1>=0&&!cadreIs1){
+if(mi2>=0&&proj2>proj1) est+=(proj2-proj1)*120;
+if(mi4>=0&&proj4>proj1) est+=(proj4-proj1)*120;
+}
+if(mi2>=0&&mi4>=0) est+=Math.abs(proj2-proj4)*60;
+for(var i7=0;i7<M;i7++){
+var sd=st.splitD[i7];
+if(!choice.flip){
+if(i7===choice.topA) sd+=2;
+else if(i7===choice.topB) sd-=2;
+}
+est+=Math.abs(sd)*9;
+}
+candSt.push(st); candOpt.push(opt);
+candCost.push(cost); candRank.push(cost+est);
+}
+}
+if(candSt.length===0) return false;
+var keepLimit=CAP*8,threshold=Infinity;
+if(candRank.length>keepLimit){
+var sorted=candRank.slice().sort(function(a,b2){ return a-b2; });
+threshold=sorted[keepLimit-1];
+}
+var map={},list=[];
+for(var ci=0;ci<candSt.length;ci++){
+if(candRank[ci]>threshold) continue;
+var st2=candSt[ci],opt2=candOpt[ci],choice2=opt2.choice,cost2=candCost[ci];
+var prevSeq2=opt2.seqs[1],prevPos2=opt2.poss[1],prevPrevSeq2=opt2.seqs[0];
+var sig="";
+for(var i8=0;i8<M;i8++) sig+=(st2.restC[i8]||i8===choice2.rest?1:0);
+sig+="|"+(mi1>=0?st2.topC[mi1]+(choice2.topA===mi1||choice2.topB===mi1?2:0):"x")+
+","+(mi2>=0?st2.topC[mi2]+(choice2.topA===mi2||choice2.topB===mi2?2:0):"x")+
+","+(mi3>=0?st2.topC[mi3]+(choice2.topA===mi3||choice2.topB===mi3?2:0):"x")+
+","+(mi4>=0?st2.topC[mi4]+(choice2.topA===mi4||choice2.topB===mi4?2:0):"x")+"|";
+for(var i9=0;i9<M;i9++){
+var sd2=st2.splitD[i9];
+if(!choice2.flip){
+if(i9===choice2.topA) sd2+=2;
+else if(i9===choice2.topB) sd2-=2;
+}
+sig+=sd2+",";
+}
+sig+="|"+prevSeq2.join("")+"|"+prevPos2.join(",")+"|"+prevPrevSeq2.join("");
+var old=map[sig];
+if(old&&old.cost<=cost2) continue;
+var restC=st2.restC.slice(),topC=st2.topC.slice(),splitD=st2.splitD.slice();
+if(choice2.rest>=0) restC[choice2.rest]+=2;
+topC[choice2.topA]+=2; topC[choice2.topB]+=2;
+if(!choice2.flip){ splitD[choice2.topA]+=2; splitD[choice2.topB]-=2; }
+var cand={cost:cost2,rank:candRank[ci],restC:restC,topC:topC,splitD:splitD,
+prevSeq:prevSeq2,prevPos:prevPos2,prevPrevSeq:prevPrevSeq2,
+parent:st2,choice:choice2};
+if(old) old.dead=true;
+map[sig]=cand; list.push(cand);
+}
+list=list.filter(function(x){ return !x.dead; });
+if(list.length===0) return false;
+if(list.length>CAP){
+list.sort(function(a,b2){ return a.rank-b2.rank; });
+list=list.slice(0,CAP);
+}
+beam=list;
+}
+var bestFinal=null,bestFinalCost=Infinity;
+beam.forEach(function(st){
+var add=0;
+for(var i=0;i<M;i++){
+if(st.prevSeq[i]&&!st.prevPrevSeq[i]) add+=10000;
+add+=Math.abs(st.restC[i]-2)*100000;
+add+=Math.abs(st.splitD[i])*18;
+}
+var tot={};
+["1","2","3","4"].forEach(function(c){
+var mi=memberOfShift[c];
+tot[c]=mi>=0?st.topC[mi]+extTotal[c]:0;
+});
+if(memberOfShift["2"]>=0&&memberOfShift["4"]>=0){
+add+=Math.abs(tot["2"]-tot["4"])*100000;
+if(tot["2"]<6) add+=(6-tot["2"])*100000;
+if(tot["4"]<6) add+=(6-tot["4"])*100000;
+}
+if(memberOfShift["3"]>=0&&memberOfShift["2"]>=0&&tot["3"]<tot["2"])
+add+=(tot["2"]-tot["3"])*300;
+if(memberOfShift["3"]>=0&&memberOfShift["1"]>=0&&!cadreIs1){
+if(tot["3"]<tot["1"]){
+var od=tot["1"]-tot["3"]; add+=od*120+od*od*300;
+}
+if(tot["3"]===tot["1"]) add+=20;
+}
+if(memberOfShift["1"]>=0&&!cadreIs1){
+["2","4"].forEach(function(c){
+if(memberOfShift[c]<0) return;
+if(tot["1"]<tot[c]) add+=(tot[c]-tot["1"])*120;
+if(tot["1"]===tot[c]) add+=20;
+});
+}
+if(st.cost+add<bestFinalCost){
+bestFinalCost=st.cost+add; bestFinal=st;
+}
+});
+if(!bestFinal) return false;
+var choices=[],cur=bestFinal;
+while(cur&&cur.choice){ choices.unshift(cur.choice); cur=cur.parent; }
+if(choices.length!==7) return false;
+var snapshot=generated.rows.slice(0,14).map(function(row){
+return {standby:(row.standby||[]).slice(),rest:(row.rest||[]).slice()};
+});
+choices.forEach(function(choice,b4){
+[0,1].forEach(function(hi){
+var built=buildSlots(b4*2+hi,choice,choice.flip&&hi===1);
+generated.rows[b4*2+hi].standby=built.standby;
+generated.rows[b4*2+hi].rest=built.rest;
+});
+});
+var sc=score();
+if(sc<best){ best=sc; return true; }
+snapshot.forEach(function(snap,h6){
+generated.rows[h6].standby=snap.standby;
+generated.rows[h6].rest=snap.rest;
+});
+return false;
+}
+/* 逐小時深搜（2026-12-29 壓力測試修復）：2小時區塊DP在雙主管+半天外勤時
+   湊不出奇數時數（例1/1 6號14-18外勤，正確解2/4號班各11h、3號班12h，
+   區塊排法只能偶數），且主管/小隊長休息被固定住無法讓位。逐小時DP：
+   每小時選休息者（隊員/主管/小隊長，每人共2小時、同一小時只一人）、
+   第1/2出勤配對、第3備勤；評分與 score() 同一套分層權重，
+   最後用 score() 判定，真的比較好才採用。只在仍有硬規則/連續性/
+   時數倒置時跑，一般日子不跑。 */
+function tryHourlyBeam(){
+var M=memberIds.length;
+if(M<3||M>6) return false;
+var idxOf={};
+memberIds.forEach(function(id,i){ idxOf[id]=i; });
+var memberOfShift={"1":-1,"2":-1,"3":-1,"4":-1};
+memberIds.forEach(function(id,i){
+["1","2","3","4"].forEach(function(k){
+if(shiftId[k]===id) memberOfShift[k]=i;
+});
+});
+var cadreIs1=cadre2Id&&shiftId["1"]===cadre2Id;
+/* 休息候選人：0..M-1隊員、M主管、M+1小隊長（若有） */
+var restPersons=memberIds.slice();
+if(supId) restPersons.push(supId);
+if(cadre2Id) restPersons.push(cadre2Id);
+var F=restPersons.length;
+var hours=[];
+for(var h=0;h<14;h++){
+var row=generated.rows[h],sb=row.standby||[];
+var unavail=[],isExt=[];
+for(var i=0;i<M;i++){
+isExt.push(!!extIds[h][memberIds[i]]);
+unavail.push(!!extIds[h][memberIds[i]]||dutyIds[h]===memberIds[i]);
+}
+var restAvail=[];
+for(var f=0;f<F;f++){
+var pid=restPersons[f];
+restAvail.push(!extIds[h][pid]&&dutyIds[h]!==pid);
+}
+hours.push({unavail:unavail,isExt:isExt,restAvail:restAvail,
+yinan:sb.filter(function(id){ return id&&Number(id)>=81; }).map(String)});
+}
+/* 未來還能休息的時數（剪枝） */
+var suffixAvail=[];
+for(var h2=0;h2<14;h2++){
+var arr=[];
+for(var f2=0;f2<F;f2++){
+var cnt=0;
+for(var hh=h2+1;hh<14;hh++) if(hours[hh].restAvail[f2]) cnt++;
+arr.push(cnt);
+}
+suffixAvail.push(arr);
+}
+var extTotal={"1":0,"2":0,"3":0,"4":0};
+["1","2","3","4"].forEach(function(c){
+var mi=memberOfShift[c];
+if(mi>=0) for(var hh2=0;hh2<14;hh2++)
+if(hours[hh2].isExt[mi]) extTotal[c]++;
+});
+/* 每小時候選排法預先算好 */
+var hourOptions=[];
+for(var h3=0;h3<14;h3++){
+var opts=[];
+var restChoices=[-1];
+for(var f3=0;f3<F;f3++) if(hours[h3].restAvail[f3]) restChoices.push(f3);
+restChoices.forEach(function(restF){
+var pool=[];
+for(var i2=0;i2<M;i2++){
+if(!hours[h3].unavail[i2]&&i2!==restF) pool.push(i2);
+}
+var cadreAvail=cadre2Id&&hours[h3].restAvail[M+(supId?1:0)]&&
+restF!==M+(supId?1:0);
+var topPool=pool.slice();
+if(pool.length<2&&cadreAvail) topPool.push(-2);
+if(topPool.length<2) return;
+topPool.forEach(function(topA){
+topPool.forEach(function(topB){
+if(topB===topA) return;
+var remaining=pool.filter(function(i3){
+return i3!==topA&&i3!==topB;
+});
+var thirdChoices;
+if(cadreAvail&&topA!==-2&&topB!==-2) thirdChoices=[-2];
+else thirdChoices=remaining.length?remaining.slice():[-1];
+thirdChoices.forEach(function(thirdI){
+var body=[topA===-2?cadre2Id:memberIds[topA],
+topB===-2?cadre2Id:memberIds[topB]];
+if(thirdI===-2&&topA!==-2&&topB!==-2) body.push(cadre2Id);
+else if(thirdI>=0) body.push(memberIds[thirdI]);
+remaining.forEach(function(i4){
+if(i4!==thirdI) body.push(memberIds[i4]);
+});
+hours[h3].yinan.forEach(function(id){ body.push(id); });
+while(body.length<13) body.push("");
+body=body.slice(0,13);
+var supResting=supId&&restF===M;
+var supSlot=(supId&&!supResting&&!extIds[h3][supId]&&
+dutyIds[h3]!==supId)?supId:"";
+var standby=body.concat([supSlot]);
+var restSlots=[restF>=0?restPersons[restF]:"",""];
+var dev=0;
+for(var si=0;si<6;si++){
+if(String(standby[si]||"")!==String(orig[h3].standby[si]||"")) dev++;
+}
+for(var rj=0;rj<2;rj++){
+if(String(restSlots[rj]||"")!==String(orig[h3].rest[rj]||"")) dev++;
+}
+var seq=[],pos=[];
+for(var i5=0;i5<M;i5++){
+if(hours[h3].isExt[i5]){ seq.push(1); pos.push(5); }
+else if(i5===topA){ seq.push(1); pos.push(1); }
+else if(i5===topB){ seq.push(1); pos.push(2); }
+else if(i5===restF){ seq.push(0); pos.push(3); }
+else if(i5===thirdI){ seq.push(0); pos.push(4); }
+else { seq.push(0); pos.push(0); }
+}
+opts.push({rest:restF,topA:topA,topB:topB,third:thirdI,
+seq:seq,pos:pos,dev:dev,standby:standby,restSlots:restSlots});
+});
+});
+});
+});
+if(opts.length===0) return false;
+hourOptions.push(opts);
+}
+var share={"3":0.36,"1":0.29,"2":0.175,"4":0.175};
+var shareNorm={},shareSum=0;
+["1","2","3","4"].forEach(function(c){
+if(memberOfShift[c]>=0&&!(c==="1"&&cadreIs1)) shareSum+=share[c];
+});
+["1","2","3","4"].forEach(function(c){
+shareNorm[c]=shareSum>0?share[c]/shareSum:0;
+});
+var init={cost:0,rank:0,restC:[],topC:[],splitD:[],prevSeq:[],
+prevPos:[],prevPrevSeq:[],prevRest:-1,parent:null,choice:null};
+for(var i6=0;i6<F;i6++) init.restC.push(0);
+for(var i7=0;i7<M;i7++){
+init.topC.push(0); init.splitD.push(0);
+init.prevSeq.push(0); init.prevPos.push(0); init.prevPrevSeq.push(0);
+}
+var beam=[init],CAP=1200;
+var mi1=memberOfShift["1"],mi2=memberOfShift["2"],
+mi3=memberOfShift["3"],mi4=memberOfShift["4"];
+for(var h4=0;h4<14;h4++){
+var optsH=hourOptions[h4],remainingH=13-h4;
+var candSt=[],candOpt=[],candCost=[],candRank=[];
+for(var bi=0;bi<beam.length;bi++){
+var st=beam[bi];
+for(var oi=0;oi<optsH.length;oi++){
+var opt=optsH[oi];
+if(opt.rest>=0&&st.restC[opt.rest]>=2) continue;
+var add=opt.dev;
+if(h4>0){
+var extPrev=hours[h4-1].isExt,extCurr=hours[h4].isExt;
+for(var i8=0;i8<M;i8++){
+if(opt.seq[i8]!==st.prevSeq[i8]) add+=4;
+var pp=st.prevPos[i8],cp=opt.pos[i8];
+if((pp===1&&cp===2)||(pp===2&&cp===1)) add+=8;
+if(cp===3&&extPrev[i8]&&!extCurr[i8]) add+=15;
+if(extCurr[i8]&&!extPrev[i8]&&(pp===1||pp===2)) add+=100000;
+if(st.prevSeq[i8]&&!st.prevPrevSeq[i8]&&!opt.seq[i8]) add+=10000;
+if(h4>=2&&st.prevPrevSeq[i8]&&!st.prevSeq[i8]&&opt.seq[i8]){
+if(pp===4||pp===3) add+=10000;
+else if(pp===0) add+=120;
+}
+}
+}
+if(opt.rest>=0&&st.restC[opt.rest]>0&&st.prevRest!==opt.rest) add+=6;
+if(best<10000&&add>=10000) continue;
+var cost=st.cost+add;
+if(cost>=best) continue;
+/* 休息可行性剪枝 */
+var ok=true,restNeededTotal=0;
+for(var f4=0;f4<F;f4++){
+var rc=st.restC[f4]+(opt.rest===f4?1:0);
+var need=2-rc;
+if(need<0){ ok=false; break; }
+restNeededTotal+=need;
+if(need>suffixAvail[h4][f4]){ ok=false; break; }
+}
+if(!ok||restNeededTotal>remainingH) continue;
+if(mi2>=0&&st.topC[mi2]+(opt.topA===mi2||opt.topB===mi2?1:0)+
+extTotal["2"]+remainingH<6) continue;
+if(mi4>=0&&st.topC[mi4]+(opt.topA===mi4||opt.topB===mi4?1:0)+
+extTotal["4"]+remainingH<6) continue;
+function proj(mi,c){
+return mi>=0?st.topC[mi]+(opt.topA===mi||opt.topB===mi?1:0)+
+extTotal[c]+remainingH*shareNorm[c]:0;
+}
+var proj1=proj(mi1,"1"),proj2=proj(mi2,"2"),
+proj3=proj(mi3,"3"),proj4=proj(mi4,"4"),est=0;
+if(mi3>=0&&mi2>=0&&proj2>proj3) est+=(proj2-proj3)*180;
+if(mi3>=0&&mi1>=0&&!cadreIs1&&proj1>proj3) est+=(proj1-proj3)*180;
+if(mi1>=0&&!cadreIs1){
+if(mi2>=0&&proj2>proj1) est+=(proj2-proj1)*120;
+if(mi4>=0&&proj4>proj1) est+=(proj4-proj1)*120;
+}
+if(mi2>=0&&mi4>=0) est+=Math.abs(proj2-proj4)*60;
+for(var i9=0;i9<M;i9++){
+var sd=st.splitD[i9];
+if(i9===opt.topA) sd+=1;
+else if(i9===opt.topB) sd-=1;
+est+=Math.abs(sd)*9;
+}
+candSt.push(st); candOpt.push(opt);
+var preLook=0;
+if(h4<13){
+for(var i10=0;i10<M;i10++){
+if(hours[h4+1].isExt[i10]&&!hours[h4].isExt[i10]&&
+(opt.topA===i10||opt.topB===i10)) preLook+=50000;
+}
+}
+candCost.push(cost); candRank.push(cost+est+preLook+
+restNeededTotal*(h4>8?200:30));
+}
+}
+if(candSt.length===0) return false;
+var keepLimit=CAP*6,threshold=Infinity;
+if(candRank.length>keepLimit){
+var sorted=candRank.slice().sort(function(a,b){ return a-b; });
+threshold=sorted[keepLimit-1];
+}
+var map={},list=[];
+for(var ci=0;ci<candSt.length;ci++){
+if(candRank[ci]>threshold) continue;
+var st2=candSt[ci],opt2=candOpt[ci],cost2=candCost[ci];
+var restC=st2.restC.slice(),topC=st2.topC.slice(),
+splitD=st2.splitD.slice();
+if(opt2.rest>=0) restC[opt2.rest]++;
+if(opt2.topA>=0) topC[opt2.topA]++; if(opt2.topB>=0) topC[opt2.topB]++;
+if(opt2.topA>=0) splitD[opt2.topA]++; if(opt2.topB>=0) splitD[opt2.topB]--;
+var sig=restC.join(",")+"|"+topC.join(",")+"|"+splitD.join(",")+
+"|"+opt2.seq.join("")+"|"+opt2.pos.join(",")+"|"+
+st2.prevSeq.join("")+"|"+opt2.rest;
+var old=map[sig];
+if(old&&old.cost<=cost2) continue;
+var cand={cost:cost2,rank:candRank[ci],restC:restC,topC:topC,
+splitD:splitD,prevSeq:opt2.seq,prevPos:opt2.pos,
+prevPrevSeq:st2.prevSeq,prevRest:opt2.rest,
+parent:st2,choice:opt2};
+if(old) old.dead=true;
+map[sig]=cand; list.push(cand);
+}
+list=list.filter(function(x){ return !x.dead; });
+if(list.length===0) return false;
+if(list.length>CAP){
+list.sort(function(a,b){ return a.rank-b.rank; });
+list=list.slice(0,CAP);
+}
+beam=list;
+}
+var bestFinal=null,bestFinalCost=Infinity;
+beam.forEach(function(st){
+var add=0;
+for(var i=0;i<M;i++){
+if(st.prevSeq[i]&&!st.prevPrevSeq[i]) add+=10000;
+add+=Math.abs(st.splitD[i])*18;
+}
+for(var f=0;f<F;f++) add+=Math.abs(st.restC[f]-2)*100000;
+var tot={};
+["1","2","3","4"].forEach(function(c){
+var mi=memberOfShift[c];
+tot[c]=mi>=0?st.topC[mi]+extTotal[c]:0;
+});
+if(memberOfShift["2"]>=0&&memberOfShift["4"]>=0){
+add+=Math.abs(tot["2"]-tot["4"])*100000;
+if(tot["2"]<6) add+=(6-tot["2"])*100000;
+if(tot["4"]<6) add+=(6-tot["4"])*100000;
+}
+if(memberOfShift["3"]>=0&&memberOfShift["2"]>=0&&tot["3"]<tot["2"])
+add+=(tot["2"]-tot["3"])*300;
+if(memberOfShift["3"]>=0&&memberOfShift["1"]>=0&&!cadreIs1){
+if(tot["3"]<tot["1"]){
+var od=tot["1"]-tot["3"]; add+=od*120+od*od*300;
+}
+if(tot["3"]===tot["1"]) add+=20;
+}
+if(memberOfShift["1"]>=0&&!cadreIs1){
+["2","4"].forEach(function(c){
+if(memberOfShift[c]<0) return;
+if(tot["1"]<tot[c]) add+=(tot[c]-tot["1"])*120;
+if(tot["1"]===tot[c]) add+=20;
+});
+}
+if(st.cost+add<bestFinalCost){
+bestFinalCost=st.cost+add; bestFinal=st;
+}
+});
+if(!bestFinal) return false;
+var choices=[],cur=bestFinal;
+while(cur&&cur.choice){ choices.unshift(cur.choice); cur=cur.parent; }
+if(choices.length!==14) return false;
+var snapshot=generated.rows.slice(0,14).map(function(row){
+return {standby:(row.standby||[]).slice(),rest:(row.rest||[]).slice()};
+});
+choices.forEach(function(choice,h5){
+generated.rows[h5].standby=choice.standby.slice();
+generated.rows[h5].rest=choice.restSlots.slice();
+});
+var sc=score();
+if(sc<best){ best=sc; return true; }
+snapshot.forEach(function(snap,h6){
+generated.rows[h6].standby=snap.standby;
+generated.rows[h6].rest=snap.rest;
+});
+return false;
+}
+/* 原搜尋結束後檢查：硬規則/連續性未解或時數順序倒置才跑定向深搜 */
+(function(){
+var top2Count={"1":0,"2":0,"3":0,"4":0},contBad=0;
+for(var i=0;i<14;i++){
+var sb=generated.rows[i].standby||[];
+["1","2","3","4"].forEach(function(c){
+var pid=shiftId[c];
+if(pid&&((String(sb[0])===pid||String(sb[1])===pid)||outHit[i][c]))
+top2Count[c]++;
+});
+}
+memberIds.forEach(function(pid){
+var seq=[],pos=[];
+for(var hi=0;hi<14;hi++){
+var row=generated.rows[hi],hsb=row.standby||[],hrest=row.rest||[];
+var isTop1=String(hsb[0])===pid,isTop2=String(hsb[1])===pid;
+var isExt=!!extIds[hi][pid];
+var isRest=String(hrest[0])===pid||String(hrest[1])===pid;
+var isThird=String(hsb[2])===pid;
+seq.push((isTop1||isTop2||isExt)?1:0);
+pos.push(isExt?5:isTop1?1:isTop2?2:isRest?3:isThird?4:0);
+}
+for(var vi=0;vi<14;vi++){
+if(seq[vi]&&!seq[vi-1]&&!seq[vi+1]) contBad++;
+if(vi>0&&vi<13&&seq[vi-1]&&!seq[vi]&&seq[vi+1]&&
+(pos[vi]===4||pos[vi]===3)) contBad++;
+}
+});
+var cadreIs1b=cadre2Id&&shiftId["1"]===cadre2Id;
+var inverted=false;
+if(shiftId["3"]&&shiftId["2"]&&top2Count["3"]<top2Count["2"]) inverted=true;
+if(shiftId["3"]&&shiftId["1"]&&!cadreIs1b&&top2Count["3"]<top2Count["1"])
+inverted=true;
+if(shiftId["1"]&&!cadreIs1b){
+if(shiftId["2"]&&top2Count["1"]<top2Count["2"]) inverted=true;
+if(shiftId["4"]&&top2Count["1"]<top2Count["4"]) inverted=true;
+}
+if(best>=100000||contBad>0||inverted){ tryBeamSearch(); if(best>=10000) tryHourlyBeam(); }
+})();
 generated.rows.forEach(function(row){
 if(!row.standby) return;
 var filled=row.standby.slice(0,13).filter(function(id){return id;});
@@ -8258,12 +9341,38 @@ localStorage.setItem("sihuWaterDrafts",JSON.stringify(all));
 }catch(e){}
 return state.waterDrafts[key];
 }
+/* 水源查察自動排（2026-12-29 使用者定）：15號以前、當天3號班人員，
+   避開週四週保養與已有查察日；不夠才延到15號後3號班，再不行1號班，
+   不排2/4號班。只排還沒填的分區，已手動填的不動，排完仍可手動改。 */
+function waterAutoAssignments(cells,dim,y,m,usedDays,zoneIndexes){
+var tiers=[{shift:"3",maxDay:15},{shift:"3",maxDay:dim},
+{shift:"1",maxDay:15},{shift:"1",maxDay:dim}];
+var used={}; (usedDays||[]).forEach(function(d){ used[d]=1; });
+var plan=[];
+zoneIndexes.forEach(function(zi){
+for(var ti=0;ti<tiers.length;ti++){
+var tier=tiers[ti],found=null;
+for(var d=1;d<=Math.min(tier.maxDay,dim)&&!found;d++){
+if(used[d]) continue;
+if(new Date(y,m-1,d).getDay()===4) continue; /* 週四週保養 */
+for(var pid=1;pid<=15;pid++){
+if(String(cells[d+":"+pid]||"")===tier.shift){
+found={zoneIndex:zi,day:d,personId:pid,shift:tier.shift}; break;
+}
+}
+}
+if(found){ used[found.day]=1; plan.push(found); break; }
+}
+});
+return plan;
+}
 function waterZoneTableHtml(c,entry){
 var dim=daysInMonth(c.y,c.m);
 var prefix=c.y+"-"+pad2(c.m)+"-";
 var monthData=banMonthData(c,entry);
 var personnel=banPersonnel();
-var html='<p class="chief-note">每月輸入日期、時間、人員番號，依月份儲存；填好自動帶入當日勤務表水源查察欄與附記，未填不帶入。</p>';
+var html='<p class="chief-note">每月輸入日期、時間、人員番號，依月份儲存；填好自動帶入當日勤務表水源查察欄與附記，未填不帶入。自動排：15號以前、當天3號班、避週四與已有查察日，只排還沒填的分區，排完可手動改。</p>'+
+'<div class="chief-actions"><button type="button" class="chief-primary" id="waterAutoBtn">自動排（15號前・3號班）</button></div>';
 WATER_ZONES.forEach(function(zone,zi){
 var duty=(state.relatedDuties||[]).find(function(d){
 return d.category==="water"&&d.monthlyDay==null&&d.item===zone.item&&
@@ -8668,6 +9777,51 @@ var zi=Number(b.getAttribute("data-water-clear"));
 var draft=waterDraftFor(c,WATER_ZONES[zi],null);
 draft.day=""; draft.personId="";
 commitWaterZone(c,entry,zi); render();
+});
+});
+var waterAutoBtn=document.getElementById("waterAutoBtn");
+if(waterAutoBtn) waterAutoBtn.addEventListener("click",function(){
+var prefix=c.y+"-"+pad2(c.m)+"-";
+var monthData=banMonthData(c,entry);
+var usedDays=[],todo=[];
+WATER_ZONES.forEach(function(zone,zi){
+var duty=(state.relatedDuties||[]).find(function(d){
+return d.category==="water"&&d.monthlyDay==null&&d.item===zone.item&&
+d.date.indexOf(prefix)===0;
+});
+if(duty) usedDays.push(Number(duty.date.slice(8,10)));
+else todo.push(zi);
+});
+if(!todo.length){
+state.relatedNotice="水源查察7分區都已填，要改請直接改日期/人員。";
+render(); return;
+}
+var plan=waterAutoAssignments(monthData.cells,daysInMonth(c.y,c.m),c.y,c.m,usedDays,todo);
+if(!plan.length){
+state.relatedNotice="自動排找不到合適日期（15號前3號班、延後3號班、1號班都沒有），請手動填。";
+render(); return;
+}
+var chain=Promise.resolve();
+plan.forEach(function(a){
+chain=chain.then(function(){
+var zone=WATER_ZONES[a.zoneIndex];
+var draft=waterDraftFor(c,zone,null);
+draft.day=String(a.day); draft.personId=String(a.personId);
+draft.startHour=String(zone.startHour); draft.endHour=String(zone.endHour);
+return saveRelatedDuty({
+id:null,date:isoOf(c.y,c.m,a.day),category:"water",
+startHour:zone.startHour,endHour:zone.endHour,personIds:[a.personId],
+item:zone.item,location:"",monthlyDay:null,sourceUid:null});
+});
+});
+chain.then(function(){
+state.relatedNotice="";
+state.calendarNotice="水源查察自動排完成"+plan.length+"區："+
+plan.map(function(a){return a.day+"日"+a.personId+"號（"+a.shift+"號班）";}).join("、")+
+(plan.length<todo.length?"；剩下"+(todo.length-plan.length)+"區找不到日期請手動填":"");
+render();
+}).catch(function(err){
+state.relatedNotice=err.message||"自動排儲存失敗，請再試一次。"; render();
 });
 });
 document.querySelectorAll("[data-team-item]").forEach(function(input){
