@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- 四湖分隊班表 版本 20261231-0912：北港區管制表新增「產出圖片」按鈕——手機按一下把整張管制表畫成PNG圖片，跳出分享選單可存到相簿或直接傳LINE（不支援分享的瀏覽器自動下載圖片檔），不用截圖。含前版20261229-1655：壓力測試漏洞修復（先不考慮08-18全天外勤）——修14-18的3號班漏編排1格（主管休息被換進備勤本體後深搜重建時消失：休息交換不碰主管/小隊長、主管在備勤本體重罰）、外勤欄位去重（勤務疊加同一人不重複）、新增逐小時深搜（雙主管+半天外勤2小時區塊湊不出奇數時數，逐小時選休息者/第1・2出勤/第3備勤，隊員不足2人時小隊長被迫遞補不罰）。模擬：1月整月10次一致0違規；08-12/14-18壓力53案改前18案違規→改後0案。含前版20261229-1535：一般日第1/第2備勤也平均（2/4號班3h/3h，每人差<=1小時，使用者選項2）——拆分差>1就進評分搜尋，不再維持模組2h/4h；連續性/硬規則權重不變。含前版20261229-1500：定向深搜解時數倒置——原評分搜尋結束後若仍有硬規則/連續性未解或時數順序倒置（例：水源查察上午10-12由3號班出勤，連續性與3號最多不能同時達成），再以2小時區塊DP搜尋休息輪序與第1/2出勤配對（休息連續2小時、主管/小隊長休息與指定外勤不動），同套分層評分判定、真的比較好才採用；一般日子不跑不拖慢。模擬1/1-1/15：單小時間隔0、孤立0、外勤前違規0、1/7與1/13時數3號10/1號8/2・4號6不倒置。含前版20261229-1135：連續性升近硬規則——第1/2出勤連續段之間中間第3備勤/休息不能只有1小時、孤立1小時第1/2出勤要消（分層權重，時數順序讓步，2/4號班相等至少6小時不讓）；每人第1/第2出勤時數平均（差每小時罰18）；成對交換搜尋解外勤前卡住的單小時間隔。含前版20261229-1115：智慧化平衡第二版——外勤前1小時不排第1/2出勤（硬規則）、指定人員不動周邊整段平衡（外勤+前後出勤湊連續、休息避開外勤後、整段交換）、水源查察自動排（15號前、當天3號班、避週四與已有查察日，不夠才延後/1號班、不排2/4號班，可手動改）。含前版20261229-1105：勤務平衡改評分制——先照模組排，再試多種交換整體評分選最高（硬規則：完整性/只一人休息/替代役在後/小隊長第3/2與4號班相等至少6小時/每人休息2小時；軟規則：第1/2出勤連續段、休息不碎、接近模組原樣），有上限次數不拖慢。含前版20261229-0805：調假核准後提醒產出新勤務表上傳消防局/消防署系統，上傳完按結束才消失。含前版20261229-0745：單按匯出消防局Excel後，旁邊顯示已匯出檔名（同消防署CSV）。含前版20261229-0035：水源查察改回只選3號班人員的日期。含前版20261229-0030：最後檢查上班人員有沒有漏編排，漏的補回備勤。含前版20261229-0025：批次匯出覆蓋舊檔失敗時，改寫暫存檔再搬移覆蓋。含前版20261229-0020：2/4號班第1、2出勤+外勤至少6小時，不足從3號班移過來。含前版20261229-0015：2/4號班時數差1小時時，多出的1小時移給3號班（3號班最多、2/4號班一致）。含前版20261229-0010：休息時間同一小時只休息一人（含分隊長、小隊長、隊員），兩人同時休息自動把一人移到沒人休息的時段。含前版20261228-2325：批次匯出寫入前先刪除同名舊檔再建立新檔（修正state cached錯誤）。含前版20261228-2320：批次匯出寫入失敗時顯示真正原因（資料夾名稱/權限/錯誤訊息），不再只打包ZIP。含前版20261228-2315：批次匯出修正——按匯出時取得的資料夾權限直接沿用到寫檔（不再產生完重新要權限被瀏覽器拒絕），檔案依序寫入不平行搶寫。含前版20261228-2310：批次匯出重新指定資料夾改依序跳出（先消防局、再消防署），避免同時跳兩個視窗被瀏覽器擋下改打包ZIP。含前版20261228-2305：批次匯出若資料夾未指定/權限失效，先跳出重新指定資料夾，不直接打包ZIP；寫入失敗顯示原因。含前版20261228-2300：批次匯出先取得資料夾寫入權限再產生檔案（避免權限失效改打包ZIP）。含前版20261228-2255：備勤往前補滿改在全部調整完最後一步執行（休息調整留下的空位也補滿）。含前版20261228-2250：當日上班番號照編號順序排、重複番號只顯示一次；備勤往前補滿。含前版20261228-2245：備勤往前補滿不留洞（81、83往前補）。含前版20261228-2240：移除每日勤務表快取與連續出勤搜尋（造成卡住），保留模組優先、平衡2/4號班、小隊長第3、替代役在後、休息隊員補備勤。含前版20261228-2235：每日勤務表先檢查模組排法，符合規則直接顯示不做任何平衡計算；不符合才平衡。含前版20261228-2230：先照勤務模組排，算完符合規則就不平衡、直接用模組原樣；不符合才用規則平衡（加速且不改模組）。含前版20261228-2225：每日勤務表平均勤務改快速算法（不再逐小時窮舉所有組合），規則不變。含前版20261228-2220：每日勤務表加速（同一天勤務表計算結果快取，切換/重繪不重算平均勤務）。含前版20261228-2215：平均勤務連續出勤調整再加速（只試第1、2備勤與後面位置交換，最多2輪）。含前版20261228-2210：平均勤務連續出勤調整加速（減少搜尋次數）。含前版20261228-2205：隊員第1、2出勤要連續，中間不要卡1小時第3出勤（休息只1小時）；平均勤務時自動調整順序避免單小時中斷。含前版20261228-2200：休息時間改為連續2小時（被抓回補備勤少休的，補休排在另一段休息旁邊湊連續2小時）。含前版20261228-2155：平均勤務平衡2號班與4號班人員第1、2備勤+外勤時數（兩人接近，3號班最多不變）。含前版20261228-2150：全部模組一併套用——替代役不排在隊員前面、隊員不足兩個抓休息隊員補備勤並另補休息；雙主管模組另加小隊長固定第3出勤。含前版20261228-2145：修正隊員計算把主管算進去、導致休息隊員沒抓回第二備勤。含前版20261228-2140：勤務表生成後再套用雙主管順序修正（第二出勤小隊長時抓休息隊員補第二備勤、休息另補、小隊長第3、替代役在後），確保畫面生效。含前版20261228-2135：雙主管時第二出勤若是小隊長，把休息中的隊員抓回變第二備勤，休息另找時間補（修正編號型別比對）。含前版20261228-2130：修正平均勤務替代役仍排在小隊長前面（小隊長固定第3出勤後替代役才接在後面）。含前版20261228-2125：平均勤務替代役不排在小隊長/隊員前面；隊員不足兩個時把休息中的隊員往前補，休息時數另找時間補足2小時。含前版20261228-2120：平均勤務雙主管時小隊長固定第3出勤（備勤3），其他隊員平均第1、2出勤順序。含前版20261228-2115：水源查察人員日期不限定3號班，上班日（主管/1-4號班/空白上班）都可以選。含前版20261228-2110：每日勤務表模組說明文字改照新編號（不再顯示舊模組2與家因字樣）。含前版20261228-2105：修正刪除模組9、10沒反應（舊自訂模組存檔編號對應修正）。含前版20261228-2102：修正模組7、8重複——先前自訂的模組7、8自動改成模組9、10，內建模組7單主管+四替代役、模組8雙主管+四替代役各保留一個，新增模組從9號開始編。含前版20261228-2058：四替代役模組7/8代號12也排值班（值班時數9號2、10號4、11號4、12號4），平均排班別四人值班時間一起平衡。含前版20261228-2055：四個替代役同時上班時預定表代號9、10、11、12，新增模組7單主管+四替代役、模組8雙主管+四替代役（照三替代役模組加代號12備勤）自動挑選排班。含前版20261228-2050：勤務模組新增「更改名稱」按鈕，可改目前模組名稱並儲存。含前版20261228-2048：勤務模組新增「刪除模組」按鈕，可刪除目前模組（自訂模組直接刪除，內建模組刪除後不再顯示與自動挑選，至少保留一個）。含前版20261228-2045：替代役照分隊長排的固定假，平均排班別不再自動補替代役上班/V，只平衡已排上班者的9、10、11代號；輪休V編號只編正式人員。含前版20261228-2040：平均排班別後全隊輪休V統一編號（正式人員+替代役依編號順序V1、V2…），替代役不再出現沒編號的V。含前版20261228-2035：替代役平均排班別避免連續兩天同一代號（今天跟昨天不一樣）。含前版20261228-2032：替代役值班平衡修正——三個替代役照模組3/6（9、10、11三個槽位）計算值班時數，不再把一位當新役男排除，平均排班別後四人值班時數更接近。含前版20261228-2025：平均排班別替代役代號只有9、10、11（不再出現12，模組裡也只有9、10、11）；新役男選項預設「沒有新役男」。含前版20261228-2017：勤務模組改為6個：1單主管+替代役、2單主管+雙替代役、3單主管+三替代役（同原單主管+雙替代役+家因）、4雙主管+替代役、5雙主管+雙替代役、6雙主管+三替代役（同原雙主管+雙替代役+家因），其餘刪除；新增「新增模組」按鈕，可複製目前模組建立自訂模組並編輯儲存。含前版20261228-1415：匯出可指定資料夾（Chrome/Edge）：每日勤務表批次匯出區可各指定消防局/消防署資料夾，單日匯出與批次匯出自動分開存入（批次不再打包ZIP），未指定或Firefox退回一般下載。含前版20261228-1325：水源查察每區加「儲存」按鈕，日期和人員番號填好按儲存才存（缺一項會提示缺什麼），填到一半的草稿會記在瀏覽器不消失。含前版20261228-1315：天然水源抽水操作歸入在隊訓練（訓練關鍵字優先於水源）；手動改過類別的同步勤務會記住手動類別，下次Google日曆同步不再改回去、也不會重複新增。含前版20261228-1305：Google日曆同步分類擴充，1500公尺跑步、滑輪拖拉架設、油壓破壞器材操作及保養、硬舉懸吊屈體、立定跳遠折返跑、負重行走、繩結、SCBA等訓練項目歸入「在隊訓練」，不再落入其他勤務。含前版20261228-1235：休假天數統計只算休假+換休+月補+身心調適假（喪假等其他假別不算）；系統自動抓各月班表同步統計，當月份每次開啟背景重抓最新；分隊長可點統計表任一格手動更改數字（存Firebase duty_system/leaveStatsOverrides，格子標*，可清除回自動計算），總計照手動數字算。含前版20261228-1250：休假天數統計表記住展開狀態與上次統計結果（存瀏覽器），之後進填假頁直接顯示、不必每次重新點開等載入，背景自動更新最新數字，另有「更新統計」可手動重抓。含前版20261228-1240：休假天數統計表改為點開才載入（原本進填假頁就抓全年12個月班表，拖慢速度），平常填假不抓統計資料。含前版20261228-1230：填假頁新增「休假天數統計表」——照115年休假天數統計表格式，列=1-12月、欄=1-15號同仁，自動統計每月休假天數（休假+換休+月補+身心調適假+喪假，輪休V與公假不算），右側每月總計、最下每人全年總計，A班（2、4、5、6、7、8號）黃底，可切換年份、可匯出Excel。含前版20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
-<html lang="zh-Hant" data-version="20261231-0912">
+<!-- 四湖分隊班表 版本 20261231-1523：時數順序定調（使用者2026-12-31確認）——3號班最多（至少比2/4號班多2小時）、2號班與4號班彼此平均相等且較少（>=6小時），雙主管日也一樣不打平；1/1宣導指定5號14-16排成3號班12小時、2/4號班各9小時，小隊長第3、替代役留備勤。含前版20261231-1504三點修正：宣導有指定人員只派指定者不拉替代役、外勤時段休息隊員抓回補備勤、評分重罰小隊長第1/2與備勤少於3人。模擬（雲端2027/1資料，先模擬給使用者看過才出正式版）：1月整月10次一致，31天3號班都比2/4號多、2/4相等，間隔/孤立/外勤前/漏編排/多人休息0；與1504對照只有1/1、1/8改變（10/10/10改12/9/9），其餘29天逐格不變。外勤壓力81案時數順序倒置8案降為0案，備勤<3為0時段。含前版20261231-0912：北港區管制表新增「產出圖片」按鈕——手機按一下把整張管制表畫成PNG圖片，跳出分享選單可存到相簿或直接傳LINE（不支援分享的瀏覽器自動下載圖片檔），不用截圖。含前版20261229-1655：壓力測試漏洞修復（先不考慮08-18全天外勤）——修14-18的3號班漏編排1格（主管休息被換進備勤本體後深搜重建時消失：休息交換不碰主管/小隊長、主管在備勤本體重罰）、外勤欄位去重（勤務疊加同一人不重複）、新增逐小時深搜（雙主管+半天外勤2小時區塊湊不出奇數時數，逐小時選休息者/第1・2出勤/第3備勤，隊員不足2人時小隊長被迫遞補不罰）。模擬：1月整月10次一致0違規；08-12/14-18壓力53案改前18案違規→改後0案。含前版20261229-1535：一般日第1/第2備勤也平均（2/4號班3h/3h，每人差<=1小時，使用者選項2）——拆分差>1就進評分搜尋，不再維持模組2h/4h；連續性/硬規則權重不變。含前版20261229-1500：定向深搜解時數倒置——原評分搜尋結束後若仍有硬規則/連續性未解或時數順序倒置（例：水源查察上午10-12由3號班出勤，連續性與3號最多不能同時達成），再以2小時區塊DP搜尋休息輪序與第1/2出勤配對（休息連續2小時、主管/小隊長休息與指定外勤不動），同套分層評分判定、真的比較好才採用；一般日子不跑不拖慢。模擬1/1-1/15：單小時間隔0、孤立0、外勤前違規0、1/7與1/13時數3號10/1號8/2・4號6不倒置。含前版20261229-1135：連續性升近硬規則——第1/2出勤連續段之間中間第3備勤/休息不能只有1小時、孤立1小時第1/2出勤要消（分層權重，時數順序讓步，2/4號班相等至少6小時不讓）；每人第1/第2出勤時數平均（差每小時罰18）；成對交換搜尋解外勤前卡住的單小時間隔。含前版20261229-1115：智慧化平衡第二版——外勤前1小時不排第1/2出勤（硬規則）、指定人員不動周邊整段平衡（外勤+前後出勤湊連續、休息避開外勤後、整段交換）、水源查察自動排（15號前、當天3號班、避週四與已有查察日，不夠才延後/1號班、不排2/4號班，可手動改）。含前版20261229-1105：勤務平衡改評分制——先照模組排，再試多種交換整體評分選最高（硬規則：完整性/只一人休息/替代役在後/小隊長第3/2與4號班相等至少6小時/每人休息2小時；軟規則：第1/2出勤連續段、休息不碎、接近模組原樣），有上限次數不拖慢。含前版20261229-0805：調假核准後提醒產出新勤務表上傳消防局/消防署系統，上傳完按結束才消失。含前版20261229-0745：單按匯出消防局Excel後，旁邊顯示已匯出檔名（同消防署CSV）。含前版20261229-0035：水源查察改回只選3號班人員的日期。含前版20261229-0030：最後檢查上班人員有沒有漏編排，漏的補回備勤。含前版20261229-0025：批次匯出覆蓋舊檔失敗時，改寫暫存檔再搬移覆蓋。含前版20261229-0020：2/4號班第1、2出勤+外勤至少6小時，不足從3號班移過來。含前版20261229-0015：2/4號班時數差1小時時，多出的1小時移給3號班（3號班最多、2/4號班一致）。含前版20261229-0010：休息時間同一小時只休息一人（含分隊長、小隊長、隊員），兩人同時休息自動把一人移到沒人休息的時段。含前版20261228-2325：批次匯出寫入前先刪除同名舊檔再建立新檔（修正state cached錯誤）。含前版20261228-2320：批次匯出寫入失敗時顯示真正原因（資料夾名稱/權限/錯誤訊息），不再只打包ZIP。含前版20261228-2315：批次匯出修正——按匯出時取得的資料夾權限直接沿用到寫檔（不再產生完重新要權限被瀏覽器拒絕），檔案依序寫入不平行搶寫。含前版20261228-2310：批次匯出重新指定資料夾改依序跳出（先消防局、再消防署），避免同時跳兩個視窗被瀏覽器擋下改打包ZIP。含前版20261228-2305：批次匯出若資料夾未指定/權限失效，先跳出重新指定資料夾，不直接打包ZIP；寫入失敗顯示原因。含前版20261228-2300：批次匯出先取得資料夾寫入權限再產生檔案（避免權限失效改打包ZIP）。含前版20261228-2255：備勤往前補滿改在全部調整完最後一步執行（休息調整留下的空位也補滿）。含前版20261228-2250：當日上班番號照編號順序排、重複番號只顯示一次；備勤往前補滿。含前版20261228-2245：備勤往前補滿不留洞（81、83往前補）。含前版20261228-2240：移除每日勤務表快取與連續出勤搜尋（造成卡住），保留模組優先、平衡2/4號班、小隊長第3、替代役在後、休息隊員補備勤。含前版20261228-2235：每日勤務表先檢查模組排法，符合規則直接顯示不做任何平衡計算；不符合才平衡。含前版20261228-2230：先照勤務模組排，算完符合規則就不平衡、直接用模組原樣；不符合才用規則平衡（加速且不改模組）。含前版20261228-2225：每日勤務表平均勤務改快速算法（不再逐小時窮舉所有組合），規則不變。含前版20261228-2220：每日勤務表加速（同一天勤務表計算結果快取，切換/重繪不重算平均勤務）。含前版20261228-2215：平均勤務連續出勤調整再加速（只試第1、2備勤與後面位置交換，最多2輪）。含前版20261228-2210：平均勤務連續出勤調整加速（減少搜尋次數）。含前版20261228-2205：隊員第1、2出勤要連續，中間不要卡1小時第3出勤（休息只1小時）；平均勤務時自動調整順序避免單小時中斷。含前版20261228-2200：休息時間改為連續2小時（被抓回補備勤少休的，補休排在另一段休息旁邊湊連續2小時）。含前版20261228-2155：平均勤務平衡2號班與4號班人員第1、2備勤+外勤時數（兩人接近，3號班最多不變）。含前版20261228-2150：全部模組一併套用——替代役不排在隊員前面、隊員不足兩個抓休息隊員補備勤並另補休息；雙主管模組另加小隊長固定第3出勤。含前版20261228-2145：修正隊員計算把主管算進去、導致休息隊員沒抓回第二備勤。含前版20261228-2140：勤務表生成後再套用雙主管順序修正（第二出勤小隊長時抓休息隊員補第二備勤、休息另補、小隊長第3、替代役在後），確保畫面生效。含前版20261228-2135：雙主管時第二出勤若是小隊長，把休息中的隊員抓回變第二備勤，休息另找時間補（修正編號型別比對）。含前版20261228-2130：修正平均勤務替代役仍排在小隊長前面（小隊長固定第3出勤後替代役才接在後面）。含前版20261228-2125：平均勤務替代役不排在小隊長/隊員前面；隊員不足兩個時把休息中的隊員往前補，休息時數另找時間補足2小時。含前版20261228-2120：平均勤務雙主管時小隊長固定第3出勤（備勤3），其他隊員平均第1、2出勤順序。含前版20261228-2115：水源查察人員日期不限定3號班，上班日（主管/1-4號班/空白上班）都可以選。含前版20261228-2110：每日勤務表模組說明文字改照新編號（不再顯示舊模組2與家因字樣）。含前版20261228-2105：修正刪除模組9、10沒反應（舊自訂模組存檔編號對應修正）。含前版20261228-2102：修正模組7、8重複——先前自訂的模組7、8自動改成模組9、10，內建模組7單主管+四替代役、模組8雙主管+四替代役各保留一個，新增模組從9號開始編。含前版20261228-2058：四替代役模組7/8代號12也排值班（值班時數9號2、10號4、11號4、12號4），平均排班別四人值班時間一起平衡。含前版20261228-2055：四個替代役同時上班時預定表代號9、10、11、12，新增模組7單主管+四替代役、模組8雙主管+四替代役（照三替代役模組加代號12備勤）自動挑選排班。含前版20261228-2050：勤務模組新增「更改名稱」按鈕，可改目前模組名稱並儲存。含前版20261228-2048：勤務模組新增「刪除模組」按鈕，可刪除目前模組（自訂模組直接刪除，內建模組刪除後不再顯示與自動挑選，至少保留一個）。含前版20261228-2045：替代役照分隊長排的固定假，平均排班別不再自動補替代役上班/V，只平衡已排上班者的9、10、11代號；輪休V編號只編正式人員。含前版20261228-2040：平均排班別後全隊輪休V統一編號（正式人員+替代役依編號順序V1、V2…），替代役不再出現沒編號的V。含前版20261228-2035：替代役平均排班別避免連續兩天同一代號（今天跟昨天不一樣）。含前版20261228-2032：替代役值班平衡修正——三個替代役照模組3/6（9、10、11三個槽位）計算值班時數，不再把一位當新役男排除，平均排班別後四人值班時數更接近。含前版20261228-2025：平均排班別替代役代號只有9、10、11（不再出現12，模組裡也只有9、10、11）；新役男選項預設「沒有新役男」。含前版20261228-2017：勤務模組改為6個：1單主管+替代役、2單主管+雙替代役、3單主管+三替代役（同原單主管+雙替代役+家因）、4雙主管+替代役、5雙主管+雙替代役、6雙主管+三替代役（同原雙主管+雙替代役+家因），其餘刪除；新增「新增模組」按鈕，可複製目前模組建立自訂模組並編輯儲存。含前版20261228-1415：匯出可指定資料夾（Chrome/Edge）：每日勤務表批次匯出區可各指定消防局/消防署資料夾，單日匯出與批次匯出自動分開存入（批次不再打包ZIP），未指定或Firefox退回一般下載。含前版20261228-1325：水源查察每區加「儲存」按鈕，日期和人員番號填好按儲存才存（缺一項會提示缺什麼），填到一半的草稿會記在瀏覽器不消失。含前版20261228-1315：天然水源抽水操作歸入在隊訓練（訓練關鍵字優先於水源）；手動改過類別的同步勤務會記住手動類別，下次Google日曆同步不再改回去、也不會重複新增。含前版20261228-1305：Google日曆同步分類擴充，1500公尺跑步、滑輪拖拉架設、油壓破壞器材操作及保養、硬舉懸吊屈體、立定跳遠折返跑、負重行走、繩結、SCBA等訓練項目歸入「在隊訓練」，不再落入其他勤務。含前版20261228-1235：休假天數統計只算休假+換休+月補+身心調適假（喪假等其他假別不算）；系統自動抓各月班表同步統計，當月份每次開啟背景重抓最新；分隊長可點統計表任一格手動更改數字（存Firebase duty_system/leaveStatsOverrides，格子標*，可清除回自動計算），總計照手動數字算。含前版20261228-1250：休假天數統計表記住展開狀態與上次統計結果（存瀏覽器），之後進填假頁直接顯示、不必每次重新點開等載入，背景自動更新最新數字，另有「更新統計」可手動重抓。含前版20261228-1240：休假天數統計表改為點開才載入（原本進填假頁就抓全年12個月班表，拖慢速度），平常填假不抓統計資料。含前版20261228-1230：填假頁新增「休假天數統計表」——照115年休假天數統計表格式，列=1-12月、欄=1-15號同仁，自動統計每月休假天數（休假+換休+月補+身心調適假+喪假，輪休V與公假不算），右側每月總計、最下每人全年總計，A班（2、4、5、6、7、8號）黃底，可切換年份、可匯出Excel。含前版20261227-2250：勤務模組1-8與Excel分頁逐格核對一模一樣（值班/備勤/休息/司機）；模組範本不再載入時自動平衡改寫，自動平衡只在當天有外勤/相關勤務（消防查察/水源查察/消防宣導/其他勤務）時才啟動，沒有外勤照模組原樣生成。含前版20261227-2240：勤務模組頁改照範本原樣顯示、手動改哪格只動哪格，不再顯示時自動平衡改掉其他時段（模組7/8與原表一致）；生成勤務表時相關勤務遞補平衡不變。含前版20261227-2215：北港區管制表深色模式修正——表格固定淺底深字，日期星期上班人數在深色模式也看得清楚。含前版20261227-2211：北港區管制預設開啟下個月（可切換月份）、新增匯出Excel、表格顏色改柔和（表頭灰藍、只剩1人淡黃、0人淡紅）。含前版20261227-2134：新增分隊長專屬「北港區管制」：北港區主管上班管制表，四湖自動讀班表APP本人（1號）勤休，北港／水林／口湖休假天數直接貼上數字（點、逗號、空格皆可）按儲存存Firebase duty_system/districtControl/月，每月分開存；上班空白、放假V，黃底只剩1人上班、紅底0人上班警告。本次只需重傳 index.html。含前版20261224-1520：再修A/B班填假限制顯示優先順序並防舊版快取——填假月曆判斷寫死「輪休第一」：格子是V輪休就一律顯示「已輪休」，完全不進A/B班判斷、不受A/B相位影響（13號1月1、2、5、6、10、13、14、17、18、21、22、25、26、29、30日輪休全顯示已輪休）；只有上班格（空白／主管／1–4號班）且是另一班假格才顯示「A班不可填／B班不可填」並擋填（13號1月9日上班是A班假格，照樣擋）。另加版本自動檢查：開啟／切回分頁時向伺服器確認index.html版本，發現新版自動重新載入，避免瀏覽器開著舊分頁看不到修正（頁尾版本號可核對，須為20261224-1520）。本次只需重傳 index.html，其餘檔案不變。含前版20261224-1240：修正A/B班填假限制顯示——輪休日下面一律顯示「已輪休」，不再標A班／B班不可填；A/B限制只針對上班日，跟別人調假後變成上班的那天若是另一班的假格，才標「A班不可填／B班不可填」並擋下填假（存檔前重讀最新雲端再擋一次，分隊長幫填也擋），1、2、3、9號不受限不變。本次只需重傳 index.html，manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png 不變。含前版：新增A/B班填假限制——A班人員只能填A班的假格、B班只能填B班的假格，不能互相填對方班的假（已填好的假改假別或清除不擋，排班頁分隊長手動調整不受此限）。含前版：調假核准/退回同時通知申請人與另一方（LINE私訊＋有開啟推播者FCM推播，未綁LINE跳提示請分隊長口頭告知；另一方進APP也有結果橫幅）。正式FCM Web Push調假推播——分隊長與同仁登入後按「開啟調假通知」允許權限，APP以Firebase Messaging取得FCM token存入Firebase push/tokens/person/編號（分隊長另存push/tokens/leader）；同仁送出調假申請後APP呼叫Apps Script後台 notifySwapPush推播分隊長，核准/退回後呼叫 notifyPerson（LINE）與 notifyPersonPush（推播）通知雙方，後台以服務帳戶（只放指令碼屬性FCM_SERVICE_ACCOUNT_JSON）呼叫FCM HTTP v1，瀏覽器沒開也會跳通知，點通知進調假頁；分頁開著時另有10秒輪詢桌面通知備援。後台Code.gs須貼新版並重新部署，notifyPersonPush才生效（未更新時LINE通知照常）。GitHub需上傳：index.html、manifest.json、firebase-messaging-sw.js、icon-192.png、icon-512.png（同一資料夾）。推播設定（VAPID公開金鑰/messagingSenderId/appId）在調假頁通知設定卡填入存Firebase push/config。含幹部防呆、填假順序可改、逾期12小時提醒、勤務模組平衡 -->
+<html lang="zh-Hant" data-version="20261231-1523">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -594,7 +594,7 @@ body{background:#fff!important;padding:0!important}
 <body>
 <div class="wrap">
 <div id="app"></div>
-<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261231-0912</small></p>
+<p class="foot">雲林縣消防局第三大隊四湖分隊<br><small>版本 20261231-1523</small></p>
 </div>
 <div id="overlay"></div>
 <div id="toast"></div>
@@ -6775,6 +6775,49 @@ BAN.generateDay=function(comp){
 var generated=banGenerateDayOrig.apply(null,arguments);
 return banInsertExtraOnDuty(generated,comp);
 };
+function banFixOutreachDesignated(generated,dutiesToday,comp){
+/* 宣導有指定人員（2026-12-31 使用者核准）：只派指定人員，不再自動拉
+   未值班替代役去其他勤務（備勤被掏空、小隊長被迫遞補第1/2出勤）；
+   沒指定人員才照舊自動編排（3號班＋未值班替代役）。
+   核心生成邏輯在打包的BAN core，於app層生成後把自動拉走的替代役
+   放回備勤（照代號順序），附記番號同步只留指定人員。
+   指定名單裡本來就有替代役的，照指定保留。 */
+(dutiesToday||[]).forEach(function(d){
+if(d.category!=="outreach"||!d.personIds||!d.personIds.length) return;
+var designated={};
+d.personIds.forEach(function(id){ designated[String(id)]=1; });
+for(var h=d.startHour;h<d.endHour;h++){
+var row=generated.rows[h-8];
+if(!row) continue;
+var removed=[];
+row.other=(row.other||[]).filter(function(id){
+if(id&&Number(id)>=81&&!designated[String(id)]){
+removed.push(String(id)); return false;
+}
+return true;
+});
+removed.forEach(function(id){
+if((row.standby||[]).some(function(x){return String(x)===id;})) return;
+if(String(row.duty||"").replace(/[【】]/g,"")===id) return;
+var body=(row.standby||[]).slice(0,13).filter(function(x){return x;});
+var order=(comp.yinanOnDuty||[]).map(function(y){return String(y.personId);});
+var pos=body.length;
+for(var i=0;i<body.length;i++){
+if(Number(body[i])>=81&&order.indexOf(String(body[i]))>order.indexOf(id)){
+pos=i; break;
+}
+}
+body.splice(pos,0,id);
+while(body.length<13) body.push("");
+row.standby=body.slice(0,13).concat([(row.standby||[])[13]||""]);
+});
+}
+(generated.duties||[]).forEach(function(gd){
+if(gd.category==="outreach"&&String(gd.id)===String(d.id)&&gd.date===d.date)
+gd.personIds=d.personIds.slice();
+});
+});
+}
 function banFixCadreOrder(generated,comp){
 /* 外勤欄位去重：同一人同時在消防查察/水源查察/其他勤務（勤務疊加）只留一欄，
    優先序消防查察>水源查察>其他勤務，避免勤務表同一人重複出現 */
@@ -7121,10 +7164,10 @@ if(id&&Number(id)<=16){resting++;restCount[id]=(restCount[id]||0)+1;}
 if(String(id||"")!==String(orig[i].rest[lj]||"")) total+=1;}
 if(resting>1) total+=(resting-1)*100000;
 var seenYinan=false;
-var memberAvail=0;
+var memberAvail=0,memberResting=0;
 memberIds.forEach(function(mid){
-if(!extIds[i][mid]&&dutyIds[i]!==mid&&
-String(rest[0])!==mid&&String(rest[1])!==mid) memberAvail++;
+if(String(rest[0])===mid||String(rest[1])===mid) memberResting++;
+else if(!extIds[i][mid]&&dutyIds[i]!==mid) memberAvail++;
 });
 for(var si=0;si<6;si++){
 var sid=sb[si]; if(!sid) continue;
@@ -7145,6 +7188,16 @@ for(var ci=1;ci<=4;ci++){
 var c=String(ci),pid=shiftId[c];
 if(pid&&((String(sb[0])===pid||String(sb[1])===pid)||outHit[i][c])) top2Count[c]++;
 }
+/* 小隊長遞補第1/2出勤加重罰（2026-12-31）：有隊員在休息＝換休息時段
+   就能讓隊員回來補備勤，重罰3000/小時逼搜尋去換；隊員全外勤/值班
+   真的沒人可用時輕罰300（結構性，不扭曲其他取捨） */
+if(cadre2Id&&(String(sb[0])===cadre2Id||String(sb[1])===cadre2Id)){
+if(memberResting>0) total+=1200;
+else if(memberAvail<2) total+=300;
+}
+/* 備勤少於3人加重罰：外勤掏空備勤時逼休息隊員回來補 */
+var standbyFilled=sb.slice(0,13).filter(function(x){return x;}).length;
+if(standbyFilled<3) total+=(3-standbyFilled)*1200;
 if(i>0){
 var prevSb=generated.rows[i-1].standby||[];
 var starts=extStart[i];
@@ -7175,20 +7228,29 @@ if(top2Count["4"]<6) total+=(6-top2Count["4"])*100000;
 }
 var cadreIs1=cadre2Id&&shiftId["1"]===cadre2Id;
 if(shiftId["3"]&&shiftId["2"]&&top2Count["3"]<top2Count["2"])
-total+=(top2Count["2"]-top2Count["3"])*300;
+total+=(top2Count["2"]-top2Count["3"])*3000;
 if(shiftId["3"]&&shiftId["1"]&&!cadreIs1){
 if(top2Count["3"]<top2Count["1"]){var od=top2Count["1"]-top2Count["3"];total+=od*120+od*od*300;}
 if(top2Count["3"]===top2Count["1"]) total+=20;
 }
 if(shiftId["1"]&&!cadreIs1){
 if(shiftId["2"]){
-if(top2Count["1"]<top2Count["2"]) total+=(top2Count["2"]-top2Count["1"])*120;
+if(top2Count["1"]<top2Count["2"]) total+=(top2Count["2"]-top2Count["1"])*1000;
 if(top2Count["1"]===top2Count["2"]) total+=20;
 }
 if(shiftId["4"]){
-if(top2Count["1"]<top2Count["4"]) total+=(top2Count["4"]-top2Count["1"])*120;
+if(top2Count["1"]<top2Count["4"]) total+=(top2Count["4"]-top2Count["1"])*1000;
 if(top2Count["1"]===top2Count["4"]) total+=20;
 }
+}
+/* 雙主管隊員3人時數順序（2026-12-31使用者定調）：3號班多一些、
+   2號班與4號班彼此平均相等且較少，不要三人打平
+   （例1/1總量30h目標3號12、2/4號各9）。3號至少比2/4號多2小時，
+   差不足每小時罰800；差超過4小時每小時罰200避免3號過重 */
+if(cadreIs1&&shiftId["2"]&&shiftId["3"]&&shiftId["4"]){
+var gap32=top2Count["3"]-top2Count["2"];
+if(gap32<2) total+=(2-gap32)*800;
+if(gap32>4) total+=(gap32-4)*200;
 }
 for(var mi=0;mi<memberIds.length;mi++){
 var pid2=memberIds[mi],seq=[],pos=[],n1=0,n2=0;
@@ -7210,7 +7272,11 @@ if(vi>0&&vi<13&&seq[vi-1]&&!v&&seq[vi+1]&&(pos[vi]===4||pos[vi]===3)) total+=100
 else if(vi>0&&vi<13&&seq[vi-1]&&!v&&seq[vi+1]&&pos[vi]===0) total+=120;
 if(vi>0&&((pos[vi-1]===1&&pos[vi]===2)||(pos[vi-1]===2&&pos[vi]===1))) total+=8;
 }
-total+=Math.abs(n1-n2)*18;
+total+=Math.abs(n1-n2)*100;
+/* 出勤段數太碎加重罰：第1/2出勤+外勤切超過3段，每多一段罰300 */
+var segCount=0;
+for(var svi=0;svi<14;svi++) if(seq[svi]&&!seq[svi-1]) segCount++;
+if(segCount>3) total+=(segCount-3)*100;
 }
 return total;
 }
@@ -7235,7 +7301,29 @@ if(i>0&&i<13&&seq[i-1]&&!v&&seq[i+1]&&(pos[i]==="3"||pos[i]==="休")) isoCount++
 });
 if(Math.abs(n1-n2)>1) splitBad++;
 });
-if(best<100000&&isoCount===0&&splitBad===0) return;
+function banBadFlags(){
+var cadreTop=0,standbyShort=0,tc={"1":0,"2":0,"3":0,"4":0};
+for(var i=0;i<14;i++){
+var sb=generated.rows[i].standby||[];
+if(cadre2Id&&(String(sb[0])===cadre2Id||String(sb[1])===cadre2Id)) cadreTop++;
+if(sb.slice(0,13).filter(function(x){return x;}).length<3) standbyShort++;
+["1","2","3","4"].forEach(function(c){
+var pid=shiftId[c];
+if(pid&&((String(sb[0])===pid||String(sb[1])===pid)||outHit[i][c])) tc[c]++;
+});
+}
+var extHours=0;
+for(var ei=0;ei<14;ei++) if(Object.keys(extIds[ei]).length) extHours++;
+/* 雙主管時數順序未達：有外勤且3號班沒有比2/4號班多至少2小時 */
+var dualOrderBad=(cadre2Id&&shiftId["1"]===cadre2Id&&shiftId["2"]&&
+shiftId["3"]&&shiftId["4"]&&extHours>0&&(tc["3"]-tc["2"])<2)?1:0;
+return {cadreTop:cadreTop,standbyShort:standbyShort,spread:dualOrderBad,
+dualOrderBad:dualOrderBad,extHours:extHours};
+}
+var initFlags=banBadFlags();
+if(best<100000&&isoCount===0&&splitBad===0&&initFlags.cadreTop===0&&
+initFlags.standbyShort===0&&
+initFlags.dualOrderBad===0) return;
 function tryPairSearch(){
 /* 成對交換搜尋：單步都改善不了時（例：外勤前1小時卡住造成單小時間隔，
    要同時把人換出第1/2出勤、另一時段補回時數才不破壞2/4號班相等），
@@ -7295,6 +7383,86 @@ if(sc<best){ best=sc; improved=true; }
 else undo();
 }
 /* 掃描順序：第1/第2交換（拆分平均）先掃全部時段，再掃與第3備勤交換 */
+/* 跨時段換休息優先：備勤被掏空/小隊長遞補時先換休息，不被小改善吃掉輪次 */
+var iterFlags=banBadFlags();
+if(iterFlags.cadreTop>0||iterFlags.standbyShort>0){
+/* 跨時段換休息（2026-12-31）：外勤時段休息的隊員，把休息移到
+   沒人休息的時段（或與另一時段休息的隊員互換），回來補備勤、
+   小隊長維持第3出勤；每人休息總時數與同一小時只一人休息不變。
+   主管/小隊長休息不搬（避免1655主管休息消失問題）。 */
+function snapRows(a,b){
+return [a,b].map(function(r){
+return {standby:(r.standby||[]).slice(),rest:(r.rest||[]).slice()};
+});
+}
+function restoreRows(rows,snaps){
+rows.forEach(function(r,k){
+r.standby=snaps[k].standby; r.rest=snaps[k].rest;
+});
+}
+function insertStandby(row,id){
+var body=(row.standby||[]).slice(0,13).filter(function(x){return x;});
+var pos=body.length;
+for(var i=0;i<body.length;i++){
+if(Number(body[i])>=81){ pos=i; break; }
+}
+body.splice(pos,0,String(id));
+while(body.length<13) body.push("");
+row.standby=body.slice(0,13).concat([(row.standby||[])[13]||""]);
+}
+function removeStandby(row,id){
+var body=(row.standby||[]).slice(0,13).filter(function(x){
+return x&&String(x)!==String(id);
+});
+while(body.length<13) body.push("");
+row.standby=body.slice(0,13).concat([(row.standby||[])[13]||""]);
+}
+for(var xi=0;xi<14&&!improved;xi++){
+var xrow=generated.rows[xi];
+var xrest=(xrow.rest||[]).filter(function(id){
+return id&&memberIds.indexOf(String(id))>=0;
+});
+for(var xk=0;xk<xrest.length&&!improved;xk++){
+var xid=String(xrest[xk]);
+for(var xj=0;xj<14&&!improved;xj++){
+if(xj===xi) continue;
+var yrow=generated.rows[xj];
+if(extIds[xj][xid]||dutyIds[xj]===xid) continue;
+var yrest=(yrow.rest||[]).filter(function(id){return id;});
+if(yrest.length===0){
+if(!(yrow.standby||[]).some(function(x){return String(x)===xid;})) continue;
+(function(xrow,yrow,xid){
+var snaps=snapRows(xrow,yrow);
+tryMove(function(){
+xrow.rest=(xrow.rest||[]).map(function(id){
+return String(id)===xid?"":id;
+});
+insertStandby(xrow,xid);
+removeStandby(yrow,xid);
+yrow.rest=[xid,""];
+},function(){ restoreRows([xrow,yrow],snaps); });
+})(xrow,yrow,xid);
+}else if(yrest.length===1&&memberIds.indexOf(String(yrest[0]))>=0){
+var yid=String(yrest[0]);
+if(extIds[xi][yid]||dutyIds[xi]===yid) continue;
+if(!(xrow.standby||[]).some(function(x){return String(x)===yid;})) continue;
+if(!(yrow.standby||[]).some(function(x){return String(x)===xid;})) continue;
+(function(xrow,yrow,xid,yid){
+var snaps=snapRows(xrow,yrow);
+tryMove(function(){
+xrow.rest=[yid,""];
+removeStandby(xrow,yid);
+insertStandby(xrow,xid);
+yrow.rest=[xid,""];
+removeStandby(yrow,xid);
+insertStandby(yrow,yid);
+},function(){ restoreRows([xrow,yrow],snaps); });
+})(xrow,yrow,xid,yid);
+}
+}
+}
+}
+}
 [[0,1],[0,2],[1,2],[2,3],[0,3],[1,3]].forEach(function(pair){
 for(var i=0;i<14&&!improved;i++){
 var row=generated.rows[i]; if(!row.standby) continue;
@@ -7550,7 +7718,8 @@ if(mi>=0) for(var hh2=0;hh2<14;hh2++)
 if(hours[hh2].isExt[mi]) extTotal[c]++;
 });
 var totalTopFinal=28+extTotal["1"]+extTotal["2"]+extTotal["3"]+extTotal["4"];
-var share={"3":0.36,"1":0.29,"2":0.175,"4":0.175};
+var share=cadreIs1?{"3":0.4,"1":0,"2":0.3,"4":0.3}:
+{"3":0.36,"1":0.29,"2":0.175,"4":0.175};
 var shareNorm={},shareSum=0;
 ["1","2","3","4"].forEach(function(c){
 if(memberOfShift[c]>=0&&!(c==="1"&&cadreIs1)) shareSum+=share[c];
@@ -7564,7 +7733,7 @@ for(var i4=0;i4<M;i4++){
 init.restC.push(0); init.topC.push(0); init.splitD.push(0);
 init.prevSeq.push(0); init.prevPos.push(0); init.prevPrevSeq.push(0);
 }
-var beam=[init],CAP=80;
+var beam=[init],CAP=160;
 var mi1=memberOfShift["1"],mi2=memberOfShift["2"],
 mi3=memberOfShift["3"],mi4=memberOfShift["4"];
 for(var b3=0;b3<7;b3++){
@@ -7629,6 +7798,10 @@ if(mi2>=0&&proj2>proj1) est+=(proj2-proj1)*120;
 if(mi4>=0&&proj4>proj1) est+=(proj4-proj1)*120;
 }
 if(mi2>=0&&mi4>=0) est+=Math.abs(proj2-proj4)*60;
+if(cadreIs1&&mi2>=0&&mi3>=0&&mi4>=0){
+if(proj3-proj2<2) est+=(2-(proj3-proj2))*400;
+if(proj3-proj2>4) est+=((proj3-proj2)-4)*100;
+}
 for(var i7=0;i7<M;i7++){
 var sd=st.splitD[i7];
 if(!choice.flip){
@@ -7693,7 +7866,7 @@ var add=0;
 for(var i=0;i<M;i++){
 if(st.prevSeq[i]&&!st.prevPrevSeq[i]) add+=10000;
 add+=Math.abs(st.restC[i]-2)*100000;
-add+=Math.abs(st.splitD[i])*18;
+add+=Math.abs(st.splitD[i])*100;
 }
 var tot={};
 ["1","2","3","4"].forEach(function(c){
@@ -7706,7 +7879,7 @@ if(tot["2"]<6) add+=(6-tot["2"])*100000;
 if(tot["4"]<6) add+=(6-tot["4"])*100000;
 }
 if(memberOfShift["3"]>=0&&memberOfShift["2"]>=0&&tot["3"]<tot["2"])
-add+=(tot["2"]-tot["3"])*300;
+add+=(tot["2"]-tot["3"])*3000;
 if(memberOfShift["3"]>=0&&memberOfShift["1"]>=0&&!cadreIs1){
 if(tot["3"]<tot["1"]){
 var od=tot["1"]-tot["3"]; add+=od*120+od*od*300;
@@ -7716,9 +7889,15 @@ if(tot["3"]===tot["1"]) add+=20;
 if(memberOfShift["1"]>=0&&!cadreIs1){
 ["2","4"].forEach(function(c){
 if(memberOfShift[c]<0) return;
-if(tot["1"]<tot[c]) add+=(tot[c]-tot["1"])*120;
+if(tot["1"]<tot[c]) add+=(tot[c]-tot["1"])*1000;
 if(tot["1"]===tot[c]) add+=20;
 });
+}
+if(cadreIs1&&memberOfShift["2"]>=0&&memberOfShift["3"]>=0&&
+memberOfShift["4"]>=0){
+var gapF=tot["3"]-tot["2"];
+if(gapF<2) add+=(2-gapF)*800;
+if(gapF>4) add+=(gapF-4)*200;
 }
 if(st.cost+add<bestFinalCost){
 bestFinalCost=st.cost+add; bestFinal=st;
@@ -7869,7 +8048,8 @@ seq:seq,pos:pos,dev:dev,standby:standby,restSlots:restSlots});
 if(opts.length===0) return false;
 hourOptions.push(opts);
 }
-var share={"3":0.36,"1":0.29,"2":0.175,"4":0.175};
+var share=cadreIs1?{"3":0.4,"1":0,"2":0.3,"4":0.3}:
+{"3":0.36,"1":0.29,"2":0.175,"4":0.175};
 var shareNorm={},shareSum=0;
 ["1","2","3","4"].forEach(function(c){
 if(memberOfShift[c]>=0&&!(c==="1"&&cadreIs1)) shareSum+=share[c];
@@ -7884,7 +8064,7 @@ for(var i7=0;i7<M;i7++){
 init.topC.push(0); init.splitD.push(0);
 init.prevSeq.push(0); init.prevPos.push(0); init.prevPrevSeq.push(0);
 }
-var beam=[init],CAP=1200;
+var beam=[init],CAP=2400;
 var mi1=memberOfShift["1"],mi2=memberOfShift["2"],
 mi3=memberOfShift["3"],mi4=memberOfShift["4"];
 for(var h4=0;h4<14;h4++){
@@ -7896,6 +8076,8 @@ for(var oi=0;oi<optsH.length;oi++){
 var opt=optsH[oi];
 if(opt.rest>=0&&st.restC[opt.rest]>=2) continue;
 var add=opt.dev;
+if(opt.topA===-2||opt.topB===-2)
+add+=(opt.rest>=0&&opt.rest<M)?1200:300;
 if(h4>0){
 var extPrev=hours[h4-1].isExt,extCurr=hours[h4].isExt;
 for(var i8=0;i8<M;i8++){
@@ -7942,6 +8124,10 @@ if(mi2>=0&&proj2>proj1) est+=(proj2-proj1)*120;
 if(mi4>=0&&proj4>proj1) est+=(proj4-proj1)*120;
 }
 if(mi2>=0&&mi4>=0) est+=Math.abs(proj2-proj4)*60;
+if(cadreIs1&&mi2>=0&&mi3>=0&&mi4>=0){
+if(proj3-proj2<2) est+=(2-(proj3-proj2))*400;
+if(proj3-proj2>4) est+=((proj3-proj2)-4)*100;
+}
 for(var i9=0;i9<M;i9++){
 var sd=st.splitD[i9];
 if(i9===opt.topA) sd+=1;
@@ -8000,7 +8186,7 @@ beam.forEach(function(st){
 var add=0;
 for(var i=0;i<M;i++){
 if(st.prevSeq[i]&&!st.prevPrevSeq[i]) add+=10000;
-add+=Math.abs(st.splitD[i])*18;
+add+=Math.abs(st.splitD[i])*100;
 }
 for(var f=0;f<F;f++) add+=Math.abs(st.restC[f]-2)*100000;
 var tot={};
@@ -8014,7 +8200,7 @@ if(tot["2"]<6) add+=(6-tot["2"])*100000;
 if(tot["4"]<6) add+=(6-tot["4"])*100000;
 }
 if(memberOfShift["3"]>=0&&memberOfShift["2"]>=0&&tot["3"]<tot["2"])
-add+=(tot["2"]-tot["3"])*300;
+add+=(tot["2"]-tot["3"])*3000;
 if(memberOfShift["3"]>=0&&memberOfShift["1"]>=0&&!cadreIs1){
 if(tot["3"]<tot["1"]){
 var od=tot["1"]-tot["3"]; add+=od*120+od*od*300;
@@ -8024,9 +8210,15 @@ if(tot["3"]===tot["1"]) add+=20;
 if(memberOfShift["1"]>=0&&!cadreIs1){
 ["2","4"].forEach(function(c){
 if(memberOfShift[c]<0) return;
-if(tot["1"]<tot[c]) add+=(tot[c]-tot["1"])*120;
+if(tot["1"]<tot[c]) add+=(tot[c]-tot["1"])*1000;
 if(tot["1"]===tot[c]) add+=20;
 });
+}
+if(cadreIs1&&memberOfShift["2"]>=0&&memberOfShift["3"]>=0&&
+memberOfShift["4"]>=0){
+var gapF=tot["3"]-tot["2"];
+if(gapF<2) add+=(2-gapF)*800;
+if(gapF>4) add+=(gapF-4)*200;
 }
 if(st.cost+add<bestFinalCost){
 bestFinalCost=st.cost+add; bestFinal=st;
@@ -8088,7 +8280,32 @@ if(shiftId["1"]&&!cadreIs1b){
 if(shiftId["2"]&&top2Count["1"]<top2Count["2"]) inverted=true;
 if(shiftId["4"]&&top2Count["1"]<top2Count["4"]) inverted=true;
 }
-if(best>=100000||contBad>0||inverted){ tryBeamSearch(); if(best>=10000) tryHourlyBeam(); }
+var endFlags=banBadFlags();
+if(best>=100000||contBad>0||inverted||endFlags.cadreTop>0||
+endFlags.standbyShort>0||
+endFlags.dualOrderBad>0){
+tryBeamSearch();
+var midFlags=banBadFlags();
+var midTop={"1":0,"2":0,"3":0,"4":0};
+for(var mi2=0;mi2<14;mi2++){
+var msb=generated.rows[mi2].standby||[];
+["1","2","3","4"].forEach(function(c){
+var pid=shiftId[c];
+if(pid&&((String(msb[0])===pid||String(msb[1])===pid)||outHit[mi2][c]))
+midTop[c]++;
+});
+}
+var midInverted=false;
+if(shiftId["3"]&&shiftId["2"]&&midTop["3"]<midTop["2"]) midInverted=true;
+if(shiftId["3"]&&shiftId["1"]&&!cadreIs1b&&midTop["3"]<midTop["1"])
+midInverted=true;
+if(shiftId["1"]&&!cadreIs1b){
+if(shiftId["2"]&&midTop["1"]<midTop["2"]) midInverted=true;
+if(shiftId["4"]&&midTop["1"]<midTop["4"]) midInverted=true;
+}
+if(best>=10000||midFlags.cadreTop>0||midInverted||
+midFlags.dualOrderBad>0) tryHourlyBeam();
+}
 })();
 generated.rows.forEach(function(row){
 if(!row.standby) return;
@@ -8125,6 +8342,7 @@ var modules=BAN.effectiveModules(BAN.parseModuleOverrides(state.moduleSettings))
 var generated=BAN.generateDay(comp,moduleId,effectiveJiaYin,
 effectiveJiaYinPerson,dutiesToday,isThursday,opts.newYinanPersonId,date,
 modules,opts.overrides);
+banFixOutreachDesignated(generated,dutiesToday,comp);
 banFixCadreOrder(generated,comp);
 var teamTrainingNotes=dutiesToday.filter(function(d){
 return d.category==="teamTraining"&&d.item.trim()!=="";
@@ -9302,7 +9520,7 @@ d.monthlyDay!=null?"每月"+d.monthlyDay+"日":
 return '<li><b class="'+(d.monthlyDay===0?"":"")+'">'+esc(dateLabel)+'</b>'+
 '<b>'+d.startHour+':00–'+d.endHour+':00</b><span>番號 '+
 esc(d.personIds.length?d.personIds.join("、"):
-d.category==="outreach"?"自動編排（3號班＋未值班替代役）":"（整隊）")+'</span>'+
+d.category==="outreach"?"自動編排（有指定人員只派指定人員；沒指定才3號班＋未值班替代役）":"（整隊）")+'</span>'+
 (d.item?'<span class="related-item">'+esc(d.item)+'</span>':"")+
 (d.location?'<span class="related-item">地點：'+esc(d.location)+'</span>':"")+
 (d.sourceUid?'<span class="google-tag">Google日曆</span>':"")+
